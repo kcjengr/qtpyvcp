@@ -148,7 +148,7 @@ jobs:
           # (python3-dateutil) are imported directly by qtpyvcp modules.
           # Sphinx and its extensions come from pip.
           apt-get install -y --no-install-recommends \
-            git ca-certificates make python3-pip \
+            git ca-certificates make python3-pip python3-git \
             python3-pyside6.qtcore python3-pyside6.qtgui \
             python3-pyside6.qtwidgets python3-pyside6.qtdbus \
             python3-pyside6.qtuitools python3-pyqtgraph python3-numpy \
