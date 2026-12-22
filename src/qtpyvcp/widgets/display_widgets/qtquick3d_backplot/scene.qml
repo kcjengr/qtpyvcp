@@ -504,7 +504,10 @@ Item {
                     axisData.dx * axisData.dx + axisData.dy * axisData.dy)
                 property real axisLength: Math.max(
                     5, (navHelper.cfg.length || 32) * projected)
-                property real angle: Math.atan2(-axisData.dy, axisData.dx)
+                // Qt Rotation is clockwise in y-down screen coordinates, so
+                // the shaft angle uses dy directly (same convention as the
+                // arrowhead and label positions below).
+                property real angle: Math.atan2(axisData.dy, axisData.dx)
                         * 180 / Math.PI
                 anchors.fill: parent
 
