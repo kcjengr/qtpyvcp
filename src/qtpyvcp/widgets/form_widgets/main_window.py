@@ -136,6 +136,9 @@ class VCPMainWindow(QMainWindow):
         self._jog_safety_timer.timeout.connect(self._jogSafetyCheck)
         self._jog_safety_timer.start(100)  # check every 100ms
 
+        # Track tab-bar press position for drag-threshold detection
+        self._tab_drag_start = None
+
     def loadUi(self, ui_file):
         """Loads a window layout from a QtDesigner .ui file.
 
@@ -1185,15 +1188,29 @@ class VCPMainWindow(QMainWindow):
             )
 
     def eventFilter(self, obj, event):
-        """Block tab-bar drag/drop gestures while allowing normal clicks.
+        """Block tab-bar drag/tear-off gestures while allowing normal clicks.
 
-        Only drag/drop events are consumed. Ordinary mouse press/release and
-        motion pass through so tabs remain clickable and switch normally.
-        Tab reordering is already prevented by ``tab.setMovable(False)``.
+        Tracks the press position on the tab bar; if the mouse moves beyond
+        Qt's drag-start distance with the left button held, the drag is
+        consumed so the tab cannot be torn off into a new window or reordered.
+        Ordinary clicks (press → small move → release) pass through so tabs
+        remain clickable and switch normally.
         """
-        from PySide6.QtWidgets import QTabBar
+        from PySide6.QtWidgets import QTabBar, QApplication
         if isinstance(obj, QTabBar):
             et = event.type()
+            if et == QEvent.MouseButtonPress:
+                self._tab_drag_start = event.pos()
+                return False
+            if et == QEvent.MouseMove and (
+                event.buttons() & Qt.LeftButton
+            ) and self._tab_drag_start is not None:
+                diff = event.pos() - self._tab_drag_start
+                if diff.manhattanLength() > QApplication.startDragDistance():
+                    return True
+            if et == QEvent.MouseButtonRelease:
+                self._tab_drag_start = None
+                return False
             if et in (QEvent.DragEnter, QEvent.DragMove, QEvent.Drop):
                 return True
         return super().eventFilter(obj, event)
