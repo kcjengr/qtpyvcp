@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>qtpyvcp.widgets.hal_widgets.hal_label &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
 
   
@@ -115,27 +115,28 @@
            <div itemprop="articleBody">
              
   <h1>Source code for qtpyvcp.widgets.hal_widgets.hal_label</h1><div class="highlight"><pre>
-<span></span><span class="kn">from</span> <span class="nn">PySide6.QtWidgets</span> <span class="kn">import</span> <span class="n">QLabel</span>
-<span class="kn">from</span> <span class="nn">PySide6.QtCore</span> <span class="kn">import</span> <span class="n">Property</span>
+<span></span><span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtWidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">QLabel</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtCore</span><span class="w"> </span><span class="kn">import</span> <span class="n">Property</span>
 
-<span class="kn">from</span> <span class="nn">qtpyvcp</span> <span class="kn">import</span> <span class="n">hal</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.widgets</span> <span class="kn">import</span> <span class="n">HALWidget</span><span class="p">,</span> <span class="n">VCPWidget</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">hal</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">HALWidget</span><span class="p">,</span> <span class="n">VCPWidget</span>
 
-<span class="kn">from</span> <span class="nn">qtpyvcp.widgets.hal_widgets</span> <span class="kn">import</span> <span class="n">HalType</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets.hal_widgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">HalType</span>
 
 <span class="c1"># Setup logging</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities.logger</span> <span class="kn">import</span> <span class="n">getLogger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities.logger</span><span class="w"> </span><span class="kn">import</span> <span class="n">getLogger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets.base_widgets.base_widget</span><span class="w"> </span><span class="kn">import</span> <span class="n">reset_to</span>
 <span class="n">LOG</span> <span class="o">=</span> <span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
 
 <div class="viewcode-block" id="HalLabel">
 <a class="viewcode-back" href="../../../../widgets/hal/index.html#qtpyvcp.widgets.hal_widgets.hal_label.HalLabel">[docs]</a>
-<span class="k">class</span> <span class="nc">HalLabel</span><span class="p">(</span><span class="n">QLabel</span><span class="p">,</span> <span class="n">HALWidget</span><span class="p">,</span> <span class="n">VCPWidget</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;HAL Label</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">HalLabel</span><span class="p">(</span><span class="n">QLabel</span><span class="p">,</span> <span class="n">HALWidget</span><span class="p">,</span> <span class="n">VCPWidget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""HAL Label</span>
 
 <span class="sd">    Label for displaying HAL pin values.</span>
 
 <span class="sd">    Input pin type is selectable via the :class:`.pinType` property in designer,</span>
-<span class="sd">    and can be any valid HAL type (bit, u32, s32, float).</span>
+<span class="sd">    and can be any valid HAL type (bool, uint, sint, real).</span>
 
 <span class="sd">    The text format can be specified via the :class:`.valueFormat` property in</span>
 <span class="sd">    designer and can be any valid python style format string.</span>
@@ -145,51 +146,51 @@
 <span class="sd">        ========================= =========== =========</span>
 <span class="sd">        HAL Pin Name              Type        Direction</span>
 <span class="sd">        ========================= =========== =========</span>
-<span class="sd">        qtpyvcp.label.enable      bit         in</span>
+<span class="sd">        qtpyvcp.label.enable      bool        in</span>
 <span class="sd">        qtpyvcp.label.in          selecatable in</span>
 <span class="sd">        ========================= =========== =========</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="n">TYPE_MAP</span> <span class="o">=</span> <span class="p">(</span><span class="s1">&#39;bit&#39;</span><span class="p">,</span> <span class="s1">&#39;u32&#39;</span><span class="p">,</span> <span class="s1">&#39;s32&#39;</span><span class="p">,</span> <span class="s1">&#39;float&#39;</span><span class="p">)</span>
+<span class="sd">    """</span>
+    <span class="n">TYPE_MAP</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'bool'</span><span class="p">,</span> <span class="s1">'uint'</span><span class="p">,</span> <span class="s1">'sint'</span><span class="p">,</span> <span class="s1">'real'</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">HalLabel</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_in_pin</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_enable_pin</span> <span class="o">=</span> <span class="kc">None</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">_typ</span> <span class="o">=</span> <span class="s2">&quot;float&quot;</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_fmt</span> <span class="o">=</span> <span class="s2">&quot;.2f&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_typ</span> <span class="o">=</span> <span class="s2">"real"</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_fmt</span> <span class="o">=</span> <span class="s2">".2f"</span>
         
         <span class="bp">self</span><span class="o">.</span><span class="n">_value</span> <span class="o">=</span> <span class="mi">0</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">setValue</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">setValue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setValue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_value</span> <span class="o">=</span> <span class="n">value</span>
         
         <span class="k">try</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">value</span><span class="si">:{</span><span class="bp">self</span><span class="o">.</span><span class="n">_fmt</span><span class="si">}}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">value</span><span class="si">:{</span><span class="bp">self</span><span class="o">.</span><span class="n">_fmt</span><span class="si">}}</span><span class="s2">"</span><span class="p">)</span>
         <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;ERR: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_fmt</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-            <span class="n">LOG</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">&quot;Invalid format specified&quot;</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="sa">f</span><span class="s2">"ERR: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_fmt</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="n">LOG</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Invalid format specified"</span><span class="p">)</span>
             
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">valueFormat</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Value format property for HAL input display.&quot;&quot;&quot;</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'valueFormat'</span><span class="p">,</span> <span class="s1">'.2f'</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">valueFormat</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Value format property for HAL input display."""</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fmt</span>
 
     <span class="nd">@valueFormat</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">valueFormat</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">fmt</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">valueFormat</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">fmt</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_fmt</span> <span class="o">=</span> <span class="n">fmt</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setValue</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_value</span><span class="p">)</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">pinType</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'pinType'</span><span class="p">,</span> <span class="s1">'float'</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">pinType</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_typ</span>
 
     <span class="nd">@pinType</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">pinType</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">typ_enum</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">pinType</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">typ_enum</span><span class="p">):</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">typ_enum</span><span class="p">,</span> <span class="n">HalType</span><span class="p">):</span>
             <span class="n">typ</span> <span class="o">=</span> <span class="n">typ_enum</span><span class="o">.</span><span class="n">name</span>
         <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">typ_enum</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
@@ -198,29 +199,29 @@
             <span class="k">try</span><span class="p">:</span>
                 <span class="n">typ</span> <span class="o">=</span> <span class="n">HalType</span><span class="p">(</span><span class="n">typ_enum</span><span class="p">)</span><span class="o">.</span><span class="n">name</span>
             <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-                <span class="n">typ</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span>
+                <span class="n">typ</span> <span class="o">=</span> <span class="s1">''</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">_typ</span> <span class="o">=</span> <span class="n">typ</span> <span class="k">if</span> <span class="n">typ</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">TYPE_MAP</span> <span class="k">else</span> <span class="s1">&#39;float&#39;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_typ</span> <span class="o">=</span> <span class="n">typ</span> <span class="k">if</span> <span class="n">typ</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">TYPE_MAP</span> <span class="k">else</span> <span class="s1">'real'</span>
 
         <span class="k">try</span><span class="p">:</span>
-            <span class="n">val</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;bit&#39;</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s1">&#39;u32&#39;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s1">&#39;s32&#39;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s1">&#39;float&#39;</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">}[</span><span class="bp">self</span><span class="o">.</span><span class="n">_typ</span><span class="p">]</span>
+            <span class="n">val</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'bool'</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s1">'uint'</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s1">'sint'</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s1">'real'</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">}[</span><span class="bp">self</span><span class="o">.</span><span class="n">_typ</span><span class="p">]</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">setValue</span><span class="p">(</span><span class="n">val</span><span class="p">)</span>
         <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">ex</span><span class="p">:</span>
             <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="n">ex</span><span class="p">)</span>
 
 <div class="viewcode-block" id="HalLabel.initialize">
 <a class="viewcode-back" href="../../../../widgets/hal/index.html#qtpyvcp.widgets.hal_widgets.hal_label.HalLabel.initialize">[docs]</a>
-    <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">comp</span> <span class="o">=</span> <span class="n">hal</span><span class="o">.</span><span class="n">getComponent</span><span class="p">()</span>
         <span class="n">obj_name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">getPinBaseName</span><span class="p">()</span>
 
         <span class="c1"># add label.enable HAL pin</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_enable_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">obj_name</span><span class="si">}</span><span class="s2">.enable&quot;</span><span class="p">,</span> <span class="s2">&quot;bit&quot;</span><span class="p">,</span> <span class="s2">&quot;in&quot;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_enable_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">obj_name</span><span class="si">}</span><span class="s2">.enable"</span><span class="p">,</span> <span class="s2">"bool"</span><span class="p">,</span> <span class="s2">"in"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_enable_pin</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">isEnabled</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_enable_pin</span><span class="o">.</span><span class="n">valueChanged</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">setEnabled</span><span class="p">)</span>
 
         <span class="c1"># add label.in HAL pin</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_in_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">obj_name</span><span class="si">}</span><span class="s2">.in&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_typ</span><span class="p">,</span> <span class="s2">&quot;in&quot;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_in_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">obj_name</span><span class="si">}</span><span class="s2">.in"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_typ</span><span class="p">,</span> <span class="s2">"in"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setValue</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_in_pin</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_in_pin</span><span class="o">.</span><span class="n">valueChanged</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">setValue</span><span class="p">)</span></div>
 </div>

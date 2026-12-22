@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>qtpyvcp.widgets.button_widgets.action_spinbox &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
 
   
@@ -115,16 +115,17 @@
            <div itemprop="articleBody">
              
   <h1>Source code for qtpyvcp.widgets.button_widgets.action_spinbox</h1><div class="highlight"><pre>
-<span></span><span class="kn">from</span> <span class="nn">PySide6.QtWidgets</span> <span class="kn">import</span> <span class="n">QSpinBox</span>
-<span class="kn">from</span> <span class="nn">PySide6.QtCore</span> <span class="kn">import</span> <span class="n">Property</span>
+<span></span><span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtWidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">QSpinBox</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtCore</span><span class="w"> </span><span class="kn">import</span> <span class="n">Property</span>
 
-<span class="kn">from</span> <span class="nn">qtpyvcp.widgets</span> <span class="kn">import</span> <span class="n">CMDWidget</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.actions</span> <span class="kn">import</span> <span class="n">bindWidget</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">CMDWidget</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.actions</span><span class="w"> </span><span class="kn">import</span> <span class="n">bindWidget</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets.base_widgets.base_widget</span><span class="w"> </span><span class="kn">import</span> <span class="n">reset_to</span>
 
 <div class="viewcode-block" id="ActionSpinBox">
 <a class="viewcode-back" href="../../../../widgets/buttons/index.html#qtpyvcp.widgets.button_widgets.action_spinbox.ActionSpinBox">[docs]</a>
-<span class="k">class</span> <span class="nc">ActionSpinBox</span><span class="p">(</span><span class="n">QSpinBox</span><span class="p">,</span> <span class="n">CMDWidget</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Action spinbox for triggering QtPyVCP actions that take a numeric argument.</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ActionSpinBox</span><span class="p">(</span><span class="n">QSpinBox</span><span class="p">,</span> <span class="n">CMDWidget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Action spinbox for triggering QtPyVCP actions that take a numeric argument.</span>
 
 <span class="sd">    On spinbox valueChange the action will be triggered with the spinbox</span>
 <span class="sd">    value passed as the action argument.</span>
@@ -132,25 +133,25 @@
 <span class="sd">    Args:</span>
 <span class="sd">        parent (QWidget, optional) : The parent widget of the spindbox, or None.</span>
 <span class="sd">        action (str, optional) : The name of the action the spindbox should trigger.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">action</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="sd">    """</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">action</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">ActionSpinBox</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">_action_name</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_action_name</span> <span class="o">=</span> <span class="s1">''</span>
         <span class="k">if</span> <span class="n">action</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">actionName</span> <span class="o">=</span> <span class="n">action</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">actionName</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Property for the name of the action the spindbox triggers (str).</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'actionName'</span><span class="p">,</span> <span class="s1">''</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">actionName</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Property for the name of the action the spindbox triggers (str).</span>
 
 <span class="sd">        When this property is set it calls :meth:`QtPyVCP.actions.bindWidget`</span>
 <span class="sd">        to bind the widget to the action.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_action_name</span>
 
     <span class="nd">@actionName</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">actionName</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">action_name</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">actionName</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">action_name</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_action_name</span> <span class="o">=</span> <span class="n">action_name</span>
         <span class="n">bindWidget</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">action_name</span><span class="p">)</span></div>
 

@@ -7,7 +7,7 @@
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Action Helpers &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
 
   
@@ -150,20 +150,20 @@ to, in the format <code class="docutils literal notranslate"><span class="pre">a
 <p class="rubric">Example</p>
 <p>A QPushButton or QCheckBox would typically be bound to an action
 that does not take an argument, for example <code class="docutils literal notranslate"><span class="pre">machine.power.toggle</span></code>:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">bindWidget</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="s1">&#39;machine.power.toggle&#39;</span><span class="p">)</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">bindWidget</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="s1">'machine.power.toggle'</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>But it is possible to specify an argument by appending an ‘:’ followed
 by the argument value. For example we can bind a QPushButton so that it
 homes the X axis when the button is pressed:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">bindWidget</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="s1">&#39;machine.home.axis:x&#39;</span><span class="p">)</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">bindWidget</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="s1">'machine.home.axis:x'</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>Widgets such as QSliders and QComboBoxs that have a value associated
 with them can also be bound to a action, and the value will
 automatically be passed to the action. For example we can bind
 a QSLider to the <code class="docutils literal notranslate"><span class="pre">spindle.0.override</span></code> action:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">bindWidget</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="s1">&#39;spindle.0.override&#39;</span><span class="p">)</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">bindWidget</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="s1">'spindle.0.override'</span><span class="p">)</span>
 </pre></div>
 </div>
 </dd></dl>

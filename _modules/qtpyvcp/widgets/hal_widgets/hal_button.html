@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>qtpyvcp.widgets.hal_widgets.hal_button &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
 
   
@@ -116,37 +116,37 @@
              
   <h1>Source code for qtpyvcp.widgets.hal_widgets.hal_button</h1><div class="highlight"><pre>
 <span></span>
-<span class="kn">from</span> <span class="nn">PySide6.QtCore</span> <span class="kn">import</span> <span class="n">Property</span><span class="p">,</span> <span class="n">QTimer</span>
-<span class="kn">from</span> <span class="nn">PySide6.QtWidgets</span> <span class="kn">import</span> <span class="n">QPushButton</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtCore</span><span class="w"> </span><span class="kn">import</span> <span class="n">Property</span><span class="p">,</span> <span class="n">QTimer</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtWidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">QPushButton</span>
 
-<span class="kn">from</span> <span class="nn">qtpyvcp</span> <span class="kn">import</span> <span class="n">hal</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.widgets</span> <span class="kn">import</span> <span class="n">HALWidget</span><span class="p">,</span> <span class="n">VCPWidget</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">hal</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">HALWidget</span><span class="p">,</span> <span class="n">VCPWidget</span>
 
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities.logger</span> <span class="kn">import</span> <span class="n">getLogger</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.plugins</span> <span class="kn">import</span> <span class="n">getPlugin</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities.logger</span><span class="w"> </span><span class="kn">import</span> <span class="n">getLogger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.plugins</span><span class="w"> </span><span class="kn">import</span> <span class="n">getPlugin</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets.base_widgets.base_widget</span><span class="w"> </span><span class="kn">import</span> <span class="n">reset_to</span>
 
 
 <span class="n">LOG</span> <span class="o">=</span> <span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
-<span class="n">STATUS</span> <span class="o">=</span> <span class="n">getPlugin</span><span class="p">(</span><span class="s1">&#39;status&#39;</span><span class="p">)</span>
+<span class="n">STATUS</span> <span class="o">=</span> <span class="n">getPlugin</span><span class="p">(</span><span class="s1">'status'</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="HalButton">
 <a class="viewcode-back" href="../../../../widgets/hal/index.html#qtpyvcp.widgets.hal_widgets.hal_button.HalButton">[docs]</a>
-<span class="k">class</span> <span class="nc">HalButton</span><span class="p">(</span><span class="n">QPushButton</span><span class="p">,</span> <span class="n">HALWidget</span><span class="p">,</span> <span class="n">VCPWidget</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;HAL Button</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">HalButton</span><span class="p">(</span><span class="n">QPushButton</span><span class="p">,</span> <span class="n">HALWidget</span><span class="p">,</span> <span class="n">VCPWidget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""HAL Button</span>
 
-<span class="sd">    Button for setting `bit` HAL pin values.</span>
+<span class="sd">    Button for setting `bool` HAL pin values.</span>
 
 <span class="sd">    .. table:: Generated HAL Pins</span>
 
 <span class="sd">        ========================= ===== =========</span>
 <span class="sd">        HAL Pin Name              Type  Direction</span>
 <span class="sd">        ========================= ===== =========</span>
-<span class="sd">        qtpyvcp.button.enable     bit   in</span>
-<span class="sd">        qtpyvcp.button.out        bit   out</span>
-<span class="sd">        qtpyvcp.button.check      bit   in</span>
-<span class="sd">        qtpyvcp.button.checked    bit   out</span>
-<span class="sd">        qtpyvcp.button.io         bit   io</span>
+<span class="sd">        qtpyvcp.button.enable     bool  in</span>
+<span class="sd">        qtpyvcp.button.out        bool  out</span>
+<span class="sd">        qtpyvcp.button.checked    bool  out</span>
+<span class="sd">        qtpyvcp.button.io         bool  io</span>
 <span class="sd">        ========================= ===== =========</span>
 
 <span class="sd">    .. note::</span>
@@ -155,11 +155,11 @@
 <span class="sd">        only present if the :class:`.checkable` property is set to true.</span>
 <span class="sd">        `check` sets the checked state from HAL, and `checked` reports it.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="sd">    """</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">HalButton</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="s2">&quot;HAL Button&quot;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="s2">"HAL Button"</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_enable_pin</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_pressed_pin</span> <span class="o">=</span> <span class="kc">None</span>
@@ -180,39 +180,39 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">toggled</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">onCheckedStateChanged</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">toggled</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_updateFlashing</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">mousePressEvent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">mousePressEvent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
         <span class="c1"># Test for UI LOCK and consume event but do nothing if LOCK in place</span>
         <span class="k">if</span> <span class="n">STATUS</span><span class="o">.</span><span class="n">isLocked</span><span class="p">():</span>
-            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">&#39;Accept mouse Press Event&#39;</span><span class="p">)</span>
+            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'Accept mouse Press Event'</span><span class="p">)</span>
             <span class="n">event</span><span class="o">.</span><span class="n">accept</span><span class="p">()</span>
             <span class="k">return</span> 
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">mousePressEvent</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">mouseReleaseEvent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">mouseReleaseEvent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">STATUS</span><span class="o">.</span><span class="n">isLocked</span><span class="p">():</span>
-            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">&#39;Accept mouse Release Event&#39;</span><span class="p">)</span>
+            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'Accept mouse Release Event'</span><span class="p">)</span>
             <span class="n">event</span><span class="o">.</span><span class="n">accept</span><span class="p">()</span>
             <span class="k">return</span> 
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">mouseReleaseEvent</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">keyPressEvent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">keyPressEvent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
         <span class="c1"># Test for UI LOCK and consume event but do nothing if LOCK in place</span>
         <span class="k">if</span> <span class="n">STATUS</span><span class="o">.</span><span class="n">isLocked</span><span class="p">():</span>
-            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">&#39;Accept keyPressEvent Event&#39;</span><span class="p">)</span>
+            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'Accept keyPressEvent Event'</span><span class="p">)</span>
             <span class="n">event</span><span class="o">.</span><span class="n">accept</span><span class="p">()</span>
             <span class="k">return</span> 
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">keyPressEvent</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">keyReleaseEvent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">keyReleaseEvent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
         <span class="c1"># Test for UI LOCK and consume event but do nothing if LOCK in place</span>
         <span class="k">if</span> <span class="n">STATUS</span><span class="o">.</span><span class="n">isLocked</span><span class="p">():</span>
-            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">&#39;Accept keyReleaseEvent Event&#39;</span><span class="p">)</span>
+            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'Accept keyReleaseEvent Event'</span><span class="p">)</span>
             <span class="n">event</span><span class="o">.</span><span class="n">accept</span><span class="p">()</span>
             <span class="k">return</span> 
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">keyReleaseEvent</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
 
 
-    <span class="k">def</span> <span class="nf">onPress</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">onPress</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pressed_pin</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_pressed_pin</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_activated_pin</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -220,15 +220,15 @@
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pulse</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">pulse_timer</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_pulse_duration</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">onRelease</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">onRelease</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pressed_pin</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_pressed_pin</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_activated_pin</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_activated_pin</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="kc">False</span>
 
-    <span class="k">def</span> <span class="nf">onCheckedStateChanged</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">checked</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">onCheckedStateChanged</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">checked</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">STATUS</span><span class="o">.</span><span class="n">isLocked</span><span class="p">():</span>
-            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">&#39;Skip HAL onCheckedStateChanged&#39;</span><span class="p">)</span>
+            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'Skip HAL onCheckedStateChanged'</span><span class="p">)</span>
             <span class="k">return</span> 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_checked_pin</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_checked_pin</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="n">checked</span>
@@ -239,68 +239,68 @@
     <span class="c1"># use it, driven either by a rule or directly. This only adds the</span>
     <span class="c1"># checked-state trigger, which is specific to a button.</span>
 
-    <span class="k">def</span> <span class="nf">_updateFlashing</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">checked</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_updateFlashing</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">checked</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">checked</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">checked</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">isChecked</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setFlashing</span><span class="p">(</span><span class="nb">bool</span><span class="p">(</span><span class="n">checked</span><span class="p">)</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_flash_on_checked</span><span class="p">)</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">flashOnChecked</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Flash the button while it is checked.</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'flashOnChecked'</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">flashOnChecked</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Flash the button while it is checked.</span>
 
 <span class="sd">        Alternates the `flashState` dynamic property between `true` and</span>
 <span class="sd">        `false`. Style both, e.g.::</span>
 
-<span class="sd">            QPushButton:checked[flashState=&quot;true&quot;]  { background: red; }</span>
-<span class="sd">            QPushButton:checked[flashState=&quot;false&quot;] { background: yellow; }</span>
+<span class="sd">            QPushButton:checked[flashState="true"]  { background: red; }</span>
+<span class="sd">            QPushButton:checked[flashState="false"] { background: yellow; }</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            bool</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_flash_on_checked</span>
 
     <span class="nd">@flashOnChecked</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">flashOnChecked</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">flash</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">flashOnChecked</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">flash</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_flash_on_checked</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">flash</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_updateFlashing</span><span class="p">()</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">pulseOnPress</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;If active, when the button is pressed the ``out`` pin will be `True`</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'pulseOnPress'</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">pulseOnPress</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""If active, when the button is pressed the ``out`` pin will be `True`</span>
 <span class="sd">        for :class:`.pulseDuration` ms, otherwise the ``out`` pin will</span>
 <span class="sd">        be `True` for the duration of the button press.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pulse</span>
 
     <span class="nd">@pulseOnPress</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">pulseOnPress</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pulse</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">pulseOnPress</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pulse</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_pulse</span> <span class="o">=</span> <span class="n">pulse</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">pulseDuration</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Pulse duration in ms used when :class:`.pulseOnPress` is active.&quot;&quot;&quot;</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'pulseDuration'</span><span class="p">,</span> <span class="mi">100</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">pulseDuration</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Pulse duration in ms used when :class:`.pulseOnPress` is active."""</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pulse_duration</span>
 
     <span class="nd">@pulseDuration</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">pulseDuration</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">duration</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">pulseDuration</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">duration</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_pulse_duration</span> <span class="o">=</span> <span class="n">duration</span>
 
 <div class="viewcode-block" id="HalButton.initialize">
 <a class="viewcode-back" href="../../../../widgets/hal/index.html#qtpyvcp.widgets.hal_widgets.hal_button.HalButton.initialize">[docs]</a>
-    <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">comp</span> <span class="o">=</span> <span class="n">hal</span><span class="o">.</span><span class="n">getComponent</span><span class="p">()</span>
         <span class="n">obj_name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">getPinBaseName</span><span class="p">()</span>
 
         <span class="c1"># add button.enable HAL pin</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_enable_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">&quot;.enable&quot;</span><span class="p">,</span> <span class="s2">&quot;bit&quot;</span><span class="p">,</span> <span class="s2">&quot;in&quot;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_enable_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">".enable"</span><span class="p">,</span> <span class="s2">"bool"</span><span class="p">,</span> <span class="s2">"in"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_enable_pin</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">isEnabled</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_enable_pin</span><span class="o">.</span><span class="n">valueChanged</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">setEnabled</span><span class="p">)</span>
 
         <span class="c1"># add button.out HAL pin</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_pressed_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">&quot;.out&quot;</span><span class="p">,</span> <span class="s2">&quot;bit&quot;</span><span class="p">,</span> <span class="s2">&quot;out&quot;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_pressed_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">".out"</span><span class="p">,</span> <span class="s2">"bool"</span><span class="p">,</span> <span class="s2">"out"</span><span class="p">)</span>
         
         <span class="c1"># add button.activated HAL pin</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_activated_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">&quot;.io&quot;</span><span class="p">,</span> <span class="s2">&quot;bit&quot;</span><span class="p">,</span> <span class="s2">&quot;io&quot;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_activated_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">".io"</span><span class="p">,</span> <span class="s2">"bool"</span><span class="p">,</span> <span class="s2">"io"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_activated_pin</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">isDown</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_activated_pin</span><span class="o">.</span><span class="n">valueChanged</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">setDown</span><span class="p">)</span>
 
@@ -308,13 +308,13 @@
             <span class="c1"># add button.check HAL pin -- lets HAL drive the checked state,</span>
             <span class="c1"># matching HalCheckBox and HalGroupBox. .checked is an output and</span>
             <span class="c1"># cannot be written to, so without this nothing in HAL can set the</span>
-            <span class="c1"># button&#39;s appearance.</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_check_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">&quot;.check&quot;</span><span class="p">,</span> <span class="s2">&quot;bit&quot;</span><span class="p">,</span> <span class="s2">&quot;in&quot;</span><span class="p">)</span>
+            <span class="c1"># button's appearance.</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_check_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">".check"</span><span class="p">,</span> <span class="s2">"bool"</span><span class="p">,</span> <span class="s2">"in"</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_check_pin</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">isChecked</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_check_pin</span><span class="o">.</span><span class="n">valueChanged</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">setChecked</span><span class="p">)</span>
 
             <span class="c1"># add button.checked HAL pin</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_checked_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">&quot;.checked&quot;</span><span class="p">,</span> <span class="s2">&quot;bit&quot;</span><span class="p">,</span> <span class="s2">&quot;out&quot;</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_checked_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">".checked"</span><span class="p">,</span> <span class="s2">"bool"</span><span class="p">,</span> <span class="s2">"out"</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_checked_pin</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">isChecked</span><span class="p">()</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pulse</span><span class="p">:</span>

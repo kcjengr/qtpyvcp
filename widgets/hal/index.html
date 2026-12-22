@@ -7,7 +7,7 @@
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>HAL Widgets &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
 
   
@@ -65,6 +65,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../actions/index.html">Actions</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="../index.html">Widgets</a><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="../base_widget.html">Base Widgets</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../base_widget.html#qtpyvcp.widgets.base_widgets.base_widget.reset_to"><code class="docutils literal notranslate"><span class="pre">reset_to()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../base_widget.html#qtpyvcp.widgets.base_widgets.base_widget.ChanList"><code class="docutils literal notranslate"><span class="pre">ChanList</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../base_widget.html#qtpyvcp.widgets.base_widgets.base_widget.VCPPrimitiveWidget"><code class="docutils literal notranslate"><span class="pre">VCPPrimitiveWidget</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../base_widget.html#qtpyvcp.widgets.base_widgets.base_widget.FlashStyleClass"><code class="docutils literal notranslate"><span class="pre">FlashStyleClass</span></code></a></li>
@@ -150,7 +151,7 @@ underscores replaced by dashes.</p>
 <dt class="sig sig-object py" id="qtpyvcp.widgets.hal_widgets.hal_button.HalButton">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">qtpyvcp.widgets.hal_widgets.hal_button.</span></span><span class="sig-name descname"><span class="pre">HalButton</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">parent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/qtpyvcp/widgets/hal_widgets/hal_button.html#HalButton"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#qtpyvcp.widgets.hal_widgets.hal_button.HalButton" title="Link to this definition"></a></dt>
 <dd><p>HAL Button</p>
-<p>Button for setting <cite>bit</cite> HAL pin values.</p>
+<p>Button for setting <cite>bool</cite> HAL pin values.</p>
 <table class="docutils align-default" id="id1">
 <caption><span class="caption-text">Generated HAL Pins</span><a class="headerlink" href="#id1" title="Link to this table"></a></caption>
 <thead>
@@ -161,23 +162,19 @@ underscores replaced by dashes.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>qtpyvcp.button.enable</p></td>
-<td><p>bit</p></td>
+<td><p>bool</p></td>
 <td><p>in</p></td>
 </tr>
 <tr class="row-odd"><td><p>qtpyvcp.button.out</p></td>
-<td><p>bit</p></td>
+<td><p>bool</p></td>
 <td><p>out</p></td>
 </tr>
-<tr class="row-even"><td><p>qtpyvcp.button.check</p></td>
-<td><p>bit</p></td>
-<td><p>in</p></td>
-</tr>
-<tr class="row-odd"><td><p>qtpyvcp.button.checked</p></td>
-<td><p>bit</p></td>
+<tr class="row-even"><td><p>qtpyvcp.button.checked</p></td>
+<td><p>bool</p></td>
 <td><p>out</p></td>
 </tr>
-<tr class="row-even"><td><p>qtpyvcp.button.io</p></td>
-<td><p>bit</p></td>
+<tr class="row-odd"><td><p>qtpyvcp.button.io</p></td>
+<td><p>bool</p></td>
 <td><p>io</p></td>
 </tr>
 </tbody>
@@ -258,7 +255,7 @@ to <code class="docutils literal notranslate"><span class="pre">series4enable</s
 <dt class="sig sig-object py" id="qtpyvcp.widgets.hal_widgets.hal_spinbox.HalQSpinBox">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">qtpyvcp.widgets.hal_widgets.hal_spinbox.</span></span><span class="sig-name descname"><span class="pre">HalQSpinBox</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">parent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/qtpyvcp/widgets/hal_widgets/hal_spinbox.html#HalQSpinBox"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#qtpyvcp.widgets.hal_widgets.hal_spinbox.HalQSpinBox" title="Link to this definition"></a></dt>
 <dd><p>HAL SpinBox</p>
-<p>SpinBox for displaying and setting <cite>u32</cite> and <cite>s32</cite> HAL pin values.</p>
+<p>SpinBox for displaying and setting <cite>uint</cite> and <cite>sint</cite> HAL pin values.</p>
 <table class="docutils align-default" id="id3">
 <caption><span class="caption-text">Generated HAL Pins</span><a class="headerlink" href="#id3" title="Link to this table"></a></caption>
 <thead>
@@ -269,15 +266,15 @@ to <code class="docutils literal notranslate"><span class="pre">series4enable</s
 </thead>
 <tbody>
 <tr class="row-even"><td><p>qtpyvcp.spinbox.enable</p></td>
-<td><p>s32 | u32</p></td>
+<td><p>sint|uint</p></td>
 <td><p>in</p></td>
 </tr>
 <tr class="row-odd"><td><p>qtpyvcp.spinbox.in</p></td>
-<td><p>s32 | u32</p></td>
+<td><p>sint|uint</p></td>
 <td><p>in</p></td>
 </tr>
 <tr class="row-even"><td><p>qtpyvcp.spinbox.out</p></td>
-<td><p>s32 | u32</p></td>
+<td><p>sint|uint</p></td>
 <td><p>out</p></td>
 </tr>
 </tbody>
@@ -311,19 +308,19 @@ be created.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>qtpyvcp.group-box.enable</p></td>
-<td><p>bit</p></td>
+<td><p>bool</p></td>
 <td><p>in</p></td>
 </tr>
 <tr class="row-odd"><td><p>qtpyvcp.group-box.visible</p></td>
-<td><p>bit</p></td>
+<td><p>bool</p></td>
 <td><p>in</p></td>
 </tr>
 <tr class="row-even"><td><p>qtpyvcp.group-box.check</p></td>
-<td><p>bit</p></td>
+<td><p>bool</p></td>
 <td><p>in</p></td>
 </tr>
 <tr class="row-odd"><td><p>qtpyvcp.group-box.checked</p></td>
-<td><p>bit</p></td>
+<td><p>bool</p></td>
 <td><p>out</p></td>
 </tr>
 </tbody>
@@ -340,7 +337,7 @@ be created.</p>
 <dt class="sig sig-object py" id="qtpyvcp.widgets.hal_widgets.hal_slider.HalSlider">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">qtpyvcp.widgets.hal_widgets.hal_slider.</span></span><span class="sig-name descname"><span class="pre">HalSlider</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">parent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/qtpyvcp/widgets/hal_widgets/hal_slider.html#HalSlider"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#qtpyvcp.widgets.hal_widgets.hal_slider.HalSlider" title="Link to this definition"></a></dt>
 <dd><p>HAL Slider</p>
-<p>Slider for setting <cite>u32</cite> or <cite>float</cite> HAL pin values.</p>
+<p>Slider for setting <cite>uint</cite> or <cite>real</cite> HAL pin values.</p>
 <table class="docutils align-default" id="id5">
 <caption><span class="caption-text">Generated HAL Pins</span><a class="headerlink" href="#id5" title="Link to this table"></a></caption>
 <thead>
@@ -351,15 +348,15 @@ be created.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>qtpyvcp.slider.enable</p></td>
-<td><p>bit</p></td>
+<td><p>bool</p></td>
 <td><p>in</p></td>
 </tr>
 <tr class="row-odd"><td><p>qtpyvcp.slider.out-i</p></td>
-<td><p>u32</p></td>
+<td><p>uint</p></td>
 <td><p>out</p></td>
 </tr>
 <tr class="row-even"><td><p>qtpyvcp.slider.out-f</p></td>
-<td><p>float</p></td>
+<td><p>real</p></td>
 <td><p>out</p></td>
 </tr>
 </tbody>
@@ -376,7 +373,7 @@ be created.</p>
 <dt class="sig sig-object py" id="qtpyvcp.widgets.hal_widgets.hal_checkbox.HalCheckBox">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">qtpyvcp.widgets.hal_widgets.hal_checkbox.</span></span><span class="sig-name descname"><span class="pre">HalCheckBox</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">parent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/qtpyvcp/widgets/hal_widgets/hal_checkbox.html#HalCheckBox"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#qtpyvcp.widgets.hal_widgets.hal_checkbox.HalCheckBox" title="Link to this definition"></a></dt>
 <dd><p>HAL CheckBox</p>
-<p>CheckBox for displaying and setting <cite>bit</cite> HAL pin values.</p>
+<p>CheckBox for displaying and setting <cite>bool</cite> HAL pin values.</p>
 <table class="docutils align-default" id="id6">
 <caption><span class="caption-text">Generated HAL Pins</span><a class="headerlink" href="#id6" title="Link to this table"></a></caption>
 <thead>
@@ -387,15 +384,15 @@ be created.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>qtpyvcp.checkbox.enable</p></td>
-<td><p>bit</p></td>
+<td><p>bool</p></td>
 <td><p>in</p></td>
 </tr>
 <tr class="row-odd"><td><p>qtpyvcp.checkbox.check</p></td>
-<td><p>bit</p></td>
+<td><p>bool</p></td>
 <td><p>in</p></td>
 </tr>
 <tr class="row-even"><td><p>qtpyvcp.checkbox.checked</p></td>
-<td><p>bit</p></td>
+<td><p>bool</p></td>
 <td><p>out</p></td>
 </tr>
 </tbody>
@@ -412,7 +409,7 @@ be created.</p>
 <dt class="sig sig-object py" id="qtpyvcp.widgets.hal_widgets.hal_lcd.HalLCDNumber">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">qtpyvcp.widgets.hal_widgets.hal_lcd.</span></span><span class="sig-name descname"><span class="pre">HalLCDNumber</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">parent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/qtpyvcp/widgets/hal_widgets/hal_lcd.html#HalLCDNumber"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#qtpyvcp.widgets.hal_widgets.hal_lcd.HalLCDNumber" title="Link to this definition"></a></dt>
 <dd><p>HAL LCD Number</p>
-<p>LCD Number for displaying <cite>float</cite> or <cite>s32</cite> HAL pin values.</p>
+<p>LCD Number for displaying <cite>real</cite> or <cite>sint</cite> HAL pin values.</p>
 <table class="docutils align-default" id="id7">
 <caption><span class="caption-text">Generated HAL Pins</span><a class="headerlink" href="#id7" title="Link to this table"></a></caption>
 <thead>
@@ -423,11 +420,11 @@ be created.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>qtpyvcp.lcd.in-i</p></td>
-<td><p>s32</p></td>
+<td><p>sint</p></td>
 <td><p>in</p></td>
 </tr>
 <tr class="row-odd"><td><p>qtpyvcp.lcd.in-f</p></td>
-<td><p>float</p></td>
+<td><p>real</p></td>
 <td><p>in</p></td>
 </tr>
 </tbody>
@@ -449,7 +446,7 @@ be created.</p>
 <dt class="sig sig-object py" id="qtpyvcp.widgets.hal_widgets.hal_double_spinbox.HalDoubleSpinBox">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">qtpyvcp.widgets.hal_widgets.hal_double_spinbox.</span></span><span class="sig-name descname"><span class="pre">HalDoubleSpinBox</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">parent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/qtpyvcp/widgets/hal_widgets/hal_double_spinbox.html#HalDoubleSpinBox"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#qtpyvcp.widgets.hal_widgets.hal_double_spinbox.HalDoubleSpinBox" title="Link to this definition"></a></dt>
 <dd><p>HAL DoubleSpinBox</p>
-<p>DoubleSpinBox for displaying and setting <cite>float</cite> HAL pin values.</p>
+<p>DoubleSpinBox for displaying and setting <cite>real</cite> HAL pin values.</p>
 <table class="docutils align-default" id="id8">
 <caption><span class="caption-text">Generated HAL Pins</span><a class="headerlink" href="#id8" title="Link to this table"></a></caption>
 <thead>
@@ -460,15 +457,15 @@ be created.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>qtpyvcp.spinbox.enable</p></td>
-<td><p>bit</p></td>
+<td><p>bool</p></td>
 <td><p>in</p></td>
 </tr>
 <tr class="row-odd"><td><p>qtpyvcp.spinbox.in</p></td>
-<td><p>float</p></td>
+<td><p>real</p></td>
 <td><p>in</p></td>
 </tr>
 <tr class="row-even"><td><p>qtpyvcp.spinbox.out</p></td>
-<td><p>float</p></td>
+<td><p>real</p></td>
 <td><p>out</p></td>
 </tr>
 </tbody>
@@ -485,7 +482,7 @@ be created.</p>
 <dt class="sig sig-object py" id="qtpyvcp.widgets.hal_widgets.hal_led.HalLedIndicator">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">qtpyvcp.widgets.hal_widgets.hal_led.</span></span><span class="sig-name descname"><span class="pre">HalLedIndicator</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">parent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/qtpyvcp/widgets/hal_widgets/hal_led.html#HalLedIndicator"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#qtpyvcp.widgets.hal_widgets.hal_led.HalLedIndicator" title="Link to this definition"></a></dt>
 <dd><p>HAL LED</p>
-<p>LED for indicated the state of <cite>bit</cite> HAL pins.</p>
+<p>LED for indicated the state of <cite>bool</cite> HAL pins.</p>
 <table class="docutils align-default" id="id9">
 <caption><span class="caption-text">Generated HAL Pins</span><a class="headerlink" href="#id9" title="Link to this table"></a></caption>
 <thead>
@@ -496,15 +493,15 @@ be created.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>qtpyvcp.led.on</p></td>
-<td><p>bit</p></td>
+<td><p>bool</p></td>
 <td><p>in</p></td>
 </tr>
 <tr class="row-odd"><td><p>qtpyvcp.led.flash</p></td>
-<td><p>bit</p></td>
+<td><p>bool</p></td>
 <td><p>in</p></td>
 </tr>
 <tr class="row-even"><td><p>qtpyvcp.led.flash-rate</p></td>
-<td><p>u32</p></td>
+<td><p>uint</p></td>
 <td><p>out</p></td>
 </tr>
 </tbody>
@@ -540,7 +537,7 @@ be created.</p>
 <dd><p>HAL Label</p>
 <p>Label for displaying HAL pin values.</p>
 <p>Input pin type is selectable via the <code class="xref py py-class docutils literal notranslate"><span class="pre">pinType</span></code> property in designer,
-and can be any valid HAL type (bit, u32, s32, float).</p>
+and can be any valid HAL type (bool, uint, sint, real).</p>
 <p>The text format can be specified via the <a class="reference internal" href="#qtpyvcp.widgets.hal_widgets.hal_label.HalLabel.valueFormat" title="qtpyvcp.widgets.hal_widgets.hal_label.HalLabel.valueFormat"><code class="xref py py-class docutils literal notranslate"><span class="pre">valueFormat</span></code></a> property in
 designer and can be any valid python style format string.</p>
 <table class="docutils align-default" id="id10">
@@ -553,7 +550,7 @@ designer and can be any valid python style format string.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>qtpyvcp.label.enable</p></td>
-<td><p>bit</p></td>
+<td><p>bool</p></td>
 <td><p>in</p></td>
 </tr>
 <tr class="row-odd"><td><p>qtpyvcp.label.in</p></td>
@@ -579,7 +576,7 @@ designer and can be any valid python style format string.</p>
 <dt class="sig sig-object py" id="qtpyvcp.widgets.hal_widgets.hal_bar_indicator.HalBarIndicator">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">qtpyvcp.widgets.hal_widgets.hal_bar_indicator.</span></span><span class="sig-name descname"><span class="pre">HalBarIndicator</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">parent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/qtpyvcp/widgets/hal_widgets/hal_bar_indicator.html#HalBarIndicator"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#qtpyvcp.widgets.hal_widgets.hal_bar_indicator.HalBarIndicator" title="Link to this definition"></a></dt>
 <dd><p>HAL Bar Indicator</p>
-<p>Bar for indicating the value of <cite>float</cite> HAL pins.</p>
+<p>Bar for indicating the value of <cite>real</cite> HAL pins.</p>
 <table class="docutils align-default" id="id11">
 <caption><span class="caption-text">Generated HAL Pins</span><a class="headerlink" href="#id11" title="Link to this table"></a></caption>
 <thead>
@@ -590,19 +587,19 @@ designer and can be any valid python style format string.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>qtpyvcp.bar-indicator.in-i</p></td>
-<td><p>u32</p></td>
+<td><p>sint</p></td>
 <td><p>in</p></td>
 </tr>
 <tr class="row-odd"><td><p>qtpyvcp.bar-indicator.in-f</p></td>
-<td><p>float</p></td>
+<td><p>real</p></td>
 <td><p>in</p></td>
 </tr>
 <tr class="row-even"><td><p>qtpyvcp.bar-indicator.min-val</p></td>
-<td><p>float</p></td>
+<td><p>real</p></td>
 <td><p>in</p></td>
 </tr>
 <tr class="row-odd"><td><p>qtpyvcp.bar-indicator.max-val</p></td>
-<td><p>float</p></td>
+<td><p>real</p></td>
 <td><p>in</p></td>
 </tr>
 </tbody>

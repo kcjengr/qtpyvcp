@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>qtpyvcp.actions.base_actions &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
 
   
@@ -116,24 +116,24 @@
            <div itemprop="articleBody">
              
   <h1>Source code for qtpyvcp.actions.base_actions</h1><div class="highlight"><pre>
-<span></span><span class="kn">import</span> <span class="nn">os</span>
-<span class="kn">import</span> <span class="nn">linuxcnc</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities</span> <span class="kn">import</span> <span class="n">logger</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities.info</span> <span class="kn">import</span> <span class="n">Info</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.plugins</span> <span class="kn">import</span> <span class="n">getPlugin</span>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">linuxcnc</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">logger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities.info</span><span class="w"> </span><span class="kn">import</span> <span class="n">Info</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.plugins</span><span class="w"> </span><span class="kn">import</span> <span class="n">getPlugin</span>
 
-<span class="n">IN_DESIGNER</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s1">&#39;DESIGNER&#39;</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+<span class="n">IN_DESIGNER</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s1">'DESIGNER'</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
 <span class="k">if</span> <span class="ow">not</span> <span class="n">IN_DESIGNER</span><span class="p">:</span>
-    <span class="n">_STATUS</span> <span class="o">=</span> <span class="n">getPlugin</span><span class="p">(</span><span class="s1">&#39;status&#39;</span><span class="p">)</span>
+    <span class="n">_STATUS</span> <span class="o">=</span> <span class="n">getPlugin</span><span class="p">(</span><span class="s1">'status'</span><span class="p">)</span>
     
-    <span class="k">def</span> <span class="nf">_get_stat</span><span class="p">():</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_stat</span><span class="p">():</span>
         <span class="k">if</span> <span class="n">_STATUS</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">_STATUS</span><span class="o">.</span><span class="n">stat</span>
         <span class="k">return</span> <span class="kc">None</span>
 <span class="k">else</span><span class="p">:</span>
     <span class="n">_STATUS</span> <span class="o">=</span> <span class="kc">None</span>
     
-    <span class="k">def</span> <span class="nf">_get_stat</span><span class="p">():</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_stat</span><span class="p">():</span>
         <span class="k">return</span> <span class="kc">None</span>
 
 <span class="n">INFO</span> <span class="o">=</span> <span class="n">Info</span><span class="p">()</span>
@@ -145,17 +145,17 @@
 
 <div class="viewcode-block" id="setTaskMode">
 <a class="viewcode-back" href="../../../actions/action_helpers.html#qtpyvcp.actions.base_actions.setTaskMode">[docs]</a>
-<span class="k">def</span> <span class="nf">setTaskMode</span><span class="p">(</span><span class="n">new_mode</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Sets task mode, if possible</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">setTaskMode</span><span class="p">(</span><span class="n">new_mode</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Sets task mode, if possible</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        new_mode (int) : linuxcnc.MODE_MANUAL, linuxcnc.MODE_MDI or linuxcnc.MODE_AUTO</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        bool : True if successful</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="n">isRunning</span><span class="p">():</span>
-        <span class="n">LOG</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">&quot;Can&#39;t set mode while machine is running&quot;</span><span class="p">)</span>
+        <span class="n">LOG</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">"Can't set mode while machine is running"</span><span class="p">)</span>
         <span class="k">return</span> <span class="kc">False</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">CMD</span><span class="o">.</span><span class="n">mode</span><span class="p">(</span><span class="n">new_mode</span><span class="p">)</span>
@@ -166,8 +166,8 @@
 
 <div class="viewcode-block" id="isRunning">
 <a class="viewcode-back" href="../../../actions/action_helpers.html#qtpyvcp.actions.base_actions.isRunning">[docs]</a>
-<span class="k">def</span> <span class="nf">isRunning</span><span class="p">():</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Returns TRUE if machine is moving due to MDI, program execution, etc.&quot;&quot;&quot;</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">isRunning</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">"""Returns TRUE if machine is moving due to MDI, program execution, etc."""</span>
     <span class="k">if</span> <span class="n">_get_stat</span><span class="p">()</span><span class="o">.</span><span class="n">state</span> <span class="o">==</span> <span class="n">linuxcnc</span><span class="o">.</span><span class="n">RCS_EXEC</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">True</span>
     <span class="k">else</span><span class="p">:</span>

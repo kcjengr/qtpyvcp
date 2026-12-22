@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>qtpyvcp.widgets.button_widgets.subcall_button &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
 
   
@@ -115,28 +115,29 @@
            <div itemprop="articleBody">
              
   <h1>Source code for qtpyvcp.widgets.button_widgets.subcall_button</h1><div class="highlight"><pre>
-<span></span><span class="kn">import</span> <span class="nn">os</span>
-<span class="kn">import</span> <span class="nn">re</span>
-<span class="kn">from</span> <span class="nn">PySide6.QtWidgets</span> <span class="kn">import</span> <span class="n">QApplication</span>
-<span class="kn">from</span> <span class="nn">PySide6.QtCore</span> <span class="kn">import</span> <span class="n">Property</span>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtWidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">QApplication</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtCore</span><span class="w"> </span><span class="kn">import</span> <span class="n">Property</span>
 
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities.info</span> <span class="kn">import</span> <span class="n">Info</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.widgets.input_widgets.line_edit</span> <span class="kn">import</span> <span class="n">VCPLineEdit</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities.info</span><span class="w"> </span><span class="kn">import</span> <span class="n">Info</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets.input_widgets.line_edit</span><span class="w"> </span><span class="kn">import</span> <span class="n">VCPLineEdit</span>
 
 <span class="n">INFO</span> <span class="o">=</span> <span class="n">Info</span><span class="p">()</span>
 
-<span class="kn">from</span> <span class="nn">qtpyvcp.widgets</span> <span class="kn">import</span> <span class="n">VCPButton</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.actions.machine_actions</span> <span class="kn">import</span> <span class="n">issue_mdi</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">VCPButton</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.actions.machine_actions</span><span class="w"> </span><span class="kn">import</span> <span class="n">issue_mdi</span>
 
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities</span> <span class="kn">import</span> <span class="n">logger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">logger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets.base_widgets.base_widget</span><span class="w"> </span><span class="kn">import</span> <span class="n">reset_to</span>
 <span class="n">LOG</span> <span class="o">=</span> <span class="n">logger</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
 
 <span class="c1"># input: #&lt;param_name&gt; = #1 (=0.125 comment)</span>
-<span class="c1"># result: [(&quot;param_name&quot;, &quot;1&quot;, &quot;0.125&quot;, &quot;comment&quot;)]</span>
+<span class="c1"># result: [("param_name", "1", "0.125", "comment")]</span>
 <span class="c1"># if a group is not present it will be an empty string</span>
-<span class="n">PARSE_POSITIONAL_ARGS</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s1">&#39; *# *&lt;([a-z0-9_-]+)&gt; *= *#([0-9]+) *(?:\(= *([0-9.+-]+[0-9.]*?|) *(.*)\))?&#39;</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">I</span><span class="p">)</span>
+<span class="n">PARSE_POSITIONAL_ARGS</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s1">' *# *&lt;([a-z0-9_-]+)&gt; *= *#([0-9]+) *(?:\(= *([0-9.+-]+[0-9.]*?|) *(.*)\))?'</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">I</span><span class="p">)</span>
 
-<span class="n">IN_DESIGNER</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s1">&#39;DESIGNER&#39;</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+<span class="n">IN_DESIGNER</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s1">'DESIGNER'</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
 <span class="k">if</span> <span class="ow">not</span> <span class="n">IN_DESIGNER</span><span class="p">:</span>
     <span class="n">SUBROUTINE_SEARCH_DIRS</span> <span class="o">=</span> <span class="n">INFO</span><span class="o">.</span><span class="n">getSubroutineSearchDirs</span><span class="p">()</span>
 <span class="k">else</span><span class="p">:</span>
@@ -144,8 +145,8 @@
 
 <div class="viewcode-block" id="SubCallButton">
 <a class="viewcode-back" href="../../../../widgets/buttons/index.html#qtpyvcp.widgets.button_widgets.subcall_button.SubCallButton">[docs]</a>
-<span class="k">class</span> <span class="nc">SubCallButton</span><span class="p">(</span><span class="n">VCPButton</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Button for calling ngc subroutines.</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SubCallButton</span><span class="p">(</span><span class="n">VCPButton</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Button for calling ngc subroutines.</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        parent (QWidget, optional) : The parent widget of the button, or None.</span>
@@ -154,7 +155,7 @@
 <span class="sd">            be on the subroutine path specified in the INI. The name of the</span>
 <span class="sd">            subroutine must match exactly the sub/endsub name. The parameter</span>
 <span class="sd">            #&lt;parameter1&gt; if found in the VCP the value from that widget will be</span>
-<span class="sd">            used instead of the default value. If you don&#39;t have a default value</span>
+<span class="sd">            used instead of the default value. If you don't have a default value</span>
 <span class="sd">            you must have a widget by the same name. The widget can be a line</span>
 <span class="sd">            edit, a spin box or a double spin box.</span>
 <span class="sd">    ::</span>
@@ -167,8 +168,8 @@
 <span class="sd">        ;Body of the subroutine</span>
 
 <span class="sd">        o&lt;example&gt; endsub</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">filename</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">):</span>
+<span class="sd">    """</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">filename</span><span class="o">=</span><span class="s1">''</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">SubCallButton</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_filename</span> <span class="o">=</span> <span class="n">filename</span>
@@ -178,7 +179,7 @@
         
         <span class="bp">self</span><span class="o">.</span><span class="n">clicked</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">callSub</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">callSub</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">callSub</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">IN_DESIGNER</span><span class="p">:</span>
             <span class="k">return</span>
         
@@ -192,16 +193,16 @@
                 <span class="k">break</span>
 
         <span class="k">if</span> <span class="n">subfile</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">LOG</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s1">&#39;Subroutine file could not be found: yellow&lt;</span><span class="si">{}</span><span class="s1">&gt;&#39;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_filename</span><span class="p">))</span>
+            <span class="n">LOG</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s1">'Subroutine file could not be found: yellow&lt;</span><span class="si">{}</span><span class="s1">&gt;'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_filename</span><span class="p">))</span>
             <span class="k">return</span> <span class="kc">False</span>
 
-        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">subfile</span><span class="p">,</span> <span class="s1">&#39;r&#39;</span><span class="p">)</span> <span class="k">as</span> <span class="n">fh</span><span class="p">:</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">subfile</span><span class="p">,</span> <span class="s1">'r'</span><span class="p">)</span> <span class="k">as</span> <span class="n">fh</span><span class="p">:</span>
             <span class="n">lines</span> <span class="o">=</span> <span class="n">fh</span><span class="o">.</span><span class="n">readlines</span><span class="p">()</span>
 
         <span class="n">args</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">lines</span><span class="p">:</span>
             <span class="n">line</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-            <span class="k">if</span> <span class="ow">not</span> <span class="n">line</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">&#39;#&#39;</span><span class="p">):</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">line</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'#'</span><span class="p">):</span>
                 <span class="k">continue</span>
             <span class="n">result_list</span> <span class="o">=</span> <span class="n">PARSE_POSITIONAL_ARGS</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
             <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">result_list</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
@@ -219,46 +220,46 @@
                 <span class="k">if</span> <span class="n">widget</span><span class="o">.</span><span class="n">objectName</span><span class="p">()</span> <span class="o">==</span> <span class="n">pname</span><span class="p">:</span>
                     <span class="n">val</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">widget</span><span class="o">.</span><span class="n">text</span><span class="p">())</span>
 
-            <span class="k">if</span> <span class="n">val</span> <span class="o">==</span> <span class="s1">&#39;&#39;</span><span class="p">:</span>
-                <span class="n">LOG</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s1">&#39;No value given for parameter red&lt;</span><span class="si">{}</span><span class="s1">&gt;, and no default specified&#39;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">pname</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">val</span> <span class="o">==</span> <span class="s1">''</span><span class="p">:</span>
+                <span class="n">LOG</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s1">'No value given for parameter red&lt;</span><span class="si">{}</span><span class="s1">&gt;, and no default specified'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">pname</span><span class="p">))</span>
                 <span class="k">return</span> <span class="kc">False</span>
 
             <span class="k">try</span><span class="p">:</span>
                 <span class="n">val</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">val</span><span class="p">)</span>
             <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-                <span class="n">LOG</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s1">&#39;Input value &quot;</span><span class="si">{}</span><span class="s1">&quot; given for parameter &quot;</span><span class="si">{}</span><span class="s1">&quot; is not a valid number&#39;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">val</span><span class="p">,</span> <span class="n">pname</span><span class="p">))</span>
+                <span class="n">LOG</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s1">'Input value "</span><span class="si">{}</span><span class="s1">" given for parameter "</span><span class="si">{}</span><span class="s1">" is not a valid number'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">val</span><span class="p">,</span> <span class="n">pname</span><span class="p">))</span>
                 <span class="k">return</span>
             
           
             <span class="n">index</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">pnumber</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
             <span class="k">while</span> <span class="nb">len</span><span class="p">(</span><span class="n">args</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">index</span><span class="p">:</span>
-                <span class="n">args</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;[0.0000]&quot;</span><span class="p">)</span>
+                <span class="n">args</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"[0.0000]"</span><span class="p">)</span>
 
-            <span class="n">args</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;[</span><span class="si">{}</span><span class="s2">]&quot;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">val</span><span class="p">)</span>
+            <span class="n">args</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"[</span><span class="si">{}</span><span class="s2">]"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">val</span><span class="p">)</span>
 
-        <span class="n">arg_str</span> <span class="o">=</span> <span class="s1">&#39; &#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">args</span><span class="p">)</span>
+        <span class="n">arg_str</span> <span class="o">=</span> <span class="s1">' '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">args</span><span class="p">)</span>
         <span class="n">sub_name</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">splitext</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_filename</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-        <span class="n">cmd_str</span> <span class="o">=</span> <span class="s2">&quot;o&lt;</span><span class="si">{}</span><span class="s2">&gt; call </span><span class="si">{}</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">sub_name</span><span class="p">,</span> <span class="n">arg_str</span><span class="p">)</span>
+        <span class="n">cmd_str</span> <span class="o">=</span> <span class="s2">"o&lt;</span><span class="si">{}</span><span class="s2">&gt; call </span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">sub_name</span><span class="p">,</span> <span class="n">arg_str</span><span class="p">)</span>
 
-        <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">&#39;Calling sub file: yellow&lt;</span><span class="si">%s</span><span class="s1">&gt; with args blue&lt;</span><span class="si">%s</span><span class="s1">&gt;&#39;</span><span class="p">,</span> <span class="n">subfile</span><span class="p">,</span> <span class="n">arg_str</span><span class="p">)</span>
+        <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'Calling sub file: yellow&lt;</span><span class="si">%s</span><span class="s1">&gt; with args blue&lt;</span><span class="si">%s</span><span class="s1">&gt;'</span><span class="p">,</span> <span class="n">subfile</span><span class="p">,</span> <span class="n">arg_str</span><span class="p">)</span>
         <span class="n">issue_mdi</span><span class="p">(</span><span class="n">cmd_str</span><span class="p">)</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">filename</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Gets or sets the filename of the subroutine the button should call (str).</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'filename'</span><span class="p">,</span> <span class="s1">''</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">filename</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Gets or sets the filename of the subroutine the button should call (str).</span>
 
 <span class="sd">        The subroutine file must be on the subroutine path as specified in the INI.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_filename</span>
 
     <span class="nd">@filename</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">filename</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">filename</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_filename</span> <span class="o">=</span> <span class="n">filename</span></div>
 
 
-<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
-    <span class="kn">import</span> <span class="nn">sys</span>
-    <span class="kn">from</span> <span class="nn">PySide6.QtWidgets</span> <span class="kn">import</span> <span class="n">QApplication</span>
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtWidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">QApplication</span>
     <span class="n">app</span> <span class="o">=</span> <span class="n">QApplication</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">)</span>
     <span class="n">w</span> <span class="o">=</span> <span class="n">SubCallButton</span><span class="p">()</span>
     <span class="n">w</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>

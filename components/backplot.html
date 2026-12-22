@@ -7,7 +7,7 @@
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VTK Backplot &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
 
   
@@ -177,18 +177,18 @@ bit of python. Open the
 <cite>username/configuration_name/configuration_name/mainwindow.py</cite> file. Add the
 <cite>connect</cite> line to tie the clicked action to the function. Then add the
 <cite>toggleRollPan</cite> function.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">class</span> <span class="nc">MyMainWindow</span><span class="p">(</span><span class="n">VCPMainWindow</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Main window class for the VCP.&quot;&quot;&quot;</span>
-        <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">MyMainWindow</span><span class="p">(</span><span class="n">VCPMainWindow</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Main window class for the VCP."""</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
                 <span class="nb">super</span><span class="p">(</span><span class="n">MyMainWindow</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 
                 <span class="bp">self</span><span class="o">.</span><span class="n">plotRPBtn</span><span class="o">.</span><span class="n">clicked</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">toggleRollPan</span><span class="p">)</span>
 
-        <span class="k">def</span> <span class="nf">toggleRollPan</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">toggleRollPan</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
                 <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotRPBtn</span><span class="o">.</span><span class="n">isChecked</span><span class="p">():</span>
-                        <span class="bp">self</span><span class="o">.</span><span class="n">plotRPBtn</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="s1">&#39;Pan&#39;</span><span class="p">)</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">plotRPBtn</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="s1">'Pan'</span><span class="p">)</span>
                 <span class="k">else</span><span class="p">:</span>
-                        <span class="bp">self</span><span class="o">.</span><span class="n">plotRPBtn</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="s1">&#39;Roll&#39;</span><span class="p">)</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">plotRPBtn</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="s1">'Roll'</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>Add a new signal with the sender plotRPBtn, signal clicked(bool), receiver

@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>qtpyvcp.plugins.positions &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
 
   
@@ -116,7 +116,7 @@
            <div itemprop="articleBody">
              
   <h1>Source code for qtpyvcp.plugins.positions</h1><div class="highlight"><pre>
-<span></span><span class="sd">&quot;&quot;&quot;Smart Axis and Join positions plugin.</span>
+<span></span><span class="sd">"""Smart Axis and Join positions plugin.</span>
 
 <span class="sd">Calculates Absolute, Relative, and Distance-To-Go values for each axis.</span>
 <span class="sd">Configurable to report actual or commanded positions and values in either</span>
@@ -144,24 +144,24 @@
 <span class="sd">          # whether to report program or machine units</span>
 <span class="sd">          use_program_units: True</span>
 <span class="sd">          # format used for metric units</span>
-<span class="sd">          metric_format: &quot;%9.3f&quot;</span>
+<span class="sd">          metric_format: "%9.3f"</span>
 <span class="sd">          # format used for imperial units</span>
-<span class="sd">          imperial_format: &quot;%8.4f&quot;</span>
+<span class="sd">          imperial_format: "%8.4f"</span>
 
 <span class="sd">ToDO:</span>
 <span class="sd">    Add joint positions.</span>
-<span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">"""</span>
 
-<span class="kn">import</span> <span class="nn">os</span>
-<span class="kn">import</span> <span class="nn">math</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
 
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities.info</span> <span class="kn">import</span> <span class="n">Info</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities.logger</span> <span class="kn">import</span> <span class="n">getLogger</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.plugins</span> <span class="kn">import</span> <span class="n">DataPlugin</span><span class="p">,</span> <span class="n">DataChannel</span><span class="p">,</span> <span class="n">getPlugin</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities.info</span><span class="w"> </span><span class="kn">import</span> <span class="n">Info</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities.logger</span><span class="w"> </span><span class="kn">import</span> <span class="n">getLogger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.plugins</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataPlugin</span><span class="p">,</span> <span class="n">DataChannel</span><span class="p">,</span> <span class="n">getPlugin</span>
 
-<span class="n">IN_DESIGNER</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s1">&#39;DESIGNER&#39;</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+<span class="n">IN_DESIGNER</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s1">'DESIGNER'</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
 <span class="k">if</span> <span class="ow">not</span> <span class="n">IN_DESIGNER</span><span class="p">:</span>
-    <span class="n">STATUS</span> <span class="o">=</span> <span class="n">getPlugin</span><span class="p">(</span><span class="s1">&#39;status&#39;</span><span class="p">)</span>
+    <span class="n">STATUS</span> <span class="o">=</span> <span class="n">getPlugin</span><span class="p">(</span><span class="s1">'status'</span><span class="p">)</span>
     <span class="n">STAT</span> <span class="o">=</span> <span class="n">STATUS</span><span class="o">.</span><span class="n">stat</span>
 <span class="n">INFO</span> <span class="o">=</span> <span class="n">Info</span><span class="p">()</span>
 
@@ -183,10 +183,10 @@
 
 <div class="viewcode-block" id="Position">
 <a class="viewcode-back" href="../../../plugins/positions.html#qtpyvcp.plugins.positions.Position">[docs]</a>
-<span class="k">class</span> <span class="nc">Position</span><span class="p">(</span><span class="n">DataPlugin</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Positions Plugin&quot;&quot;&quot;</span>
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">report_actual_pos</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">use_program_units</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-                 <span class="n">metric_format</span><span class="o">=</span><span class="s1">&#39;</span><span class="si">%9.3f</span><span class="s1">&#39;</span><span class="p">,</span> <span class="n">imperial_format</span><span class="o">=</span><span class="s1">&#39;</span><span class="si">%8.4f</span><span class="s1">&#39;</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Position</span><span class="p">(</span><span class="n">DataPlugin</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Positions Plugin"""</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">report_actual_pos</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">use_program_units</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                 <span class="n">metric_format</span><span class="o">=</span><span class="s1">'</span><span class="si">%9.3f</span><span class="s1">'</span><span class="p">,</span> <span class="n">imperial_format</span><span class="o">=</span><span class="s1">'</span><span class="si">%8.4f</span><span class="s1">'</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">Position</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_report_actual_pos</span> <span class="o">=</span> <span class="kc">False</span>
@@ -211,24 +211,24 @@
 
 <div class="viewcode-block" id="Position.getChannel">
 <a class="viewcode-back" href="../../../plugins/positions.html#qtpyvcp.plugins.positions.Position.getChannel">[docs]</a>
-    <span class="k">def</span> <span class="nf">getChannel</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">url</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Get data channel from URL.</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">getChannel</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">url</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Get data channel from URL.</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            url (str) : The URL of the channel to get.</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            tuple : (chan_obj, chan_exp)</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
 
-        <span class="n">chan</span><span class="p">,</span> <span class="n">sep</span><span class="p">,</span> <span class="n">query</span> <span class="o">=</span> <span class="n">url</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s1">&#39;?&#39;</span><span class="p">)</span>
-        <span class="n">raw_args</span> <span class="o">=</span> <span class="n">query</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">&#39;&amp;&#39;</span><span class="p">)</span>
+        <span class="n">chan</span><span class="p">,</span> <span class="n">sep</span><span class="p">,</span> <span class="n">query</span> <span class="o">=</span> <span class="n">url</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s1">'?'</span><span class="p">)</span>
+        <span class="n">raw_args</span> <span class="o">=</span> <span class="n">query</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'&amp;'</span><span class="p">)</span>
 
         <span class="n">args</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="n">kwargs</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="k">for</span> <span class="n">arg</span> <span class="ow">in</span> <span class="p">[</span><span class="n">a</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">raw_args</span> <span class="k">if</span> <span class="n">a</span> <span class="o">!=</span> <span class="s1">&#39;&#39;</span><span class="p">]:</span>
-            <span class="k">if</span> <span class="s1">&#39;=&#39;</span> <span class="ow">in</span> <span class="n">arg</span><span class="p">:</span>
-                <span class="n">key</span><span class="p">,</span> <span class="n">val</span> <span class="o">=</span> <span class="n">arg</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">&#39;=&#39;</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">arg</span> <span class="ow">in</span> <span class="p">[</span><span class="n">a</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">raw_args</span> <span class="k">if</span> <span class="n">a</span> <span class="o">!=</span> <span class="s1">''</span><span class="p">]:</span>
+            <span class="k">if</span> <span class="s1">'='</span> <span class="ow">in</span> <span class="n">arg</span><span class="p">:</span>
+                <span class="n">key</span><span class="p">,</span> <span class="n">val</span> <span class="o">=</span> <span class="n">arg</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'='</span><span class="p">)</span>
                 <span class="n">kwargs</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">val</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">args</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">arg</span><span class="p">)</span>
@@ -236,27 +236,27 @@
         <span class="k">try</span><span class="p">:</span>
             <span class="n">chan_obj</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">channels</span><span class="p">[</span><span class="n">chan</span><span class="p">]</span>
 
-            <span class="k">if</span> <span class="s1">&#39;axis&#39;</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
-                <span class="n">axis</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s1">&#39;axis&#39;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="s1">'axis'</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
+                <span class="n">axis</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s1">'axis'</span><span class="p">)</span>
                 <span class="k">try</span><span class="p">:</span>
-                    <span class="n">kwargs</span><span class="p">[</span><span class="s1">&#39;anum&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">axis</span><span class="p">)</span>
+                    <span class="n">kwargs</span><span class="p">[</span><span class="s1">'anum'</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">axis</span><span class="p">)</span>
                 <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-                    <span class="n">kwargs</span><span class="p">[</span><span class="s1">&#39;anum&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="s1">&#39;xyzabcuvw&#39;</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">axis</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">())</span>
+                    <span class="n">kwargs</span><span class="p">[</span><span class="s1">'anum'</span><span class="p">]</span> <span class="o">=</span> <span class="s1">'xyzabcuvw'</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">axis</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">())</span>
 
-            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">args</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">args</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">&#39;string&#39;</span><span class="p">,</span> <span class="s1">&#39;text&#39;</span><span class="p">,</span> <span class="s1">&#39;str&#39;</span><span class="p">):</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">args</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">args</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'string'</span><span class="p">,</span> <span class="s1">'text'</span><span class="p">,</span> <span class="s1">'str'</span><span class="p">):</span>
                 <span class="n">chan_exp</span> <span class="o">=</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">chan_obj</span><span class="o">.</span><span class="n">getString</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">chan_exp</span> <span class="o">=</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">chan_obj</span><span class="o">.</span><span class="n">getValue</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 
         <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">SyntaxError</span><span class="p">):</span>
-            <span class="n">LOG</span><span class="o">.</span><span class="n">exception</span><span class="p">(</span><span class="s1">&#39;Error getting channel&#39;</span><span class="p">)</span>
+            <span class="n">LOG</span><span class="o">.</span><span class="n">exception</span><span class="p">(</span><span class="s1">'Error getting channel'</span><span class="p">)</span>
             <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
 
         <span class="k">return</span> <span class="n">chan_obj</span><span class="p">,</span> <span class="n">chan_exp</span></div>
 
 
-    <span class="k">def</span> <span class="nf">updateUnits</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">canon_units</span><span class="p">):</span>
-        <span class="nb">print</span><span class="p">((</span><span class="s1">&#39;updating units&#39;</span><span class="p">,</span> <span class="n">canon_units</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">updateUnits</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">canon_units</span><span class="p">):</span>
+        <span class="nb">print</span><span class="p">((</span><span class="s1">'updating units'</span><span class="p">,</span> <span class="n">canon_units</span><span class="p">))</span>
         <span class="k">if</span> <span class="n">canon_units</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_current_format</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_metric_format</span>
         <span class="k">else</span><span class="p">:</span>
@@ -265,8 +265,8 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_update</span><span class="p">()</span>
 
     <span class="nd">@DataChannel</span>
-    <span class="k">def</span> <span class="nf">rel</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chan</span><span class="p">,</span> <span class="n">anum</span><span class="o">=-</span><span class="mi">1</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;The current relative axis positions including all offsets</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">rel</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chan</span><span class="p">,</span> <span class="n">anum</span><span class="o">=-</span><span class="mi">1</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""The current relative axis positions including all offsets</span>
 
 <span class="sd">        To get a single axis pass string and the axis letter::</span>
 
@@ -278,19 +278,19 @@
 
 <span class="sd">        :returns: current relative axis positions including all offsets</span>
 <span class="sd">        :rtype: tuple, str</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
 
         <span class="k">if</span> <span class="n">anum</span> <span class="o">==</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">chan</span><span class="o">.</span><span class="n">value</span>
         <span class="k">return</span> <span class="n">chan</span><span class="o">.</span><span class="n">value</span><span class="p">[</span><span class="n">anum</span><span class="p">]</span>
 
     <span class="nd">@rel</span><span class="o">.</span><span class="n">tostring</span>
-    <span class="k">def</span> <span class="nf">rel</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chan</span><span class="p">,</span> <span class="n">anum</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">rel</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chan</span><span class="p">,</span> <span class="n">anum</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_current_format</span> <span class="o">%</span> <span class="n">chan</span><span class="o">.</span><span class="n">value</span><span class="p">[</span><span class="n">anum</span><span class="p">]</span>
 
     <span class="nd">@DataChannel</span>
-    <span class="k">def</span> <span class="nf">abs</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chan</span><span class="p">,</span> <span class="n">anum</span><span class="o">=-</span><span class="mi">1</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;The current absolute axis positions</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">abs</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chan</span><span class="p">,</span> <span class="n">anum</span><span class="o">=-</span><span class="mi">1</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""The current absolute axis positions</span>
 
 <span class="sd">        To get a single axis pass string and the axis letter::</span>
 
@@ -302,20 +302,20 @@
 
 <span class="sd">        :returns: current absolute axis positions</span>
 <span class="sd">        :rtype: tuple, str</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
 
         <span class="k">if</span> <span class="n">anum</span> <span class="o">==</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">chan</span><span class="o">.</span><span class="n">value</span>
         <span class="k">return</span> <span class="n">chan</span><span class="o">.</span><span class="n">value</span><span class="p">[</span><span class="n">anum</span><span class="p">]</span>
 
     <span class="nd">@abs</span><span class="o">.</span><span class="n">tostring</span>
-    <span class="k">def</span> <span class="nf">abs</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chan</span><span class="p">,</span> <span class="n">anum</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">abs</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chan</span><span class="p">,</span> <span class="n">anum</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_current_format</span> <span class="o">%</span> <span class="n">chan</span><span class="o">.</span><span class="n">value</span><span class="p">[</span><span class="n">anum</span><span class="p">]</span>
 
 
     <span class="nd">@DataChannel</span>
-    <span class="k">def</span> <span class="nf">dtg</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chan</span><span class="p">,</span> <span class="n">anum</span><span class="o">=-</span><span class="mi">1</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;The remaining distance-to-go for the current move</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">dtg</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chan</span><span class="p">,</span> <span class="n">anum</span><span class="o">=-</span><span class="mi">1</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""The remaining distance-to-go for the current move</span>
 
 <span class="sd">        To get a single axis pass string and the axis letter::</span>
 
@@ -327,14 +327,14 @@
 
 <span class="sd">        :returns: remaining distance-to-go for the current move</span>
 <span class="sd">        :rtype: tuple, str</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
 
         <span class="k">if</span> <span class="n">anum</span> <span class="o">==</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">chan</span><span class="o">.</span><span class="n">value</span>
         <span class="k">return</span> <span class="n">chan</span><span class="o">.</span><span class="n">value</span><span class="p">[</span><span class="n">anum</span><span class="p">]</span>
 
     <span class="nd">@dtg</span><span class="o">.</span><span class="n">tostring</span>
-    <span class="k">def</span> <span class="nf">dtg</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chan</span><span class="p">,</span> <span class="n">anum</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">dtg</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chan</span><span class="p">,</span> <span class="n">anum</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_current_format</span> <span class="o">%</span> <span class="n">chan</span><span class="o">.</span><span class="n">value</span><span class="p">[</span><span class="n">anum</span><span class="p">]</span>
 
     <span class="c1"># aliases</span>
@@ -343,16 +343,16 @@
     <span class="n">DistanceToGo</span> <span class="o">=</span> <span class="n">dtg</span>
 
     <span class="nd">@property</span>
-    <span class="k">def</span> <span class="nf">report_actual_pos</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Whether to report the actual position. Default True.</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">report_actual_pos</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Whether to report the actual position. Default True.</span>
 
 <span class="sd">        See the YAML configuration.</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_report_actual_pos</span>
 
     <span class="nd">@report_actual_pos</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">report_actual_pos</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">report_actual_pos</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">report_actual_pos</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">report_actual_pos</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">report_actual_pos</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">_report_actual_pos</span><span class="p">:</span>
             <span class="k">return</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_report_actual_pos</span> <span class="o">=</span> <span class="n">report_actual_pos</span>
@@ -372,7 +372,7 @@
             <span class="n">STATUS</span><span class="o">.</span><span class="n">position</span><span class="o">.</span><span class="n">signal</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_update</span><span class="p">)</span>
             <span class="c1"># STATUS.joint_position.signal.connect(self._update)</span>
 
-    <span class="k">def</span> <span class="nf">_update</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_update</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="c1"># Skip updates in designer mode where STAT is not available</span>
         <span class="k">if</span> <span class="n">IN_DESIGNER</span><span class="p">:</span>
             <span class="k">return</span>

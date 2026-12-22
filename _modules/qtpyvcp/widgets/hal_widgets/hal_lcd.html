@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>qtpyvcp.widgets.hal_widgets.hal_lcd &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
 
   
@@ -115,72 +115,73 @@
            <div itemprop="articleBody">
              
   <h1>Source code for qtpyvcp.widgets.hal_widgets.hal_lcd</h1><div class="highlight"><pre>
-<span></span><span class="kn">from</span> <span class="nn">PySide6.QtWidgets</span> <span class="kn">import</span> <span class="n">QLCDNumber</span>
-<span class="kn">from</span> <span class="nn">PySide6.QtCore</span> <span class="kn">import</span> <span class="n">Property</span>
+<span></span><span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtWidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">QLCDNumber</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtCore</span><span class="w"> </span><span class="kn">import</span> <span class="n">Property</span>
 
-<span class="kn">from</span> <span class="nn">qtpyvcp</span> <span class="kn">import</span> <span class="n">hal</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.widgets</span> <span class="kn">import</span> <span class="n">HALWidget</span><span class="p">,</span> <span class="n">VCPWidget</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">hal</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">HALWidget</span><span class="p">,</span> <span class="n">VCPWidget</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets.base_widgets.base_widget</span><span class="w"> </span><span class="kn">import</span> <span class="n">reset_to</span>
 
 
 <div class="viewcode-block" id="HalLCDNumber">
 <a class="viewcode-back" href="../../../../widgets/hal/index.html#qtpyvcp.widgets.hal_widgets.hal_lcd.HalLCDNumber">[docs]</a>
-<span class="k">class</span> <span class="nc">HalLCDNumber</span><span class="p">(</span><span class="n">QLCDNumber</span><span class="p">,</span> <span class="n">HALWidget</span><span class="p">,</span> <span class="n">VCPWidget</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;HAL LCD Number</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">HalLCDNumber</span><span class="p">(</span><span class="n">QLCDNumber</span><span class="p">,</span> <span class="n">HALWidget</span><span class="p">,</span> <span class="n">VCPWidget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""HAL LCD Number</span>
 
-<span class="sd">    LCD Number for displaying `float` or `s32` HAL pin values.</span>
+<span class="sd">    LCD Number for displaying `real` or `sint` HAL pin values.</span>
 
 <span class="sd">    .. table:: Generated HAL Pins</span>
 
 <span class="sd">        ===================== ========= =========</span>
 <span class="sd">        HAL Pin Name          Type      Direction</span>
 <span class="sd">        ===================== ========= =========</span>
-<span class="sd">        qtpyvcp.lcd.in-i      s32       in</span>
-<span class="sd">        qtpyvcp.lcd.in-f      float     in</span>
+<span class="sd">        qtpyvcp.lcd.in-i      sint      in</span>
+<span class="sd">        qtpyvcp.lcd.in-f      real      in</span>
 <span class="sd">        ===================== ========= =========</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
 
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">HalLCDNumber</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_in_pin</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_enable_pin</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_format</span> <span class="o">=</span> <span class="s2">&quot;</span><span class="si">%5.3f</span><span class="s2">&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_format</span> <span class="o">=</span> <span class="s2">"</span><span class="si">%5.3f</span><span class="s2">"</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">setDigitCount</span><span class="p">(</span><span class="mi">6</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setSegmentStyle</span><span class="p">(</span><span class="n">QLCDNumber</span><span class="o">.</span><span class="n">Flat</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">setValue</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">setValue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">val</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setValue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">val</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">display</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_format</span> <span class="o">%</span> <span class="n">val</span><span class="p">)</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">numberFormat</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Number Format Property</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'numberFormat'</span><span class="p">,</span> <span class="s1">'</span><span class="si">%5.3f</span><span class="s1">'</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">numberFormat</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Number Format Property</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            fmt (str) : A valid python style format string. Defaults to ``%i``.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_format</span>
 
     <span class="nd">@numberFormat</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">numberFormat</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">fmt</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">numberFormat</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">fmt</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_format</span> <span class="o">=</span> <span class="n">fmt</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setValue</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
 
 <div class="viewcode-block" id="HalLCDNumber.initialize">
 <a class="viewcode-back" href="../../../../widgets/hal/index.html#qtpyvcp.widgets.hal_widgets.hal_lcd.HalLCDNumber.initialize">[docs]</a>
-    <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">comp</span> <span class="o">=</span> <span class="n">hal</span><span class="o">.</span><span class="n">getComponent</span><span class="p">()</span>
         <span class="n">obj_name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">getPinBaseName</span><span class="p">()</span>
 
         <span class="c1"># add lcd-dro.in HAL pin</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_in_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">&quot;.in-f&quot;</span><span class="p">,</span> <span class="s2">&quot;float&quot;</span><span class="p">,</span> <span class="s2">&quot;in&quot;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_in_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">".in-f"</span><span class="p">,</span> <span class="s2">"real"</span><span class="p">,</span> <span class="s2">"in"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setValue</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_in_pin</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_in_pin</span><span class="o">.</span><span class="n">valueChanged</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">setValue</span><span class="p">)</span>
 
         <span class="c1"># add lcd-dro.in HAL pin</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_in_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">&quot;.in-i&quot;</span><span class="p">,</span> <span class="s2">&quot;s32&quot;</span><span class="p">,</span> <span class="s2">&quot;in&quot;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_in_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">".in-i"</span><span class="p">,</span> <span class="s2">"sint"</span><span class="p">,</span> <span class="s2">"in"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setValue</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_in_pin</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_in_pin</span><span class="o">.</span><span class="n">valueChanged</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">setValue</span><span class="p">)</span></div>
 </div>

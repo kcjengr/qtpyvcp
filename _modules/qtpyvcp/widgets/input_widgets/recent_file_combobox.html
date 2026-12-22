@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>qtpyvcp.widgets.input_widgets.recent_file_combobox &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
 
   
@@ -115,46 +115,46 @@
            <div itemprop="articleBody">
              
   <h1>Source code for qtpyvcp.widgets.input_widgets.recent_file_combobox</h1><div class="highlight"><pre>
-<span></span><span class="kn">import</span> <span class="nn">os</span>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 
-<span class="kn">from</span> <span class="nn">PySide6.QtWidgets</span> <span class="kn">import</span> <span class="n">QComboBox</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtWidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">QComboBox</span>
 
-<span class="kn">from</span> <span class="nn">qtpyvcp.actions.program_actions</span> <span class="kn">import</span> <span class="n">load</span> <span class="k">as</span> <span class="n">loadProgram</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.plugins</span> <span class="kn">import</span> <span class="n">getPlugin</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.widgets.dialogs</span> <span class="kn">import</span> <span class="n">getDialog</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.actions.program_actions</span><span class="w"> </span><span class="kn">import</span> <span class="n">load</span> <span class="k">as</span> <span class="n">loadProgram</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.plugins</span><span class="w"> </span><span class="kn">import</span> <span class="n">getPlugin</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets.dialogs</span><span class="w"> </span><span class="kn">import</span> <span class="n">getDialog</span>
 
-<span class="n">IN_DESIGNER</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s1">&#39;DESIGNER&#39;</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+<span class="n">IN_DESIGNER</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s1">'DESIGNER'</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
 
 <div class="viewcode-block" id="RecentFileComboBox">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.recent_file_combobox.RecentFileComboBox">[docs]</a>
-<span class="k">class</span> <span class="nc">RecentFileComboBox</span><span class="p">(</span><span class="n">QComboBox</span><span class="p">):</span>
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">RecentFileComboBox</span><span class="p">(</span><span class="n">QComboBox</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">RecentFileComboBox</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="n">IN_DESIGNER</span><span class="p">:</span>
             <span class="k">return</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">status</span> <span class="o">=</span> <span class="n">getPlugin</span><span class="p">(</span><span class="s1">&#39;status&#39;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">status</span> <span class="o">=</span> <span class="n">getPlugin</span><span class="p">(</span><span class="s1">'status'</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">activated</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">onItemActivated</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">updateRecentFiles</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">status</span><span class="o">.</span><span class="n">recent_files</span><span class="p">)</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">insertItem</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="s1">&#39;No File Loaded&#39;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">insertItem</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="s1">'No File Loaded'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setCurrentIndex</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">status</span><span class="o">.</span><span class="n">recent_files</span><span class="o">.</span><span class="n">notify</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">updateRecentFiles</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">updateRecentFiles</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">recent_files</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">updateRecentFiles</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">recent_files</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
         <span class="k">for</span> <span class="n">file</span> <span class="ow">in</span> <span class="n">recent_files</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">addItem</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">file</span><span class="p">),</span> <span class="n">file</span><span class="p">)</span>
 
         <span class="c1"># Add separator and item to launch the file dialog</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">insertSeparator</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">status</span><span class="o">.</span><span class="n">recent_files</span><span class="o">.</span><span class="n">getValue</span><span class="p">()))</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">addItem</span><span class="p">(</span><span class="s2">&quot;Browse for files ...&quot;</span><span class="p">,</span> <span class="s1">&#39;browse_files&#39;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">addItem</span><span class="p">(</span><span class="s2">"Browse for files ..."</span><span class="p">,</span> <span class="s1">'browse_files'</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">onItemActivated</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">onItemActivated</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">currentData</span><span class="p">()</span>
-        <span class="k">if</span> <span class="n">data</span> <span class="o">==</span> <span class="s1">&#39;browse_files&#39;</span><span class="p">:</span>
-            <span class="n">getDialog</span><span class="p">(</span><span class="s1">&#39;open_file&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">data</span> <span class="o">==</span> <span class="s1">'browse_files'</span><span class="p">:</span>
+            <span class="n">getDialog</span><span class="p">(</span><span class="s1">'open_file'</span><span class="p">)</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
         <span class="k">elif</span> <span class="n">data</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">pass</span>
         <span class="k">else</span><span class="p">:</span>

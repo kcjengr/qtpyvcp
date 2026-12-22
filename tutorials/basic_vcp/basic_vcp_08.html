@@ -7,7 +7,7 @@
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Offsets &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
 
   
@@ -179,10 +179,10 @@ receiver = offsetLabel, slot = clear().</p>
 <p>Now open back up <cite>~vcp1/vcp1/mainwindow.py</cite> and add the following</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>    <span class="bp">self</span><span class="o">.</span><span class="n">offsetButtonGroup</span><span class="o">.</span><span class="n">buttonClicked</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">offsetHandleKeys</span><span class="p">)</span>
 
-<span class="k">def</span> <span class="nf">offsetHandleKeys</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">button</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">offsetHandleKeys</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">button</span><span class="p">):</span>
     <span class="n">char</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">button</span><span class="o">.</span><span class="n">text</span><span class="p">())</span>
-    <span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">offsetLabel</span><span class="o">.</span><span class="n">text</span><span class="p">()</span> <span class="ow">or</span> <span class="s1">&#39;0&#39;</span>
-    <span class="k">if</span> <span class="n">text</span> <span class="o">!=</span> <span class="s1">&#39;0&#39;</span><span class="p">:</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">offsetLabel</span><span class="o">.</span><span class="n">text</span><span class="p">()</span> <span class="ow">or</span> <span class="s1">'0'</span>
+    <span class="k">if</span> <span class="n">text</span> <span class="o">!=</span> <span class="s1">'0'</span><span class="p">:</span>
         <span class="n">text</span> <span class="o">+=</span> <span class="n">char</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">text</span> <span class="o">=</span> <span class="n">char</span>
@@ -190,34 +190,34 @@ receiver = offsetLabel, slot = clear().</p>
 </pre></div>
 </div>
 <p>The full mainwindow.py code.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span> <span class="nn">qtpyvcp.widgets.form_widgets.main_window</span> <span class="kn">import</span> <span class="n">VCPMainWindow</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets.form_widgets.main_window</span><span class="w"> </span><span class="kn">import</span> <span class="n">VCPMainWindow</span>
 
 <span class="c1"># Setup logging</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities</span> <span class="kn">import</span> <span class="n">logger</span>
-<span class="n">LOG</span> <span class="o">=</span> <span class="n">logger</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s1">&#39;qtpyvcp.&#39;</span> <span class="o">+</span> <span class="vm">__name__</span><span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">logger</span>
+<span class="n">LOG</span> <span class="o">=</span> <span class="n">logger</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s1">'qtpyvcp.'</span> <span class="o">+</span> <span class="vm">__name__</span><span class="p">)</span>
 
-<span class="k">class</span> <span class="nc">MyMainWindow</span><span class="p">(</span><span class="n">VCPMainWindow</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Main window class for the VCP.&quot;&quot;&quot;</span>
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">MyMainWindow</span><span class="p">(</span><span class="n">VCPMainWindow</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Main window class for the VCP."""</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">MyMainWindow</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">mdiButtonGroup</span><span class="o">.</span><span class="n">buttonClicked</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">mdiHandleKeys</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">offsetButtonGroup</span><span class="o">.</span><span class="n">buttonClicked</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">offsetHandleKeys</span><span class="p">)</span>
 
     <span class="c1"># add any custom methods here</span>
 
-    <span class="k">def</span> <span class="nf">mdiHandleKeys</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">button</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">mdiHandleKeys</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">button</span><span class="p">):</span>
         <span class="n">char</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">button</span><span class="o">.</span><span class="n">text</span><span class="p">())</span>
-        <span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mdiEntry</span><span class="o">.</span><span class="n">text</span><span class="p">()</span> <span class="ow">or</span> <span class="s1">&#39;0&#39;</span>
-        <span class="k">if</span> <span class="n">text</span> <span class="o">!=</span> <span class="s1">&#39;0&#39;</span><span class="p">:</span>
+        <span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mdiEntry</span><span class="o">.</span><span class="n">text</span><span class="p">()</span> <span class="ow">or</span> <span class="s1">'0'</span>
+        <span class="k">if</span> <span class="n">text</span> <span class="o">!=</span> <span class="s1">'0'</span><span class="p">:</span>
             <span class="n">text</span> <span class="o">+=</span> <span class="n">char</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">text</span> <span class="o">=</span> <span class="n">char</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">mdiEntry</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">offsetHandleKeys</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">button</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">offsetHandleKeys</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">button</span><span class="p">):</span>
         <span class="n">char</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">button</span><span class="o">.</span><span class="n">text</span><span class="p">())</span>
-        <span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">offsetLabel</span><span class="o">.</span><span class="n">text</span><span class="p">()</span> <span class="ow">or</span> <span class="s1">&#39;0&#39;</span>
-        <span class="k">if</span> <span class="n">text</span> <span class="o">!=</span> <span class="s1">&#39;0&#39;</span><span class="p">:</span>
+        <span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">offsetLabel</span><span class="o">.</span><span class="n">text</span><span class="p">()</span> <span class="ow">or</span> <span class="s1">'0'</span>
+        <span class="k">if</span> <span class="n">text</span> <span class="o">!=</span> <span class="s1">'0'</span><span class="p">:</span>
             <span class="n">text</span> <span class="o">+=</span> <span class="n">char</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">text</span> <span class="o">=</span> <span class="n">char</span>
@@ -229,8 +229,8 @@ receiver = offsetLabel, slot = clear().</p>
 </a>
 <p>Now in the frame that has the buttons open the style sheet and add the following
 to change the font size of labels and status labels.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">QLabel</span> <span class="p">{</span><span class="n">font</span><span class="p">:</span> <span class="mi">12</span><span class="n">pt</span> <span class="s2">&quot;DejaVu Sans&quot;</span><span class="p">;}</span>
-<span class="n">StatusLabel</span> <span class="p">{</span><span class="n">font</span><span class="p">:</span> <span class="mi">12</span><span class="n">pt</span> <span class="s2">&quot;DejaVu Sans&quot;</span><span class="p">;}</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">QLabel</span> <span class="p">{</span><span class="n">font</span><span class="p">:</span> <span class="mi">12</span><span class="n">pt</span> <span class="s2">"DejaVu Sans"</span><span class="p">;}</span>
+<span class="n">StatusLabel</span> <span class="p">{</span><span class="n">font</span><span class="p">:</span> <span class="mi">12</span><span class="n">pt</span> <span class="s2">"DejaVu Sans"</span><span class="p">;}</span>
 </pre></div>
 </div>
 <a class="reference internal image-reference" href="../../_images/vcp1-designer-30.png"><img alt="../../_images/vcp1-designer-30.png" class="align-center" height="300" src="../../_images/vcp1-designer-30.png" width="580" />

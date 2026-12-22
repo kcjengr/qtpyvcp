@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>qtpyvcp.widgets.dialogs.toolchange_dialog &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
 
   
@@ -133,26 +133,26 @@
 <span class="c1">#   You should have received a copy of the GNU General Public License</span>
 <span class="c1">#   along with QtPyVCP.  If not, see &lt;http://www.gnu.org/licenses/&gt;.</span>
 
-<span class="kn">import</span> <span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 
-<span class="kn">from</span> <span class="nn">PySide6.QtUiTools</span> <span class="kn">import</span> <span class="n">QUiLoader</span>
-<span class="kn">from</span> <span class="nn">PySide6.QtCore</span> <span class="kn">import</span> <span class="n">QFile</span>
-<span class="kn">from</span> <span class="nn">PySide6.QtWidgets</span> <span class="kn">import</span> <span class="n">QVBoxLayout</span><span class="p">,</span> <span class="n">QDialog</span><span class="p">,</span> <span class="n">QDialogButtonBox</span><span class="p">,</span> <span class="n">QLabel</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtUiTools</span><span class="w"> </span><span class="kn">import</span> <span class="n">QUiLoader</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtCore</span><span class="w"> </span><span class="kn">import</span> <span class="n">QFile</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtWidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">QVBoxLayout</span><span class="p">,</span> <span class="n">QDialog</span><span class="p">,</span> <span class="n">QDialogButtonBox</span><span class="p">,</span> <span class="n">QLabel</span>
 
-<span class="kn">from</span> <span class="nn">qtpyvcp.widgets.dialogs.base_dialog</span> <span class="kn">import</span> <span class="n">BaseDialog</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.plugins</span> <span class="kn">import</span> <span class="n">getPlugin</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities.pyside_ui_loader</span> <span class="kn">import</span> <span class="n">PySide6Ui</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets.dialogs.base_dialog</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseDialog</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.plugins</span><span class="w"> </span><span class="kn">import</span> <span class="n">getPlugin</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities.pyside_ui_loader</span><span class="w"> </span><span class="kn">import</span> <span class="n">PySide6Ui</span>
 
-<span class="kn">from</span> <span class="nn">qtpyvcp</span> <span class="kn">import</span> <span class="n">hal</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">hal</span>
 
 <div class="viewcode-block" id="ToolChangeDialog">
 <a class="viewcode-back" href="../../../../widgets/dialogs/index.html#qtpyvcp.widgets.dialogs.toolchange_dialog.ToolChangeDialog">[docs]</a>
-<span class="k">class</span> <span class="nc">ToolChangeDialog</span><span class="p">(</span><span class="n">BaseDialog</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Tool Change Dialog</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ToolChangeDialog</span><span class="p">(</span><span class="n">BaseDialog</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Tool Change Dialog</span>
 
 <span class="sd">    Manual tool changing dialog component</span>
 
-<span class="sd">    This is a qtpyvcp replacement of axis&#39; `hal_manualtoolchange`. It</span>
+<span class="sd">    This is a qtpyvcp replacement of axis' `hal_manualtoolchange`. It</span>
 <span class="sd">    uses the same pin names in the same way, but the HAL component they</span>
 <span class="sd">    are under is called `qtpyvcp_manualtoolchange` instead.</span>
 
@@ -177,16 +177,16 @@
 <span class="sd">            net tool-change-confirmed   &lt;=  qtpyvcp_manualtoolchange.changed</span>
 <span class="sd">            net tool-number             =&gt;  qtpyvcp_manualtoolchange.number</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="sd">    """</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">ToolChangeDialog</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">stay_on_top</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">tt</span> <span class="o">=</span> <span class="n">getPlugin</span><span class="p">(</span><span class="s1">&#39;tooltable&#39;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">tt</span> <span class="o">=</span> <span class="n">getPlugin</span><span class="p">(</span><span class="s1">'tooltable'</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">tool_number</span> <span class="o">=</span> <span class="mi">0</span>
 
-        <span class="n">default_ui</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="vm">__file__</span><span class="p">),</span> <span class="s1">&#39;toolchange_dialog.ui&#39;</span><span class="p">)</span>
+        <span class="n">default_ui</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="vm">__file__</span><span class="p">),</span> <span class="s1">'toolchange_dialog.ui'</span><span class="p">)</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">ui_file</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;ui_file&#39;</span><span class="p">,</span> <span class="n">default_ui</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">ui_file</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'ui_file'</span><span class="p">,</span> <span class="n">default_ui</span><span class="p">)</span>
 
         <span class="n">file_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="vm">__file__</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">ui_file</span><span class="p">)</span>
         <span class="c1">#ui_file = QFile(file_path)</span>
@@ -199,45 +199,45 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">ui</span><span class="o">.</span><span class="n">setupUi</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
 
 
-        <span class="n">comp</span> <span class="o">=</span> <span class="n">hal</span><span class="o">.</span><span class="n">getComponent</span><span class="p">(</span><span class="s2">&quot;qtpyvcp_manualtoolchange&quot;</span><span class="p">)</span>
-        <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="s1">&#39;number&#39;</span><span class="p">,</span> <span class="s1">&#39;s32&#39;</span><span class="p">,</span> <span class="s1">&#39;in&#39;</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">change_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="s1">&#39;change&#39;</span><span class="p">,</span> <span class="s1">&#39;bit&#39;</span><span class="p">,</span> <span class="s1">&#39;in&#39;</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">changed_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="s1">&#39;changed&#39;</span><span class="p">,</span> <span class="s1">&#39;bit&#39;</span><span class="p">,</span> <span class="s1">&#39;out&#39;</span><span class="p">)</span>
-        <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="s1">&#39;change_button&#39;</span><span class="p">,</span> <span class="s1">&#39;bit&#39;</span><span class="p">,</span> <span class="s1">&#39;in&#39;</span><span class="p">)</span>
+        <span class="n">comp</span> <span class="o">=</span> <span class="n">hal</span><span class="o">.</span><span class="n">getComponent</span><span class="p">(</span><span class="s2">"qtpyvcp_manualtoolchange"</span><span class="p">)</span>
+        <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="s1">'number'</span><span class="p">,</span> <span class="s1">'sint'</span><span class="p">,</span> <span class="s1">'in'</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">change_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="s1">'change'</span><span class="p">,</span> <span class="s1">'bool'</span><span class="p">,</span> <span class="s1">'in'</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">changed_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="s1">'changed'</span><span class="p">,</span> <span class="s1">'bool'</span><span class="p">,</span> <span class="s1">'out'</span><span class="p">)</span>
+        <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="s1">'change_button'</span><span class="p">,</span> <span class="s1">'bool'</span><span class="p">,</span> <span class="s1">'in'</span><span class="p">)</span>
 
-        <span class="n">comp</span><span class="o">.</span><span class="n">addListener</span><span class="p">(</span><span class="s1">&#39;number&#39;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">prepare_tool</span><span class="p">)</span>
-        <span class="n">comp</span><span class="o">.</span><span class="n">addListener</span><span class="p">(</span><span class="s1">&#39;change&#39;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">on_change</span><span class="p">)</span>
-        <span class="n">comp</span><span class="o">.</span><span class="n">addListener</span><span class="p">(</span><span class="s1">&#39;change_button&#39;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">on_change_button</span><span class="p">)</span>
+        <span class="n">comp</span><span class="o">.</span><span class="n">addListener</span><span class="p">(</span><span class="s1">'number'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">prepare_tool</span><span class="p">)</span>
+        <span class="n">comp</span><span class="o">.</span><span class="n">addListener</span><span class="p">(</span><span class="s1">'change'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">on_change</span><span class="p">)</span>
+        <span class="n">comp</span><span class="o">.</span><span class="n">addListener</span><span class="p">(</span><span class="s1">'change_button'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">on_change_button</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">startTimer</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span> <span class="c1"># Poll 10 times per second</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">hide</span><span class="p">()</span>
 
-    <span class="k">def</span> <span class="nf">timerEvent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">timer</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">timerEvent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">timer</span><span class="p">):</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">change_pin</span><span class="o">.</span><span class="n">value</span><span class="p">:</span>
             <span class="c1"># Ensure that the changed pin is de-asserted when the change request pin is low</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">changed_pin</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="kc">False</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">isVisible</span><span class="p">():</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">hide</span><span class="p">()</span>
 
-    <span class="k">def</span> <span class="nf">prepare_tool</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tool_no</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">prepare_tool</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tool_no</span><span class="p">):</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">tool_number</span> <span class="o">==</span> <span class="n">tool_no</span><span class="p">:</span> <span class="k">return</span>  <span class="c1"># Already prepared this tool</span>
         <span class="n">tool_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">tt</span><span class="o">.</span><span class="n">getToolTable</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">tool_no</span><span class="p">,</span> <span class="p">{})</span>
-        <span class="n">tool_r</span> <span class="o">=</span> <span class="n">tool_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;R&#39;</span><span class="p">,</span> <span class="s1">&#39;UNKNOWN&#39;</span><span class="p">)</span>
+        <span class="n">tool_r</span> <span class="o">=</span> <span class="n">tool_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'R'</span><span class="p">,</span> <span class="s1">'UNKNOWN'</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">ui</span><span class="o">.</span><span class="n">lblToolNumber</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">tool_no</span><span class="p">))</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">ui</span><span class="o">.</span><span class="n">lblToolRemark</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="n">tool_r</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">tool_number</span> <span class="o">=</span> <span class="n">tool_no</span>
 
-    <span class="k">def</span> <span class="nf">on_change</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">on_change</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">value</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 
-    <span class="k">def</span> <span class="nf">on_change_button</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">on_change_button</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">value</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">accept</span><span class="p">()</span>
 
-    <span class="k">def</span> <span class="nf">reject</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">reject</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">pass</span>
 
-    <span class="k">def</span> <span class="nf">accept</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">accept</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">changed_pin</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="kc">True</span></div>
 
 </pre></div>

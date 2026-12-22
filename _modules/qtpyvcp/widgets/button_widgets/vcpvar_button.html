@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>qtpyvcp.widgets.button_widgets.vcpvar_button &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
 
   
@@ -115,38 +115,39 @@
            <div itemprop="articleBody">
              
   <h1>Source code for qtpyvcp.widgets.button_widgets.vcpvar_button</h1><div class="highlight"><pre>
-<span></span><span class="kn">import</span> <span class="nn">os</span>
-<span class="kn">from</span> <span class="nn">PySide6.QtCore</span> <span class="kn">import</span> <span class="n">Property</span><span class="p">,</span> <span class="n">QTimer</span><span class="p">,</span> <span class="n">Qt</span>
-<span class="kn">from</span> <span class="nn">PySide6.QtWidgets</span> <span class="kn">import</span> <span class="n">QPushButton</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.widgets</span> <span class="kn">import</span> <span class="n">VCPWidget</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.widgets.base_widgets.var_widget_mixin</span> <span class="kn">import</span> <span class="n">VarWidgetMixin</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities</span> <span class="kn">import</span> <span class="n">logger</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities.qt_safety</span> <span class="kn">import</span> <span class="n">safe_qt_callback</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.plugins</span> <span class="kn">import</span> <span class="n">getPlugin</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.actions.machine_actions</span> <span class="kn">import</span> <span class="n">issue_mdi</span>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtCore</span><span class="w"> </span><span class="kn">import</span> <span class="n">Property</span><span class="p">,</span> <span class="n">QTimer</span><span class="p">,</span> <span class="n">Qt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtWidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">QPushButton</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">VCPWidget</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets.base_widgets.var_widget_mixin</span><span class="w"> </span><span class="kn">import</span> <span class="n">VarWidgetMixin</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">logger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities.qt_safety</span><span class="w"> </span><span class="kn">import</span> <span class="n">safe_qt_callback</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.plugins</span><span class="w"> </span><span class="kn">import</span> <span class="n">getPlugin</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.actions.machine_actions</span><span class="w"> </span><span class="kn">import</span> <span class="n">issue_mdi</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets.base_widgets.base_widget</span><span class="w"> </span><span class="kn">import</span> <span class="n">reset_to</span>
 
 <span class="n">LOG</span> <span class="o">=</span> <span class="n">logger</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
 
-<span class="n">IN_DESIGNER</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s1">&#39;DESIGNER&#39;</span><span class="p">)</span> <span class="o">!=</span> <span class="kc">None</span>
+<span class="n">IN_DESIGNER</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s1">'DESIGNER'</span><span class="p">)</span> <span class="o">!=</span> <span class="kc">None</span>
 
-<span class="k">def</span> <span class="nf">_safe_import_linuxcnc</span><span class="p">():</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Import linuxcnc with intelligent error handling&quot;&quot;&quot;</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_safe_import_linuxcnc</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">"""Import linuxcnc with intelligent error handling"""</span>
     <span class="k">if</span> <span class="n">IN_DESIGNER</span><span class="p">:</span>
-        <span class="c1"># Expected in designer mode - don&#39;t log</span>
+        <span class="c1"># Expected in designer mode - don't log</span>
         <span class="k">return</span> <span class="kc">None</span>
     
     <span class="k">try</span><span class="p">:</span>
-        <span class="kn">import</span> <span class="nn">linuxcnc</span>
+        <span class="kn">import</span><span class="w"> </span><span class="nn">linuxcnc</span>
         <span class="k">return</span> <span class="n">linuxcnc</span>
     <span class="k">except</span> <span class="ne">ImportError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
         <span class="c1"># Unexpected in runtime mode - log the error</span>
-        <span class="n">LOG</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Failed to import linuxcnc in runtime mode: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">LOG</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Failed to import linuxcnc in runtime mode: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="k">return</span> <span class="kc">None</span>
 
 <div class="viewcode-block" id="VCPVarPushButton">
 <a class="viewcode-back" href="../../../../widgets/buttons/index.html#qtpyvcp.widgets.button_widgets.vcpvar_button.VCPVarPushButton">[docs]</a>
-<span class="k">class</span> <span class="nc">VCPVarPushButton</span><span class="p">(</span><span class="n">QPushButton</span><span class="p">,</span> <span class="n">VCPWidget</span><span class="p">,</span> <span class="n">VarWidgetMixin</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Var Parameter Push Button</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">VCPVarPushButton</span><span class="p">(</span><span class="n">QPushButton</span><span class="p">,</span> <span class="n">VCPWidget</span><span class="p">,</span> <span class="n">VarWidgetMixin</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Var Parameter Push Button</span>
 
 <span class="sd">    A checkable button that keeps its state in a LinuxCNC numbered</span>
 <span class="sd">    parameter, such as ``#3014``, so the setting is stored in the var file.</span>
@@ -175,17 +176,17 @@
 
 <span class="sd">    Widget rules can set ``Text``, ``Checked`` and ``Value`` as well as the</span>
 <span class="sd">    standard properties.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
 
-    <span class="n">DEFAULT_RULE_PROPERTY</span> <span class="o">=</span> <span class="s1">&#39;Enable&#39;</span>
+    <span class="n">DEFAULT_RULE_PROPERTY</span> <span class="o">=</span> <span class="s1">'Enable'</span>
     <span class="n">RULE_PROPERTIES</span> <span class="o">=</span> <span class="n">VCPWidget</span><span class="o">.</span><span class="n">RULE_PROPERTIES</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
     <span class="n">RULE_PROPERTIES</span><span class="o">.</span><span class="n">update</span><span class="p">({</span>
-        <span class="s1">&#39;Text&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;setText&#39;</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span>
-        <span class="s1">&#39;Checked&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;setChecked&#39;</span><span class="p">,</span> <span class="nb">bool</span><span class="p">],</span>
-        <span class="s1">&#39;Value&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;setValue&#39;</span><span class="p">,</span> <span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="nb">int</span><span class="p">]],</span>
+        <span class="s1">'Text'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'setText'</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span>
+        <span class="s1">'Checked'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'setChecked'</span><span class="p">,</span> <span class="nb">bool</span><span class="p">],</span>
+        <span class="s1">'Value'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'setValue'</span><span class="p">,</span> <span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="nb">int</span><span class="p">]],</span>
     <span class="p">})</span>
 
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">VCPVarPushButton</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span>
         
         <span class="c1"># Initialize VarWidgetMixin</span>
@@ -220,99 +221,99 @@
 
 <div class="viewcode-block" id="VCPVarPushButton.getParameterFilePath">
 <a class="viewcode-back" href="../../../../widgets/buttons/index.html#qtpyvcp.widgets.button_widgets.vcpvar_button.VCPVarPushButton.getParameterFilePath">[docs]</a>
-    <span class="k">def</span> <span class="nf">getParameterFilePath</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Get the automatically detected parameter file path&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">getParameterFilePath</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Get the automatically detected parameter file path"""</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_var_manager</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">None</span>
-        <span class="k">return</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_var_manager</span><span class="p">,</span> <span class="s1">&#39;_parameter_file_path&#39;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_var_manager</span><span class="p">,</span> <span class="s1">'_parameter_file_path'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="VCPVarPushButton.getConfigurationInfo">
 <a class="viewcode-back" href="../../../../widgets/buttons/index.html#qtpyvcp.widgets.button_widgets.vcpvar_button.VCPVarPushButton.getConfigurationInfo">[docs]</a>
-    <span class="k">def</span> <span class="nf">getConfigurationInfo</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">getConfigurationInfo</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Get debugging information about the current configuration.</span>
 <span class="sd">        </span>
 <span class="sd">        Returns:</span>
 <span class="sd">            dict: Configuration information including paths and settings</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="n">var_file_path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">getParameterFilePath</span><span class="p">()</span>
         <span class="k">return</span> <span class="p">{</span>
-            <span class="s1">&#39;var_file_path&#39;</span><span class="p">:</span> <span class="n">var_file_path</span><span class="p">,</span>
-            <span class="s1">&#39;var_parameter_number&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">var_parameter_number</span><span class="p">,</span>
-            <span class="s1">&#39;auto_write_enabled&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_auto_write_enabled</span><span class="p">,</span>
-            <span class="s1">&#39;write_delay&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_write_delay</span><span class="p">,</span>
-            <span class="s1">&#39;output_as_int&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_output_as_int</span><span class="p">,</span>
-            <span class="s1">&#39;require_homed&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_require_homed</span><span class="p">,</span>
-            <span class="s1">&#39;var_monitoring_enabled&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">var_monitoring_enabled</span><span class="p">,</span>
-            <span class="s1">&#39;parameter_file_exists&#39;</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">var_file_path</span><span class="p">)</span> <span class="k">if</span> <span class="n">var_file_path</span> <span class="k">else</span> <span class="kc">False</span>
+            <span class="s1">'var_file_path'</span><span class="p">:</span> <span class="n">var_file_path</span><span class="p">,</span>
+            <span class="s1">'var_parameter_number'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">var_parameter_number</span><span class="p">,</span>
+            <span class="s1">'auto_write_enabled'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_auto_write_enabled</span><span class="p">,</span>
+            <span class="s1">'write_delay'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_write_delay</span><span class="p">,</span>
+            <span class="s1">'output_as_int'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_output_as_int</span><span class="p">,</span>
+            <span class="s1">'require_homed'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_require_homed</span><span class="p">,</span>
+            <span class="s1">'var_monitoring_enabled'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">var_monitoring_enabled</span><span class="p">,</span>
+            <span class="s1">'parameter_file_exists'</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">var_file_path</span><span class="p">)</span> <span class="k">if</span> <span class="n">var_file_path</span> <span class="k">else</span> <span class="kc">False</span>
         <span class="p">}</span></div>
 
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">varParameterNumber</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;LinuxCNC parameter number to write to (e.g., 3014 for #3014)&quot;&quot;&quot;</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'varParameterNumber'</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">varParameterNumber</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""LinuxCNC parameter number to write to (e.g., 3014 for #3014)"""</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">var_parameter_number</span>
 
     <span class="nd">@varParameterNumber</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">varParameterNumber</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">param_num</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">varParameterNumber</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">param_num</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">var_parameter_number</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">param_num</span><span class="p">)</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">autoWriteEnabled</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Whether to automatically write changes to LinuxCNC parameters&quot;&quot;&quot;</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'autoWriteEnabled'</span><span class="p">,</span> <span class="kc">True</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">autoWriteEnabled</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Whether to automatically write changes to LinuxCNC parameters"""</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_auto_write_enabled</span>
 
     <span class="nd">@autoWriteEnabled</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">autoWriteEnabled</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">enabled</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">autoWriteEnabled</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">enabled</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_auto_write_enabled</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">enabled</span><span class="p">)</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">writeDelay</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Delay in milliseconds before writing to LinuxCNC after button toggle&quot;&quot;&quot;</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'writeDelay'</span><span class="p">,</span> <span class="mi">500</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">writeDelay</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Delay in milliseconds before writing to LinuxCNC after button toggle"""</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_write_delay</span>
 
     <span class="nd">@writeDelay</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">writeDelay</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">delay</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">writeDelay</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">delay</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_write_delay</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">delay</span><span class="p">)</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">outputAsInt</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;If True, value() returns 0/1 integers. If False (default), returns True/False booleans.&quot;&quot;&quot;</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'outputAsInt'</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">outputAsInt</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""If True, value() returns 0/1 integers. If False (default), returns True/False booleans."""</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_output_as_int</span>
 
     <span class="nd">@outputAsInt</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">outputAsInt</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">use_int</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">outputAsInt</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">use_int</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_output_as_int</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">use_int</span><span class="p">)</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">requireHomed</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Whether to require machine to be homed before enabling the widget&quot;&quot;&quot;</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'requireHomed'</span><span class="p">,</span> <span class="kc">True</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">requireHomed</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Whether to require machine to be homed before enabling the widget"""</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_require_homed</span>
 
     <span class="nd">@requireHomed</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">requireHomed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">require</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">requireHomed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">require</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_require_homed</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">require</span><span class="p">)</span>
         <span class="c1"># Re-evaluate enabled state when this property changes</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_updateEnabledState</span><span class="p">()</span>
 
-    <span class="k">def</span> <span class="nf">_connectStatusPlugin</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Connect to the status plugin for monitoring machine state&quot;&quot;&quot;</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_status</span> <span class="o">=</span> <span class="n">getPlugin</span><span class="p">(</span><span class="s1">&#39;status&#39;</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_connectStatusPlugin</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Connect to the status plugin for monitoring machine state"""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_status</span> <span class="o">=</span> <span class="n">getPlugin</span><span class="p">(</span><span class="s1">'status'</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_status</span><span class="p">:</span>
-            <span class="n">LOG</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">&quot;VCPVarPushButton: Status plugin not available&quot;</span><span class="p">)</span>
+            <span class="n">LOG</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"VCPVarPushButton: Status plugin not available"</span><span class="p">)</span>
             <span class="k">return</span>
             
         <span class="c1"># Connect to all homed status signal using a tracked safe callback so</span>
         <span class="c1"># terminate() can disconnect the exact callable that was connected.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_status_homed_callback</span> <span class="o">=</span> <span class="n">safe_qt_callback</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_updateEnabledState</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_status</span><span class="o">.</span><span class="n">all_axes_homed</span><span class="o">.</span><span class="n">signal</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_status_homed_callback</span><span class="p">)</span>
-        <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">&quot;VCPVarPushButton: Connected to status plugin for homing monitoring&quot;</span><span class="p">)</span>
+        <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"VCPVarPushButton: Connected to status plugin for homing monitoring"</span><span class="p">)</span>
         <span class="c1"># Update initial state</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_updateEnabledState</span><span class="p">()</span>
 
-    <span class="k">def</span> <span class="nf">_updateEnabledState</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Update widget enabled state based on machine state&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_updateEnabledState</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Update widget enabled state based on machine state"""</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_require_homed</span><span class="p">:</span>
             <span class="c1"># If homing not required, use original enabled state</span>
             <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">setEnabled</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_original_enabled_state</span><span class="p">)</span>
@@ -321,7 +322,7 @@
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_status</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="c1"># If no status plugin, default to disabled for safety</span>
             <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">setEnabled</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">setToolTip</span><span class="p">(</span><span class="s2">&quot;Status plugin not available - widget disabled for safety&quot;</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">setToolTip</span><span class="p">(</span><span class="s2">"Status plugin not available - widget disabled for safety"</span><span class="p">)</span>
             <span class="k">return</span>
 
         <span class="c1"># Check if machine is in safe state for parameter editing</span>
@@ -329,7 +330,7 @@
         <span class="k">if</span> <span class="n">linuxcnc</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="c1"># Disable widget when linuxcnc unavailable</span>
             <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">setEnabled</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">setToolTip</span><span class="p">(</span><span class="s2">&quot;LinuxCNC not available - widget disabled&quot;</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">setToolTip</span><span class="p">(</span><span class="s2">"LinuxCNC not available - widget disabled"</span><span class="p">)</span>
             <span class="k">return</span>
 
         <span class="n">stat</span> <span class="o">=</span> <span class="n">linuxcnc</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span>
@@ -344,28 +345,28 @@
         
         <span class="k">if</span> <span class="n">is_safe</span><span class="p">:</span>
             <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">setEnabled</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_original_enabled_state</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">setToolTip</span><span class="p">(</span><span class="s2">&quot;&quot;</span><span class="p">)</span>  <span class="c1"># Clear any safety tooltip</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">setToolTip</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span>  <span class="c1"># Clear any safety tooltip</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">setEnabled</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="n">is_machine_on</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">setToolTip</span><span class="p">(</span><span class="s2">&quot;Widget disabled: Machine must be ON&quot;</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">setToolTip</span><span class="p">(</span><span class="s2">"Widget disabled: Machine must be ON"</span><span class="p">)</span>
             <span class="k">elif</span> <span class="ow">not</span> <span class="n">is_all_homed</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">setToolTip</span><span class="p">(</span><span class="s2">&quot;Widget disabled: Machine must be HOMED&quot;</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">setToolTip</span><span class="p">(</span><span class="s2">"Widget disabled: Machine must be HOMED"</span><span class="p">)</span>
             <span class="k">elif</span> <span class="ow">not</span> <span class="n">is_idle</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">setToolTip</span><span class="p">(</span><span class="s2">&quot;Widget disabled: Machine must be IDLE&quot;</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">setToolTip</span><span class="p">(</span><span class="s2">"Widget disabled: Machine must be IDLE"</span><span class="p">)</span>
 
 <div class="viewcode-block" id="VCPVarPushButton.setEnabled">
 <a class="viewcode-back" href="../../../../widgets/buttons/index.html#qtpyvcp.widgets.button_widgets.vcpvar_button.VCPVarPushButton.setEnabled">[docs]</a>
-    <span class="k">def</span> <span class="nf">setEnabled</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">enabled</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Override setEnabled to track original state and respect safety requirements&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setEnabled</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">enabled</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Override setEnabled to track original state and respect safety requirements"""</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_original_enabled_state</span> <span class="o">=</span> <span class="n">enabled</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_updateEnabledState</span><span class="p">()</span></div>
 
 
 <div class="viewcode-block" id="VCPVarPushButton.value">
 <a class="viewcode-back" href="../../../../widgets/buttons/index.html#qtpyvcp.widgets.button_widgets.vcpvar_button.VCPVarPushButton.value">[docs]</a>
-    <span class="k">def</span> <span class="nf">value</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the current checked state as boolean or integer based on outputAsInt property&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">value</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Return the current checked state as boolean or integer based on outputAsInt property"""</span>
         <span class="n">checked_state</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">isChecked</span><span class="p">()</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_output_as_int</span><span class="p">:</span>
             <span class="k">return</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">checked_state</span> <span class="k">else</span> <span class="mi">0</span>
@@ -375,8 +376,8 @@
 
 <div class="viewcode-block" id="VCPVarPushButton.setValue">
 <a class="viewcode-back" href="../../../../widgets/buttons/index.html#qtpyvcp.widgets.button_widgets.vcpvar_button.VCPVarPushButton.setValue">[docs]</a>
-    <span class="k">def</span> <span class="nf">setValue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Set the checked state from a boolean, integer, or compatible value&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setValue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Set the checked state from a boolean, integer, or compatible value"""</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bool</span><span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">setChecked</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
         <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">)):</span>
@@ -384,9 +385,9 @@
         <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
             <span class="c1"># Handle string representations of boolean values</span>
             <span class="n">value_lower</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-            <span class="k">if</span> <span class="n">value_lower</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">&#39;true&#39;</span><span class="p">,</span> <span class="s1">&#39;1&#39;</span><span class="p">,</span> <span class="s1">&#39;yes&#39;</span><span class="p">,</span> <span class="s1">&#39;on&#39;</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">value_lower</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'true'</span><span class="p">,</span> <span class="s1">'1'</span><span class="p">,</span> <span class="s1">'yes'</span><span class="p">,</span> <span class="s1">'on'</span><span class="p">):</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">setChecked</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
-            <span class="k">elif</span> <span class="n">value_lower</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">&#39;false&#39;</span><span class="p">,</span> <span class="s1">&#39;0&#39;</span><span class="p">,</span> <span class="s1">&#39;no&#39;</span><span class="p">,</span> <span class="s1">&#39;off&#39;</span><span class="p">):</span>
+            <span class="k">elif</span> <span class="n">value_lower</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'false'</span><span class="p">,</span> <span class="s1">'0'</span><span class="p">,</span> <span class="s1">'no'</span><span class="p">,</span> <span class="s1">'off'</span><span class="p">):</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">setChecked</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="c1"># For numeric strings, convert to float then to bool</span>
@@ -397,23 +398,23 @@
 
 <div class="viewcode-block" id="VCPVarPushButton.text">
 <a class="viewcode-back" href="../../../../widgets/buttons/index.html#qtpyvcp.widgets.button_widgets.vcpvar_button.VCPVarPushButton.text">[docs]</a>
-    <span class="k">def</span> <span class="nf">text</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Override text() to return empty string so parameter collection uses value() instead&quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="s2">&quot;&quot;</span>  <span class="c1"># Return empty string so get_val() falls through to value() method</span></div>
+    <span class="k">def</span><span class="w"> </span><span class="nf">text</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Override text() to return empty string so parameter collection uses value() instead"""</span>
+        <span class="k">return</span> <span class="s2">""</span>  <span class="c1"># Return empty string so get_val() falls through to value() method</span></div>
 
 
 <div class="viewcode-block" id="VCPVarPushButton.setDisplayChecked">
 <a class="viewcode-back" href="../../../../widgets/buttons/index.html#qtpyvcp.widgets.button_widgets.vcpvar_button.VCPVarPushButton.setDisplayChecked">[docs]</a>
-    <span class="k">def</span> <span class="nf">setDisplayChecked</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">checked</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Set checked state without triggering signals (for loading from var file)&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setDisplayChecked</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">checked</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Set checked state without triggering signals (for loading from var file)"""</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">blockSignals</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setChecked</span><span class="p">(</span><span class="n">checked</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">blockSignals</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span></div>
 
 
-    <span class="k">def</span> <span class="nf">_onToggled</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">checked</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Handle button toggle and schedule LinuxCNC parameter update if auto-write is enabled&quot;&quot;&quot;</span>
-        <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;VCPVarPushButton: Button toggled to </span><span class="si">{</span><span class="n">checked</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_onToggled</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">checked</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Handle button toggle and schedule LinuxCNC parameter update if auto-write is enabled"""</span>
+        <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">"VCPVarPushButton: Button toggled to </span><span class="si">{</span><span class="n">checked</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         
         <span class="c1"># Update internal value when user toggles</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_internal_value</span> <span class="o">=</span> <span class="n">checked</span>
@@ -425,31 +426,31 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">_write_timer</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_write_delay</span><span class="p">)</span>
         
         <span class="c1"># Reset the flag after a short delay</span>
-        <span class="n">QTimer</span><span class="o">.</span><span class="n">singleShot</span><span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="k">lambda</span><span class="p">:</span> <span class="nb">setattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">&#39;_user_just_toggled&#39;</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
+        <span class="n">QTimer</span><span class="o">.</span><span class="n">singleShot</span><span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="k">lambda</span><span class="p">:</span> <span class="nb">setattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">'_user_just_toggled'</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
 
 <div class="viewcode-block" id="VCPVarPushButton.writeToLinuxCNC">
 <a class="viewcode-back" href="../../../../widgets/buttons/index.html#qtpyvcp.widgets.button_widgets.vcpvar_button.VCPVarPushButton.writeToLinuxCNC">[docs]</a>
-    <span class="k">def</span> <span class="nf">writeToLinuxCNC</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">force</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">writeToLinuxCNC</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">force</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Public method to manually trigger writing to LinuxCNC parameters.</span>
 <span class="sd">        </span>
 <span class="sd">        Args:</span>
 <span class="sd">            force (bool): If True, write immediately without delay</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="n">force</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_writeToLinuxCNC</span><span class="p">()</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_onToggled</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">isChecked</span><span class="p">())</span></div>
 
 
-    <span class="k">def</span> <span class="nf">_writeToLinuxCNC</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Write the current button state to LinuxCNC via MDI command&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_writeToLinuxCNC</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Write the current button state to LinuxCNC via MDI command"""</span>
         <span class="k">if</span> <span class="n">IN_DESIGNER</span><span class="p">:</span>
-            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">&quot;VCPVarPushButton: skipping write in Designer mode&quot;</span><span class="p">)</span>
+            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"VCPVarPushButton: skipping write in Designer mode"</span><span class="p">)</span>
             <span class="k">return</span>
 
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">var_parameter_number</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="n">LOG</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">&quot;VCPVarPushButton: parameter number not set&quot;</span><span class="p">)</span>
+            <span class="n">LOG</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"VCPVarPushButton: parameter number not set"</span><span class="p">)</span>
             <span class="k">return</span>
 
         <span class="c1"># Safety check: ensure machine is in safe state if required</span>
@@ -466,28 +467,28 @@
             <span class="n">is_all_homed</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_status</span><span class="o">.</span><span class="n">allHomed</span><span class="p">()</span>
             <span class="n">is_idle</span> <span class="o">=</span> <span class="n">stat</span><span class="o">.</span><span class="n">interp_state</span> <span class="o">==</span> <span class="n">linuxcnc</span><span class="o">.</span><span class="n">INTERP_IDLE</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">is_machine_on</span> <span class="ow">and</span> <span class="n">is_all_homed</span> <span class="ow">and</span> <span class="n">is_idle</span><span class="p">):</span>
-                <span class="n">LOG</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">&quot;VCPVarPushButton: Cannot write parameter - machine not in safe state&quot;</span><span class="p">)</span>
+                <span class="n">LOG</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"VCPVarPushButton: Cannot write parameter - machine not in safe state"</span><span class="p">)</span>
                 <span class="k">return</span>
 
         <span class="c1"># Get the button state as 0 or 1</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_internal_value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">value</span> <span class="o">=</span> <span class="mi">1</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_internal_value</span> <span class="k">else</span> <span class="mi">0</span>
-            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;VCPVarPushButton: Using internal value: </span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">"VCPVarPushButton: Using internal value: </span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">value</span> <span class="o">=</span> <span class="mi">1</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">isChecked</span><span class="p">()</span> <span class="k">else</span> <span class="mi">0</span>
-            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;VCPVarPushButton: Using button checked state: </span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">"VCPVarPushButton: Using button checked state: </span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
         <span class="c1"># Use LinuxCNC MDI command to set parameter</span>
-        <span class="n">mdi_command</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;#</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">var_parameter_number</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="n">mdi_command</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"#</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">var_parameter_number</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">"</span>
         
-        <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;VCPVarPushButton: Issuing MDI command: </span><span class="si">{</span><span class="n">mdi_command</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">"VCPVarPushButton: Issuing MDI command: </span><span class="si">{</span><span class="n">mdi_command</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="n">issue_mdi</span><span class="p">(</span><span class="n">mdi_command</span><span class="p">)</span>
         
-        <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;VCPVarPushButton: Set parameter #</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">var_parameter_number</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2"> via MDI&quot;</span><span class="p">)</span>
+        <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">"VCPVarPushButton: Set parameter #</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">var_parameter_number</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2"> via MDI"</span><span class="p">)</span>
 
     <span class="c1"># VarWidgetMixin abstract method implementations</span>
-    <span class="k">def</span> <span class="nf">_load_parameter_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Load parameter value from var file manager into the widget&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_load_parameter_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Load parameter value from var file manager into the widget"""</span>
         <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="c1"># Temporarily disable auto-write to prevent feedback loop</span>
             <span class="n">old_auto_write</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_auto_write_enabled</span>
@@ -495,31 +496,31 @@
             <span class="c1"># Convert numeric value to boolean (non-zero = True)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">setDisplayChecked</span><span class="p">(</span><span class="nb">bool</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_auto_write_enabled</span> <span class="o">=</span> <span class="n">old_auto_write</span>
-            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;VCPVarPushButton: Loaded parameter #</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">var_parameter_number</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="nb">bool</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">"VCPVarPushButton: Loaded parameter #</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">var_parameter_number</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="nb">bool</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;VCPVarPushButton: Could not load parameter #</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">var_parameter_number</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">"VCPVarPushButton: Could not load parameter #</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">var_parameter_number</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">_get_widget_value</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Get the current widget value for comparison&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_widget_value</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Get the current widget value for comparison"""</span>
         <span class="k">return</span> <span class="mf">1.0</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">isChecked</span><span class="p">()</span> <span class="k">else</span> <span class="mf">0.0</span>
 
 <div class="viewcode-block" id="VCPVarPushButton.initialize">
 <a class="viewcode-back" href="../../../../widgets/buttons/index.html#qtpyvcp.widgets.button_widgets.vcpvar_button.VCPVarPushButton.initialize">[docs]</a>
-    <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Initialize the widget - called by VCP system&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Initialize the widget - called by VCP system"""</span>
         <span class="c1"># Initialize VarWidgetMixin (sets up var file monitoring)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_setup_var_monitoring</span><span class="p">()</span>
         
         <span class="c1"># Connect to status plugin for safety monitoring</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_connectStatusPlugin</span><span class="p">()</span>
         
-        <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;VCPVarPushButton initialized: param #</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">var_parameter_number</span><span class="si">}</span><span class="s2">, auto_write=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_auto_write_enabled</span><span class="si">}</span><span class="s2">, require_homed=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_require_homed</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span></div>
+        <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">"VCPVarPushButton initialized: param #</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">var_parameter_number</span><span class="si">}</span><span class="s2">, auto_write=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_auto_write_enabled</span><span class="si">}</span><span class="s2">, require_homed=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_require_homed</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="VCPVarPushButton.terminate">
 <a class="viewcode-back" href="../../../../widgets/buttons/index.html#qtpyvcp.widgets.button_widgets.vcpvar_button.VCPVarPushButton.terminate">[docs]</a>
-    <span class="k">def</span> <span class="nf">terminate</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Cleanup when widget is destroyed&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">terminate</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Cleanup when widget is destroyed"""</span>
         <span class="c1"># Cleanup VarWidgetMixin (disconnects from var file monitoring)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_cleanup_var_monitoring</span><span class="p">()</span>
         
@@ -533,12 +534,12 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">_status_homed_callback</span> <span class="o">=</span> <span class="kc">None</span>
         
         <span class="c1"># Restore original enabled state</span>
-        <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">&#39;_original_enabled_state&#39;</span><span class="p">):</span>
+        <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">'_original_enabled_state'</span><span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">setEnabled</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_original_enabled_state</span><span class="p">)</span>
         
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_write_timer</span><span class="o">.</span><span class="n">isActive</span><span class="p">():</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_write_timer</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span>
-        <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">&quot;VCPVarPushButton terminated&quot;</span><span class="p">)</span></div>
+        <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"VCPVarPushButton terminated"</span><span class="p">)</span></div>
 </div>
 
 </pre></div>

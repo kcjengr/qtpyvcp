@@ -7,7 +7,7 @@
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Button Groups &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
 
   
@@ -164,7 +164,7 @@ minimum height and width and set the font size.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">QPushButton</span> <span class="p">{</span>
 <span class="nb">min</span><span class="o">-</span><span class="n">height</span><span class="p">:</span> <span class="mi">50</span><span class="n">px</span><span class="p">;</span>
 <span class="nb">min</span><span class="o">-</span><span class="n">width</span><span class="p">:</span> <span class="mi">50</span><span class="n">px</span><span class="p">;</span>
-<span class="n">font</span><span class="p">:</span> <span class="mi">14</span><span class="n">pt</span> <span class="s2">&quot;DejaVu Sans&quot;</span><span class="p">;</span>
+<span class="n">font</span><span class="p">:</span> <span class="mi">14</span><span class="n">pt</span> <span class="s2">"DejaVu Sans"</span><span class="p">;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -189,15 +189,15 @@ font to alignRight and the font size to 14.</p>
 </a>
 <p>If you run the button group you can see the buttons but they won’t do anything.
 Open <cite>~button_group/button_group/mainwindow.py</cite> and you will see the following.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span> <span class="nn">qtpyvcp.widgets.form_widgets.main_window</span> <span class="kn">import</span> <span class="n">VCPMainWindow</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets.form_widgets.main_window</span><span class="w"> </span><span class="kn">import</span> <span class="n">VCPMainWindow</span>
 
 <span class="c1"># Setup logging</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities</span> <span class="kn">import</span> <span class="n">logger</span>
-<span class="n">LOG</span> <span class="o">=</span> <span class="n">logger</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s1">&#39;qtpyvcp.&#39;</span> <span class="o">+</span> <span class="vm">__name__</span><span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">logger</span>
+<span class="n">LOG</span> <span class="o">=</span> <span class="n">logger</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s1">'qtpyvcp.'</span> <span class="o">+</span> <span class="vm">__name__</span><span class="p">)</span>
 
-<span class="k">class</span> <span class="nc">MyMainWindow</span><span class="p">(</span><span class="n">VCPMainWindow</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Main window class for the VCP.&quot;&quot;&quot;</span>
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">MyMainWindow</span><span class="p">(</span><span class="n">VCPMainWindow</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Main window class for the VCP."""</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">MyMainWindow</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 
     <span class="c1"># add any custom methods here</span>
@@ -216,26 +216,26 @@ that is passed by the button group to the function.</p>
 </pre></div>
 </div>
 <p>We also need to create the function <cite>numberKeys</cite> and for now it will do nothing.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">def</span> <span class="nf">numberKeys</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">button</span><span class="p">):</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">numberKeys</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">button</span><span class="p">):</span>
     <span class="k">pass</span>
 </pre></div>
 </div>
 <p>The file will look like this now.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span> <span class="nn">qtpyvcp.widgets.form_widgets.main_window</span> <span class="kn">import</span> <span class="n">VCPMainWindow</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets.form_widgets.main_window</span><span class="w"> </span><span class="kn">import</span> <span class="n">VCPMainWindow</span>
 
 <span class="c1"># Setup logging</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities</span> <span class="kn">import</span> <span class="n">logger</span>
-<span class="n">LOG</span> <span class="o">=</span> <span class="n">logger</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s1">&#39;qtpyvcp.&#39;</span> <span class="o">+</span> <span class="vm">__name__</span><span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">logger</span>
+<span class="n">LOG</span> <span class="o">=</span> <span class="n">logger</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s1">'qtpyvcp.'</span> <span class="o">+</span> <span class="vm">__name__</span><span class="p">)</span>
 
-<span class="k">class</span> <span class="nc">MyMainWindow</span><span class="p">(</span><span class="n">VCPMainWindow</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Main window class for the VCP.&quot;&quot;&quot;</span>
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">MyMainWindow</span><span class="p">(</span><span class="n">VCPMainWindow</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Main window class for the VCP."""</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">MyMainWindow</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">numberGroup</span><span class="o">.</span><span class="n">buttonClicked</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">numberKeys</span><span class="p">)</span>
 
     <span class="c1"># add any custom methods here</span>
 
-    <span class="k">def</span> <span class="nf">numberKeys</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">button</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">numberKeys</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">button</span><span class="p">):</span>
         <span class="k">pass</span>
 </pre></div>
 </div>
@@ -245,7 +245,7 @@ check for typo’s or an indentation problem.</p>
 </a>
 <p>Delete the text from the displayLabel so it’s blank and add to the numberKeys
 function the following code.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">def</span> <span class="nf">numberKeys</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">button</span><span class="p">):</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">numberKeys</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">button</span><span class="p">):</span>
     <span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">displayLabel</span><span class="o">.</span><span class="n">text</span><span class="p">()</span> <span class="c1"># copy the label text to the variable</span>
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span> <span class="c1"># if there is something in the label</span>
         <span class="n">text</span> <span class="o">+=</span> <span class="n">button</span><span class="o">.</span><span class="n">text</span><span class="p">()</span> <span class="c1"># add the button text to the text variable</span>
@@ -277,28 +277,28 @@ signal not a <cite>buttonClicked</cite>.</p>
 </div>
 <p>Create the function and notice the <cite>[:-1]</cite> which removes the last character from
 the text.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">def</span> <span class="nf">numberKeyBackspace</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">numberKeyBackspace</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">displayLabel</span><span class="o">.</span><span class="n">text</span><span class="p">()[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="c1"># assign all but the last char to text</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">displayLabel</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>And the mainwindow.py file looks like this now.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span> <span class="nn">qtpyvcp.widgets.form_widgets.main_window</span> <span class="kn">import</span> <span class="n">VCPMainWindow</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets.form_widgets.main_window</span><span class="w"> </span><span class="kn">import</span> <span class="n">VCPMainWindow</span>
 
 <span class="c1"># Setup logging</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities</span> <span class="kn">import</span> <span class="n">logger</span>
-<span class="n">LOG</span> <span class="o">=</span> <span class="n">logger</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s1">&#39;qtpyvcp.&#39;</span> <span class="o">+</span> <span class="vm">__name__</span><span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">logger</span>
+<span class="n">LOG</span> <span class="o">=</span> <span class="n">logger</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s1">'qtpyvcp.'</span> <span class="o">+</span> <span class="vm">__name__</span><span class="p">)</span>
 
-<span class="k">class</span> <span class="nc">MyMainWindow</span><span class="p">(</span><span class="n">VCPMainWindow</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Main window class for the VCP.&quot;&quot;&quot;</span>
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">MyMainWindow</span><span class="p">(</span><span class="n">VCPMainWindow</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Main window class for the VCP."""</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">MyMainWindow</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">numberGroup</span><span class="o">.</span><span class="n">buttonClicked</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">numberKeys</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">backspaceButton</span><span class="o">.</span><span class="n">clicked</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">numberKeyBackspace</span><span class="p">)</span>
 
     <span class="c1"># add any custom methods here</span>
 
-    <span class="k">def</span> <span class="nf">numberKeys</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">button</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">numberKeys</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">button</span><span class="p">):</span>
         <span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">displayLabel</span><span class="o">.</span><span class="n">text</span><span class="p">()</span> <span class="c1"># copy the label text to the variable</span>
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span> <span class="c1"># if there is something in the label</span>
             <span class="n">text</span> <span class="o">+=</span> <span class="n">button</span><span class="o">.</span><span class="n">text</span><span class="p">()</span> <span class="c1"># add the button text to the text variable</span>
@@ -306,7 +306,7 @@ the text.</p>
             <span class="n">text</span> <span class="o">=</span> <span class="n">button</span><span class="o">.</span><span class="n">text</span><span class="p">()</span> <span class="c1"># assign the button text to the text variable</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">displayLabel</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="c1"># set the text in label</span>
 
-    <span class="k">def</span> <span class="nf">numberKeyBackspace</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">numberKeyBackspace</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">displayLabel</span><span class="o">.</span><span class="n">text</span><span class="p">()[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="c1"># assign all but the last char to text</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">displayLabel</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
 </pre></div>
@@ -328,7 +328,7 @@ button group <code class="docutils literal notranslate"><span class="pre">mdiGro
 </pre></div>
 </div>
 <p>Create the mdiKeys funtion with a pass for now.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">def</span> <span class="nf">mdiKeys</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">button</span><span class="p">):</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">mdiKeys</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">button</span><span class="p">):</span>
     <span class="k">pass</span>
 </pre></div>
 </div>
@@ -346,20 +346,20 @@ and in the action dynamic property put <code class="docutils literal notranslate
 <a class="reference internal image-reference" href="../../_images/btn-grp-designer-11.png"><img alt="../../_images/btn-grp-designer-11.png" class="align-center" height="302" src="../../_images/btn-grp-designer-11.png" width="581" />
 </a>
 <p>Now add the code for a button action of <cite>replace</cite> to the mdiKeys function</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">if</span> <span class="p">(</span><span class="n">button</span><span class="o">.</span><span class="n">property</span><span class="p">(</span><span class="s1">&#39;action&#39;</span><span class="p">))</span> <span class="o">==</span> <span class="s1">&#39;replace&#39;</span><span class="p">:</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">mdiEntry</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="n">button</span><span class="o">.</span><span class="n">property</span><span class="p">(</span><span class="s1">&#39;gcode&#39;</span><span class="p">))</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">if</span> <span class="p">(</span><span class="n">button</span><span class="o">.</span><span class="n">property</span><span class="p">(</span><span class="s1">'action'</span><span class="p">))</span> <span class="o">==</span> <span class="s1">'replace'</span><span class="p">:</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">mdiEntry</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="n">button</span><span class="o">.</span><span class="n">property</span><span class="p">(</span><span class="s1">'gcode'</span><span class="p">))</span>
 </pre></div>
 </div>
 <p>So now the mainwindow.py file should look like this</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span> <span class="nn">qtpyvcp.widgets.form_widgets.main_window</span> <span class="kn">import</span> <span class="n">VCPMainWindow</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets.form_widgets.main_window</span><span class="w"> </span><span class="kn">import</span> <span class="n">VCPMainWindow</span>
 
 <span class="c1"># Setup logging</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities</span> <span class="kn">import</span> <span class="n">logger</span>
-<span class="n">LOG</span> <span class="o">=</span> <span class="n">logger</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s1">&#39;qtpyvcp.&#39;</span> <span class="o">+</span> <span class="vm">__name__</span><span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">logger</span>
+<span class="n">LOG</span> <span class="o">=</span> <span class="n">logger</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s1">'qtpyvcp.'</span> <span class="o">+</span> <span class="vm">__name__</span><span class="p">)</span>
 
-<span class="k">class</span> <span class="nc">MyMainWindow</span><span class="p">(</span><span class="n">VCPMainWindow</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Main window class for the VCP.&quot;&quot;&quot;</span>
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">MyMainWindow</span><span class="p">(</span><span class="n">VCPMainWindow</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Main window class for the VCP."""</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">MyMainWindow</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">numberGroup</span><span class="o">.</span><span class="n">buttonClicked</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">numberKeys</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">backspaceButton</span><span class="o">.</span><span class="n">clicked</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">numberKeyBackspace</span><span class="p">)</span>
@@ -367,7 +367,7 @@ and in the action dynamic property put <code class="docutils literal notranslate
 
     <span class="c1"># add any custom methods here</span>
 
-    <span class="k">def</span> <span class="nf">numberKeys</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">button</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">numberKeys</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">button</span><span class="p">):</span>
         <span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">displayLabel</span><span class="o">.</span><span class="n">text</span><span class="p">()</span> <span class="c1"># copy the label text to the variable</span>
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span> <span class="c1"># if there is something in the label</span>
             <span class="n">text</span> <span class="o">+=</span> <span class="n">button</span><span class="o">.</span><span class="n">text</span><span class="p">()</span> <span class="c1"># add the button text to the text variable</span>
@@ -375,13 +375,13 @@ and in the action dynamic property put <code class="docutils literal notranslate
             <span class="n">text</span> <span class="o">=</span> <span class="n">button</span><span class="o">.</span><span class="n">text</span><span class="p">()</span> <span class="c1"># assign the button text to the text variable</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">displayLabel</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="c1"># set the text in label</span>
 
-    <span class="k">def</span> <span class="nf">numberKeyBackspace</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">numberKeyBackspace</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">displayLabel</span><span class="o">.</span><span class="n">text</span><span class="p">()[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="c1"># assign all but the last char to text</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">displayLabel</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">mdiKeys</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">button</span><span class="p">):</span>
-        <span class="k">if</span> <span class="p">(</span><span class="n">button</span><span class="o">.</span><span class="n">property</span><span class="p">(</span><span class="s1">&#39;action&#39;</span><span class="p">))</span> <span class="o">==</span> <span class="s1">&#39;replace&#39;</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">mdiEntry</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="n">button</span><span class="o">.</span><span class="n">property</span><span class="p">(</span><span class="s1">&#39;gcode&#39;</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">mdiKeys</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">button</span><span class="p">):</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">button</span><span class="o">.</span><span class="n">property</span><span class="p">(</span><span class="s1">'action'</span><span class="p">))</span> <span class="o">==</span> <span class="s1">'replace'</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">mdiEntry</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="n">button</span><span class="o">.</span><span class="n">property</span><span class="p">(</span><span class="s1">'gcode'</span><span class="p">))</span>
 </pre></div>
 </div>
 <p>Now when we run the VCP and click on the two buttons you can see how the text in
@@ -403,9 +403,9 @@ button one at a time and add the following to the gcode dynamic property.</p>
 </pre></div>
 </div>
 <p>Now add the following to the mdiKeys function in the mainwindow.py file.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">if</span> <span class="p">(</span><span class="n">button</span><span class="o">.</span><span class="n">property</span><span class="p">(</span><span class="s1">&#39;action&#39;</span><span class="p">))</span> <span class="o">==</span> <span class="s1">&#39;append&#39;</span><span class="p">:</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">if</span> <span class="p">(</span><span class="n">button</span><span class="o">.</span><span class="n">property</span><span class="p">(</span><span class="s1">'action'</span><span class="p">))</span> <span class="o">==</span> <span class="s1">'append'</span><span class="p">:</span>
     <span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mdiEntry</span><span class="o">.</span><span class="n">text</span><span class="p">()</span>
-    <span class="n">text</span> <span class="o">+=</span> <span class="n">button</span><span class="o">.</span><span class="n">property</span><span class="p">(</span><span class="s1">&#39;gcode&#39;</span><span class="p">)</span>
+    <span class="n">text</span> <span class="o">+=</span> <span class="n">button</span><span class="o">.</span><span class="n">property</span><span class="p">(</span><span class="s1">'gcode'</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">mdiEntry</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
 </pre></div>
 </div>

@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>qtpyvcp.widgets.dialogs.open_file_dialog &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
 
   
@@ -115,35 +115,35 @@
            <div itemprop="articleBody">
              
   <h1>Source code for qtpyvcp.widgets.dialogs.open_file_dialog</h1><div class="highlight"><pre>
-<span></span><span class="kn">from</span> <span class="nn">PySide6.QtCore</span> <span class="kn">import</span> <span class="n">QUrl</span><span class="p">,</span> <span class="n">QFileInfo</span>
-<span class="kn">from</span> <span class="nn">PySide6.QtWidgets</span> <span class="kn">import</span> <span class="n">QFileDialog</span>
+<span></span><span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtCore</span><span class="w"> </span><span class="kn">import</span> <span class="n">QUrl</span><span class="p">,</span> <span class="n">QFileInfo</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtWidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">QFileDialog</span>
 
-<span class="kn">from</span> <span class="nn">qtpyvcp.plugins</span> <span class="kn">import</span> <span class="n">getPlugin</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities.logger</span> <span class="kn">import</span> <span class="n">getLogger</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.widgets</span> <span class="kn">import</span> <span class="n">VCPPrimitiveWidget</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.plugins</span><span class="w"> </span><span class="kn">import</span> <span class="n">getPlugin</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities.logger</span><span class="w"> </span><span class="kn">import</span> <span class="n">getLogger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">VCPPrimitiveWidget</span>
 
 <span class="n">LOG</span> <span class="o">=</span> <span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
 
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities.info</span> <span class="kn">import</span> <span class="n">Info</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities.info</span><span class="w"> </span><span class="kn">import</span> <span class="n">Info</span>
 <span class="n">INFO</span> <span class="o">=</span> <span class="n">Info</span><span class="p">()</span>
 
-<span class="kn">from</span> <span class="nn">qtpyvcp.actions.program_actions</span> <span class="kn">import</span> <span class="n">load</span> <span class="k">as</span> <span class="n">loadProgram</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.actions.program_actions</span><span class="w"> </span><span class="kn">import</span> <span class="n">load</span> <span class="k">as</span> <span class="n">loadProgram</span>
 
 
 <div class="viewcode-block" id="OpenFileDialog">
 <a class="viewcode-back" href="../../../../widgets/dialogs/index.html#qtpyvcp.widgets.dialogs.open_file_dialog.OpenFileDialog">[docs]</a>
-<span class="k">class</span> <span class="nc">OpenFileDialog</span><span class="p">(</span><span class="n">QFileDialog</span><span class="p">,</span> <span class="n">VCPPrimitiveWidget</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;NGC file chooser dialog.&quot;&quot;&quot;</span>
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">OpenFileDialog</span><span class="p">(</span><span class="n">QFileDialog</span><span class="p">,</span> <span class="n">VCPPrimitiveWidget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""NGC file chooser dialog."""</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">OpenFileDialog</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">dm</span> <span class="o">=</span> <span class="n">getPlugin</span><span class="p">(</span><span class="s1">&#39;persistent_data_manager&#39;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dm</span> <span class="o">=</span> <span class="n">getPlugin</span><span class="p">(</span><span class="s1">'persistent_data_manager'</span><span class="p">)</span>
 
         <span class="n">nc_file_dir</span> <span class="o">=</span> <span class="n">INFO</span><span class="o">.</span><span class="n">getProgramPrefix</span><span class="p">()</span>
         <span class="n">nc_file_types</span> <span class="o">=</span> <span class="n">INFO</span><span class="o">.</span><span class="n">getQtFilefilter</span><span class="p">()</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">setDirectory</span><span class="p">(</span><span class="n">nc_file_dir</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">setNameFilters</span><span class="p">(</span><span class="n">nc_file_types</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">&#39;;;&#39;</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">setNameFilters</span><span class="p">(</span><span class="n">nc_file_types</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">';;'</span><span class="p">))</span>
 
         <span class="c1"># self.setOption(self.DontUseNativeDialog)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setModal</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
@@ -152,7 +152,7 @@
         <span class="n">urls</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">QUrl</span><span class="o">.</span><span class="n">fromLocalFile</span><span class="p">(</span><span class="n">nc_file_dir</span><span class="p">))</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setSidebarUrls</span><span class="p">(</span><span class="n">urls</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">accept</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">accept</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">selectedFiles</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
         <span class="n">stats</span> <span class="o">=</span> <span class="n">QFileInfo</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">stats</span><span class="o">.</span><span class="n">isDir</span><span class="p">():</span>
@@ -163,30 +163,30 @@
         <span class="n">loadProgram</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">hide</span><span class="p">()</span>
 
-    <span class="k">def</span> <span class="nf">sidbarUrlsToStringList</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">sidbarUrlsToStringList</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="p">[</span><span class="n">qurl</span><span class="o">.</span><span class="n">toString</span><span class="p">()</span> <span class="k">for</span> <span class="n">qurl</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">sidebarUrls</span><span class="p">()]</span>
 
-    <span class="k">def</span> <span class="nf">setSidebarUrlsFromStringList</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">urls</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setSidebarUrlsFromStringList</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">urls</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">urls</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">setSidebarUrls</span><span class="p">([</span><span class="n">QUrl</span><span class="p">(</span><span class="n">url</span><span class="p">)</span> <span class="k">for</span> <span class="n">url</span> <span class="ow">in</span> <span class="n">urls</span><span class="p">])</span>
 
 <div class="viewcode-block" id="OpenFileDialog.initialize">
 <a class="viewcode-back" href="../../../../widgets/dialogs/index.html#qtpyvcp.widgets.dialogs.open_file_dialog.OpenFileDialog.initialize">[docs]</a>
-    <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">setViewMode</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">dm</span><span class="o">.</span><span class="n">getData</span><span class="p">(</span><span class="s1">&#39;app.openFileDialog.viewMode&#39;</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">setViewMode</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">dm</span><span class="o">.</span><span class="n">getData</span><span class="p">(</span><span class="s1">'app.openFileDialog.viewMode'</span><span class="p">,</span>
                                          <span class="n">OpenFileDialog</span><span class="o">.</span><span class="n">Detail</span><span class="p">))</span>
 
-        <span class="n">urls</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dm</span><span class="o">.</span><span class="n">getData</span><span class="p">(</span><span class="s1">&#39;app.openFileDialog.sidebarUrls&#39;</span><span class="p">)</span>
+        <span class="n">urls</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dm</span><span class="o">.</span><span class="n">getData</span><span class="p">(</span><span class="s1">'app.openFileDialog.sidebarUrls'</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setSidebarUrlsFromStringList</span><span class="p">(</span><span class="n">urls</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="OpenFileDialog.terminate">
 <a class="viewcode-back" href="../../../../widgets/dialogs/index.html#qtpyvcp.widgets.dialogs.open_file_dialog.OpenFileDialog.terminate">[docs]</a>
-    <span class="k">def</span> <span class="nf">terminate</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">dm</span><span class="o">.</span><span class="n">setData</span><span class="p">(</span><span class="s1">&#39;app.openFileDialog.viewMode&#39;</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">terminate</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dm</span><span class="o">.</span><span class="n">setData</span><span class="p">(</span><span class="s1">'app.openFileDialog.viewMode'</span><span class="p">,</span>
                         <span class="bp">self</span><span class="o">.</span><span class="n">viewMode</span><span class="p">())</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">dm</span><span class="o">.</span><span class="n">setData</span><span class="p">(</span><span class="s1">&#39;app.openFileDialog.sidebarUrls&#39;</span><span class="p">,</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dm</span><span class="o">.</span><span class="n">setData</span><span class="p">(</span><span class="s1">'app.openFileDialog.sidebarUrls'</span><span class="p">,</span>
                         <span class="bp">self</span><span class="o">.</span><span class="n">sidbarUrlsToStringList</span><span class="p">())</span></div>
 </div>
 

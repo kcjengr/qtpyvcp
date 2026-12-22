@@ -7,7 +7,7 @@
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Widget Rules &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
 
   
@@ -65,6 +65,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../actions/index.html">Actions</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Widgets</a><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="base_widget.html">Base Widgets</a></li>
+<li class="toctree-l2"><a class="reference internal" href="base_widget.html#qtpyvcp.widgets.base_widgets.base_widget.reset_to"><code class="docutils literal notranslate"><span class="pre">reset_to()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="base_widget.html#qtpyvcp.widgets.base_widgets.base_widget.ChanList"><code class="docutils literal notranslate"><span class="pre">ChanList</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="base_widget.html#qtpyvcp.widgets.base_widgets.base_widget.VCPPrimitiveWidget"><code class="docutils literal notranslate"><span class="pre">VCPPrimitiveWidget</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="base_widget.html#qtpyvcp.widgets.base_widgets.base_widget.FlashStyleClass"><code class="docutils literal notranslate"><span class="pre">FlashStyleClass</span></code></a></li>
@@ -214,7 +215,7 @@ built in stylesheet to get my color syntax.</p>
 <p>The expression reads put what is in the first set of quotes into the
 widget stylesheet if channel 0 is True else put what is in the last set
 of quotes into the widget stylesheet.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="s1">&#39;&#39;</span> <span class="k">if</span> <span class="n">ch</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">else</span> <span class="s1">&#39;&#39;</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="s1">''</span> <span class="k">if</span> <span class="n">ch</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">else</span> <span class="s1">''</span>
 </pre></div>
 </div>
 <p>Make sure your wiget is selected then left click on the ellipse
@@ -230,7 +231,7 @@ the stylesheet.</p>
 <p>I picked green so now my <cite>Expression</cite> is this which reads put the code
 to set the background color of green into my widget if channel 0 is true
 and do nothing if it is not true.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="s1">&#39;background-color: rgb(138, 226, 52);&#39;</span> <span class="k">if</span> <span class="n">ch</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">else</span> <span class="s1">&#39;&#39;</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="s1">'background-color: rgb(138, 226, 52);'</span> <span class="k">if</span> <span class="n">ch</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">else</span> <span class="s1">''</span>
 </pre></div>
 </div>
 <img alt="../_images/rules-11.png" class="align-center" src="../_images/rules-11.png" />
@@ -242,7 +243,7 @@ into the last set of quotes.</p>
 <p>Decisions can use if/else type of python expressions. Syntax for rules
 is do this if channel is true else to that. You could use that to set
 a button label text or a status label.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="s1">&#39;On&#39;</span> <span class="k">if</span> <span class="n">ch</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">else</span> <span class="s1">&#39;Off&#39;</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="s1">'On'</span> <span class="k">if</span> <span class="n">ch</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">else</span> <span class="s1">'Off'</span>
 </pre></div>
 </div>
 <p>Some examples:</p>

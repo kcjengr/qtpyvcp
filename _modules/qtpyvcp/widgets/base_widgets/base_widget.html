@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>qtpyvcp.widgets.base_widgets.base_widget &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
 
   
@@ -115,68 +115,89 @@
            <div itemprop="articleBody">
              
   <h1>Source code for qtpyvcp.widgets.base_widgets.base_widget</h1><div class="highlight"><pre>
-<span></span><span class="sd">&quot;&quot;&quot;</span>
+<span></span><span class="sd">"""</span>
 <span class="sd">Base Widgets</span>
 <span class="sd">------------</span>
 
 <span class="sd">This file contains the definitions of the fundamental widgets upon which</span>
 <span class="sd">all other QtPyVCP widgets are based.</span>
-<span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">"""</span>
 
-<span class="kn">import</span> <span class="nn">os</span>
-<span class="kn">import</span> <span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 
-<span class="kn">from</span> <span class="nn">PySide6.QtCore</span> <span class="kn">import</span> <span class="n">Qt</span><span class="p">,</span><span class="n">Property</span><span class="p">,</span> <span class="n">Slot</span><span class="p">,</span> <span class="n">QTimer</span><span class="p">,</span> <span class="n">QEnum</span>
-<span class="kn">from</span> <span class="nn">enum</span> <span class="kn">import</span> <span class="n">Enum</span>
-<span class="kn">from</span> <span class="nn">PySide6.QtWidgets</span> <span class="kn">import</span> <span class="n">QPushButton</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtCore</span><span class="w"> </span><span class="kn">import</span> <span class="n">Qt</span><span class="p">,</span><span class="n">Property</span><span class="p">,</span> <span class="n">Slot</span><span class="p">,</span> <span class="n">QTimer</span><span class="p">,</span> <span class="n">QEnum</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">Enum</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtWidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">QPushButton</span>
 
-<span class="kn">from</span> <span class="nn">qtpyvcp</span> <span class="kn">import</span> <span class="n">hal</span> <span class="k">as</span> <span class="n">qhal</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.plugins</span> <span class="kn">import</span> <span class="n">getPlugin</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities.logger</span> <span class="kn">import</span> <span class="n">getLogger</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities.machine_parameters</span> <span class="kn">import</span> <span class="p">(</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">hal</span> <span class="k">as</span> <span class="n">qhal</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.plugins</span><span class="w"> </span><span class="kn">import</span> <span class="n">getPlugin</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities.logger</span><span class="w"> </span><span class="kn">import</span> <span class="n">getLogger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities.machine_parameters</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">read_parameter_values</span><span class="p">,</span>
     <span class="n">get_parameter_value</span><span class="p">,</span>
 <span class="p">)</span>
 
-<span class="n">IN_DESIGNER</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s1">&#39;DESIGNER&#39;</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+<span class="n">IN_DESIGNER</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s1">'DESIGNER'</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
 
 <span class="n">LOG</span> <span class="o">=</span> <span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
 
+
+<div class="viewcode-block" id="reset_to">
+<a class="viewcode-back" href="../../../../widgets/base_widget.html#qtpyvcp.widgets.base_widgets.base_widget.reset_to">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">reset_to</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">default</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Build the ``freset`` for a Designer ``Property``.</span>
+
+<span class="sd">    PySide6 6.8 reports every Property as resettable whether or not it was</span>
+<span class="sd">    given a reset function, and resetting one that has none raises inside</span>
+<span class="sd">    the C++ metacall. In Qt Designer that is the reset arrow on the property</span>
+<span class="sd">    panel, and it takes Designer down. The reset goes through the property's</span>
+<span class="sd">    own setter, so it has the same side effects as an edit.</span>
+
+<span class="sd">    ``default`` may be a callable taking the widget, for a value that has to</span>
+<span class="sd">    be built fresh each time (a QColor) or read off the instance.</span>
+<span class="sd">    """</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">reset</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="nb">setattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">default</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">default</span><span class="p">)</span> <span class="k">else</span> <span class="n">default</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">reset</span></div>
+
+
+
 <div class="viewcode-block" id="ChanList">
 <a class="viewcode-back" href="../../../../widgets/base_widget.html#qtpyvcp.widgets.base_widgets.base_widget.ChanList">[docs]</a>
-<span class="k">class</span> <span class="nc">ChanList</span><span class="p">(</span><span class="nb">list</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Channel value list.</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ChanList</span><span class="p">(</span><span class="nb">list</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Channel value list.</span>
 
 <span class="sd">    This list is intended to hold lambda functions for retrieving the current</span>
 <span class="sd">    data channel values. When the list is indexed the function is called and</span>
 <span class="sd">    the resulting value is returned.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">def</span> <span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">):</span>
+<span class="sd">    """</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">):</span>
         <span class="k">return</span> <span class="nb">super</span><span class="p">(</span><span class="n">ChanList</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__getitem__</span><span class="p">(</span><span class="n">index</span><span class="p">)()</span></div>
 
 
 
 <div class="viewcode-block" id="VCPPrimitiveWidget">
 <a class="viewcode-back" href="../../../../widgets/base_widget.html#qtpyvcp.widgets.base_widgets.base_widget.VCPPrimitiveWidget">[docs]</a>
-<span class="k">class</span> <span class="nc">VCPPrimitiveWidget</span><span class="p">(</span><span class="nb">object</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;VCPPrimitiveWidget.</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">VCPPrimitiveWidget</span><span class="p">(</span><span class="nb">object</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""VCPPrimitiveWidget.</span>
 
 <span class="sd">    Class on which all QtPyVCP widgets should be based.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="sd">    """</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">VCPPrimitiveWidget</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
 
 <div class="viewcode-block" id="VCPPrimitiveWidget.initialize">
 <a class="viewcode-back" href="../../../../widgets/base_widget.html#qtpyvcp.widgets.base_widgets.base_widget.VCPPrimitiveWidget.initialize">[docs]</a>
-    <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;This method is called right before the main application starts.&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""This method is called right before the main application starts."""</span>
         <span class="k">pass</span></div>
 
 
 <div class="viewcode-block" id="VCPPrimitiveWidget.terminate">
 <a class="viewcode-back" href="../../../../widgets/base_widget.html#qtpyvcp.widgets.base_widgets.base_widget.VCPPrimitiveWidget.terminate">[docs]</a>
-    <span class="k">def</span> <span class="nf">terminate</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;This method is called right before the main application ends.&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">terminate</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""This method is called right before the main application ends."""</span>
         <span class="k">pass</span></div>
 </div>
 
@@ -189,7 +210,7 @@
 <div class="viewcode-block" id="FlashStyleClass">
 <a class="viewcode-back" href="../../../../widgets/base_widget.html#qtpyvcp.widgets.base_widgets.base_widget.FlashStyleClass">[docs]</a>
 <span class="nd">@QEnum</span>
-<span class="k">class</span> <span class="nc">FlashStyleClass</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">FlashStyleClass</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
     <span class="n">none</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="n">active</span> <span class="o">=</span> <span class="mi">1</span>
     <span class="n">inactive</span> <span class="o">=</span> <span class="mi">2</span>
@@ -198,33 +219,33 @@
 
 
 
-<span class="n">FLASH_STYLE_NAMES</span> <span class="o">=</span> <span class="p">{</span><span class="mi">0</span><span class="p">:</span> <span class="s1">&#39;&#39;</span><span class="p">,</span> <span class="mi">1</span><span class="p">:</span> <span class="s1">&#39;active&#39;</span><span class="p">,</span> <span class="mi">2</span><span class="p">:</span> <span class="s1">&#39;inactive&#39;</span><span class="p">,</span> <span class="mi">3</span><span class="p">:</span> <span class="s1">&#39;unhomed&#39;</span><span class="p">,</span> <span class="mi">4</span><span class="p">:</span> <span class="s1">&#39;homing&#39;</span><span class="p">}</span>
+<span class="n">FLASH_STYLE_NAMES</span> <span class="o">=</span> <span class="p">{</span><span class="mi">0</span><span class="p">:</span> <span class="s1">''</span><span class="p">,</span> <span class="mi">1</span><span class="p">:</span> <span class="s1">'active'</span><span class="p">,</span> <span class="mi">2</span><span class="p">:</span> <span class="s1">'inactive'</span><span class="p">,</span> <span class="mi">3</span><span class="p">:</span> <span class="s1">'unhomed'</span><span class="p">,</span> <span class="mi">4</span><span class="p">:</span> <span class="s1">'homing'</span><span class="p">}</span>
 
 
 <div class="viewcode-block" id="VCPBaseWidget">
 <a class="viewcode-back" href="../../../../widgets/base_widget.html#qtpyvcp.widgets.base_widgets.base_widget.VCPBaseWidget">[docs]</a>
-<span class="k">class</span> <span class="nc">VCPBaseWidget</span><span class="p">(</span><span class="n">VCPPrimitiveWidget</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;QtPyVCP Base Widget.</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">VCPBaseWidget</span><span class="p">(</span><span class="n">VCPPrimitiveWidget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""QtPyVCP Base Widget.</span>
 
 <span class="sd">    This class handles the rules and other things that</span>
 <span class="sd">    apply to QtPyVCP widgets regardless of use.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="n">IN_DESIGNER</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s1">&#39;DESIGNER&#39;</span><span class="p">)</span> <span class="o">!=</span> <span class="kc">None</span>
+<span class="sd">    """</span>
+    <span class="n">IN_DESIGNER</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s1">'DESIGNER'</span><span class="p">)</span> <span class="o">!=</span> <span class="kc">None</span>
 
-    <span class="n">DEFAULT_RULE_PROPERTY</span> <span class="o">=</span> <span class="s1">&#39;None&#39;</span>
+    <span class="n">DEFAULT_RULE_PROPERTY</span> <span class="o">=</span> <span class="s1">'None'</span>
     <span class="n">RULE_PROPERTIES</span> <span class="o">=</span> <span class="p">{</span>
-        <span class="s1">&#39;None&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;None&#39;</span><span class="p">,</span> <span class="kc">None</span><span class="p">],</span>
-        <span class="s1">&#39;Enable&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;setEnabled&#39;</span><span class="p">,</span> <span class="nb">bool</span><span class="p">],</span>
-        <span class="s1">&#39;Visible&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;setVisible&#39;</span><span class="p">,</span> <span class="nb">bool</span><span class="p">],</span>
-        <span class="s1">&#39;Style Class&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;setStyleClass&#39;</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span>
-        <span class="s1">&#39;Style Sheet&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;setStyleSheet&#39;</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span>
-        <span class="s1">&#39;Flashing&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;setFlashing&#39;</span><span class="p">,</span> <span class="nb">bool</span><span class="p">],</span>
+        <span class="s1">'None'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'None'</span><span class="p">,</span> <span class="kc">None</span><span class="p">],</span>
+        <span class="s1">'Enable'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'setEnabled'</span><span class="p">,</span> <span class="nb">bool</span><span class="p">],</span>
+        <span class="s1">'Visible'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'setVisible'</span><span class="p">,</span> <span class="nb">bool</span><span class="p">],</span>
+        <span class="s1">'Style Class'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'setStyleClass'</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span>
+        <span class="s1">'Style Sheet'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'setStyleSheet'</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span>
+        <span class="s1">'Flashing'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'setFlashing'</span><span class="p">,</span> <span class="nb">bool</span><span class="p">],</span>
     <span class="p">}</span>
 
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">VCPBaseWidget</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_rules</span> <span class="o">=</span> <span class="s1">&#39;[]&#39;</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_style</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_rules</span> <span class="o">=</span> <span class="s1">'[]'</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_style</span> <span class="o">=</span> <span class="s1">''</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_data_channels</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_security_level</span> <span class="o">=</span> <span class="mi">0</span>
         <span class="c1"># Flashing. The timer is created on first use, not here -- every</span>
@@ -233,26 +254,26 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_flash_timer</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_flash_rate</span> <span class="o">=</span> <span class="mi">500</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_flash_state</span> <span class="o">=</span> <span class="kc">True</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_flash_on_style</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_flash_on_style</span> <span class="o">=</span> <span class="s1">''</span>
         <span class="c1"># self._hal_param_enable = False</span>
         <span class="c1"># self._hal_param_name = None</span>
-        <span class="c1"># self._hal_param_type = &quot;s32&quot;</span>
-        <span class="c1"># self._hal_param_access = &quot;rw&quot;</span>
+        <span class="c1"># self._hal_param_type = "s32"</span>
+        <span class="c1"># self._hal_param_access = "rw"</span>
         
         
     <span class="c1"># def postInitialize(self):</span>
     <span class="c1">#</span>
     <span class="c1">#     if self.enableHalParams:</span>
-    <span class="c1">#         comp = qhal.getComponent(&quot;qtpyvcp&quot;)</span>
+    <span class="c1">#         comp = qhal.getComponent("qtpyvcp")</span>
     <span class="c1">#         comp.addParam(self.halParamName, self.halParamType, self.halParamAccess)</span>
 
     <span class="c1">#</span>
     <span class="c1"># Security implementation</span>
     <span class="c1">#</span>
     
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">security</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot; Security level</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'security'</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">security</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" Security level</span>
 <span class="sd">        </span>
 <span class="sd">        An integer representing the security level for a widget.</span>
 <span class="sd">        The higher the integer value the higher the operator access level</span>
@@ -267,15 +288,15 @@
 <span class="sd">            security = 5 requires an operator to have an assigned security level</span>
 <span class="sd">            of 5 or more to interact with the widget.  So an operator with a</span>
 <span class="sd">            rating of 2 will not be able to interact with the widget. The widget</span>
-<span class="sd">            will be represented as &quot;disabled&quot; to them.</span>
+<span class="sd">            will be represented as "disabled" to them.</span>
 <span class="sd">        </span>
 <span class="sd">        returns:</span>
 <span class="sd">            int</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_security_level</span>
 
     <span class="nd">@security</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">security</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">security</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">security</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">security</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_security_level</span> <span class="o">=</span> <span class="n">security</span>
 
     <span class="c1">#</span>
@@ -295,7 +316,7 @@
     <span class="c1"># @Property(str)</span>
     <span class="c1"># def halParamName(self):</span>
     <span class="c1">#     if self._hal_param_name is None:</span>
-    <span class="c1">#         return str(self.objectName()).replace(&#39;-&#39;, &#39;_&#39;)</span>
+    <span class="c1">#         return str(self.objectName()).replace('-', '_')</span>
     <span class="c1">#     return self._hal_param_name</span>
     <span class="c1">#</span>
     <span class="c1"># @halParamName.setter</span>
@@ -322,7 +343,7 @@
     <span class="c1"># def halParamAccess(self, param_access):</span>
     <span class="c1">#     self._hal_param_access = param_access</span>
     
-    <span class="k">def</span> <span class="nf">action_event</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">instance</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">action_event</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">instance</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
         <span class="nb">print</span><span class="p">(</span><span class="n">instance</span><span class="p">)</span>
         <span class="nb">print</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">action_event</span><span class="p">(</span><span class="n">instance</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
@@ -333,36 +354,36 @@
 
     <span class="c1"># ---------------------------------------------------------- flashing</span>
 
-    <span class="k">def</span> <span class="nf">_setFlashState</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">on</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Alternate the `flashState` dynamic property and repolish.</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_setFlashState</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">on</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Alternate the `flashState` dynamic property and repolish.</span>
 
-<span class="sd">        The widget&#39;s own state is never touched -- toggling `checked` or</span>
+<span class="sd">        The widget's own state is never touched -- toggling `checked` or</span>
 <span class="sd">        `enabled` would fight whatever else drives them -- so the stylesheet</span>
 <span class="sd">        selects on this instead::</span>
 
-<span class="sd">            QPushButton[style=&quot;active&quot;][flashState=&quot;false&quot;] { ... }</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">            QPushButton[style="active"][flashState="false"] { ... }</span>
+<span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_flash_state</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">on</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">setProperty</span><span class="p">(</span><span class="s1">&#39;flashState&#39;</span><span class="p">,</span> <span class="s1">&#39;true&#39;</span> <span class="k">if</span> <span class="n">on</span> <span class="k">else</span> <span class="s1">&#39;false&#39;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">setProperty</span><span class="p">(</span><span class="s1">'flashState'</span><span class="p">,</span> <span class="s1">'true'</span> <span class="k">if</span> <span class="n">on</span> <span class="k">else</span> <span class="s1">'false'</span><span class="p">)</span>
         <span class="n">style</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="p">()</span>
         <span class="k">if</span> <span class="n">style</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">style</span><span class="o">.</span><span class="n">unpolish</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
             <span class="n">style</span><span class="o">.</span><span class="n">polish</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">_toggleFlashState</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_toggleFlashState</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_setFlashState</span><span class="p">(</span><span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_flash_state</span><span class="p">)</span>
 
 <div class="viewcode-block" id="VCPBaseWidget.setFlashing">
 <a class="viewcode-back" href="../../../../widgets/base_widget.html#qtpyvcp.widgets.base_widgets.base_widget.VCPBaseWidget.setFlashing">[docs]</a>
     <span class="nd">@Slot</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">setFlashing</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">flashing</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Start or stop flashing.</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setFlashing</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">flashing</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Start or stop flashing.</span>
 
 <span class="sd">        Exposed as the `Flashing` rule property, so any channel expression</span>
 <span class="sd">        can drive it. Re-asserting a flash that is already running is a</span>
 <span class="sd">        no-op: rules re-evaluate on every channel update, and restarting the</span>
 <span class="sd">        timer each time would leave the flash stuttering.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="n">flashing</span><span class="p">:</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_flash_timer</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_flash_timer</span> <span class="o">=</span> <span class="n">QTimer</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
@@ -379,17 +400,17 @@
                 <span class="bp">self</span><span class="o">.</span><span class="n">_setFlashState</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span></div>
 
 
-    <span class="k">def</span> <span class="nf">isFlashing</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">isFlashing</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_flash_timer</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_flash_timer</span><span class="o">.</span><span class="n">isActive</span><span class="p">()</span>
 
-    <span class="k">def</span> <span class="nf">_updateStyleFlash</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Start or stop flashing to match flashOnStyleClass.&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_updateStyleFlash</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Start or stop flashing to match flashOnStyleClass."""</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_flash_on_style</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">setFlashing</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_style</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">_flash_on_style</span><span class="p">)</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">flashOnStyleClass</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Flash whenever the widget&#39;s style class equals this value.</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'flashOnStyleClass'</span><span class="p">,</span> <span class="s1">''</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">flashOnStyleClass</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Flash whenever the widget's style class equals this value.</span>
 
 <span class="sd">        Lets a widget flash on a condition something else already reports.</span>
 <span class="sd">        The cycle start button, for example, is driven to style class</span>
@@ -401,103 +422,103 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            str</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_flash_on_style</span>
 
     <span class="nd">@flashOnStyleClass</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">flashOnStyleClass</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">style_class</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">flashOnStyleClass</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">style_class</span><span class="p">):</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">style_class</span><span class="p">,</span> <span class="n">FlashStyleClass</span><span class="p">):</span>
-            <span class="n">name</span> <span class="o">=</span> <span class="n">FLASH_STYLE_NAMES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">style_class</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="s1">&#39;&#39;</span><span class="p">)</span>
+            <span class="n">name</span> <span class="o">=</span> <span class="n">FLASH_STYLE_NAMES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">style_class</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
         <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">style_class</span><span class="p">,</span> <span class="nb">int</span><span class="p">):</span>
-            <span class="n">name</span> <span class="o">=</span> <span class="n">FLASH_STYLE_NAMES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">style_class</span><span class="p">,</span> <span class="s1">&#39;&#39;</span><span class="p">)</span>
+            <span class="n">name</span> <span class="o">=</span> <span class="n">FLASH_STYLE_NAMES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">style_class</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="n">name</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">style_class</span> <span class="ow">or</span> <span class="s1">&#39;&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+            <span class="n">name</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">style_class</span> <span class="ow">or</span> <span class="s1">''</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_flash_on_style</span> <span class="o">=</span> <span class="n">name</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_flash_on_style</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_updateStyleFlash</span><span class="p">()</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">setFlashing</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">flashRate</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Flash half-period in milliseconds. Default 500.</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'flashRate'</span><span class="p">,</span> <span class="mi">500</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">flashRate</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Flash half-period in milliseconds. Default 500.</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            int</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_flash_rate</span>
 
     <span class="nd">@flashRate</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">flashRate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rate</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">flashRate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rate</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_flash_rate</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">50</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">rate</span><span class="p">))</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_flash_timer</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_flash_timer</span><span class="o">.</span><span class="n">isActive</span><span class="p">():</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_flash_timer</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_flash_rate</span><span class="p">)</span>
 
 <div class="viewcode-block" id="VCPBaseWidget.setStyleClass">
 <a class="viewcode-back" href="../../../../widgets/base_widget.html#qtpyvcp.widgets.base_widgets.base_widget.VCPBaseWidget.setStyleClass">[docs]</a>
-    <span class="k">def</span> <span class="nf">setStyleClass</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">style_class</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Set the QSS style class for the widget.</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setStyleClass</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">style_class</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Set the QSS style class for the widget.</span>
 
-<span class="sd">        Sets the Qt dynamic property &#39;style&#39; which can be used as a QSS</span>
-<span class="sd">        selector:  WidgetClass[style=&quot;error&quot;] { color: red; }</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        Sets the Qt dynamic property 'style' which can be used as a QSS</span>
+<span class="sd">        selector:  WidgetClass[style="error"] { color: red; }</span>
+<span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_style</span> <span class="o">=</span> <span class="n">style_class</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">setProperty</span><span class="p">(</span><span class="s1">&#39;style&#39;</span><span class="p">,</span> <span class="n">style_class</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">setProperty</span><span class="p">(</span><span class="s1">'style'</span><span class="p">,</span> <span class="n">style_class</span><span class="p">)</span>
         <span class="c1"># Re-polish so QSS engine sees the property change</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="p">()</span><span class="o">.</span><span class="n">unpolish</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">style</span><span class="p">()</span><span class="o">.</span><span class="n">polish</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_updateStyleFlash</span><span class="p">()</span></div>
 
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">designable</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">styleClass</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;QSS style class selector property.</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">designable</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'styleClass'</span><span class="p">,</span> <span class="s1">''</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">styleClass</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""QSS style class selector property.</span>
 
 <span class="sd">        This property can be changed dynamically to update the QSS style</span>
 <span class="sd">        applied to the widget.  The underlying Qt dynamic property is named</span>
-<span class="sd">        &#39;style&#39; so that QSS selectors like ``WidgetClass[style=&quot;error&quot;]``</span>
+<span class="sd">        'style' so that QSS selectors like ``WidgetClass[style="error"]``</span>
 <span class="sd">        continue to work unchanged.</span>
 
-<span class="sd">        NOTE: This property is intentionally NOT named &#39;style&#39; at the Python/</span>
+<span class="sd">        NOTE: This property is intentionally NOT named 'style' at the Python/</span>
 <span class="sd">        Qt-meta level because that name shadows QWidget::style() (which returns</span>
 <span class="sd">        the QStyle object), causing a segfault when Qt internally calls it.</span>
 
 <span class="sd">        Example::</span>
 
-<span class="sd">            /* Applied when styleClass / dynamic property &#39;style&#39; == &quot;error&quot; */</span>
-<span class="sd">            WidgetClass[style=&quot;error&quot;] {</span>
+<span class="sd">            /* Applied when styleClass / dynamic property 'style' == "error" */</span>
+<span class="sd">            WidgetClass[style="error"] {</span>
 <span class="sd">                color: red;</span>
 <span class="sd">            }</span>
 
-<span class="sd">            /* Applied when &#39;style&#39; is not set */</span>
+<span class="sd">            /* Applied when 'style' is not set */</span>
 <span class="sd">            WidgetClass {</span>
 <span class="sd">                color: black;</span>
 <span class="sd">            }</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            str</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_style</span>
 
     <span class="nd">@styleClass</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">styleClass</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">style</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">styleClass</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">style</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setStyleClass</span><span class="p">(</span><span class="n">style</span><span class="p">)</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">designable</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">stored</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">rules</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;JSON formatted list of dictionaries, defining the widget rules.</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">designable</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">stored</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'rules'</span><span class="p">,</span> <span class="s1">'[]'</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">rules</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""JSON formatted list of dictionaries, defining the widget rules.</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            str</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rules</span>
 
     <span class="nd">@rules</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">rules</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rules</span><span class="p">):</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_rules</span> <span class="o">=</span> <span class="n">rules</span> <span class="ow">or</span> <span class="s1">&#39;[]&#39;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">rules</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rules</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_rules</span> <span class="o">=</span> <span class="n">rules</span> <span class="ow">or</span> <span class="s1">'[]'</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">registerRules</span><span class="p">()</span>
 
-    <span class="k">def</span> <span class="nf">registerRules</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">registerRules</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">rules</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_rules</span><span class="p">)</span>
         <span class="n">params</span> <span class="o">=</span> <span class="n">read_parameter_values</span><span class="p">()</span>
         <span class="c1"># Read fresh parameter values each evaluation so rule expressions react</span>
@@ -509,24 +530,24 @@
             <span class="n">triggers</span> <span class="o">=</span> <span class="p">[]</span>
             <span class="k">if</span> <span class="n">IN_DESIGNER</span><span class="p">:</span>
                 <span class="k">return</span>
-            <span class="k">for</span> <span class="n">chan</span> <span class="ow">in</span> <span class="n">rule</span><span class="p">[</span><span class="s1">&#39;channels&#39;</span><span class="p">]:</span>
+            <span class="k">for</span> <span class="n">chan</span> <span class="ow">in</span> <span class="n">rule</span><span class="p">[</span><span class="s1">'channels'</span><span class="p">]:</span>
 
                 <span class="k">try</span><span class="p">:</span>
-                    <span class="n">url</span> <span class="o">=</span> <span class="n">chan</span><span class="p">[</span><span class="s1">&#39;url&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-                    <span class="n">protocol</span><span class="p">,</span> <span class="n">sep</span><span class="p">,</span> <span class="n">item</span> <span class="o">=</span> <span class="n">url</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s1">&#39;:&#39;</span><span class="p">)</span>
+                    <span class="n">url</span> <span class="o">=</span> <span class="n">chan</span><span class="p">[</span><span class="s1">'url'</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+                    <span class="n">protocol</span><span class="p">,</span> <span class="n">sep</span><span class="p">,</span> <span class="n">item</span> <span class="o">=</span> <span class="n">url</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s1">':'</span><span class="p">)</span>
                     <span class="n">chan_obj</span><span class="p">,</span> <span class="n">chan_exp</span> <span class="o">=</span> <span class="n">getPlugin</span><span class="p">(</span><span class="n">protocol</span><span class="p">)</span><span class="o">.</span><span class="n">getChannel</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
 
                     <span class="n">ch</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">chan_exp</span><span class="p">)</span>
 
-                    <span class="k">if</span> <span class="n">chan</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;trigger&#39;</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+                    <span class="k">if</span> <span class="n">chan</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'trigger'</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
                         <span class="n">triggers</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">chan_obj</span><span class="o">.</span><span class="n">notify</span><span class="p">)</span>
 
                 <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-                    <span class="n">LOG</span><span class="o">.</span><span class="n">exception</span><span class="p">(</span><span class="s2">&quot;Error evaluating rule: </span><span class="si">{}</span><span class="s2">&quot;</span>
-                                  <span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">chan</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;url&#39;</span><span class="p">,</span> <span class="s1">&#39;&#39;</span><span class="p">)))</span>
+                    <span class="n">LOG</span><span class="o">.</span><span class="n">exception</span><span class="p">(</span><span class="s2">"Error evaluating rule: </span><span class="si">{}</span><span class="s2">"</span>
+                                  <span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">chan</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'url'</span><span class="p">,</span> <span class="s1">''</span><span class="p">)))</span>
                     <span class="k">return</span>
 
-            <span class="n">prop</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">RULE_PROPERTIES</span><span class="p">[</span><span class="n">rule</span><span class="p">[</span><span class="s1">&#39;property&#39;</span><span class="p">]]</span>
+            <span class="n">prop</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">RULE_PROPERTIES</span><span class="p">[</span><span class="n">rule</span><span class="p">[</span><span class="s1">'property'</span><span class="p">]]</span>
 
             <span class="k">if</span> <span class="n">prop</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="c1"># donothing</span>
@@ -534,30 +555,30 @@
                 <span class="k">continue</span>
 
             <span class="n">eval_env</span> <span class="o">=</span> <span class="p">{</span>
-                <span class="s1">&#39;ch&#39;</span><span class="p">:</span> <span class="n">ch</span><span class="p">,</span>
-                <span class="s1">&#39;widget&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="p">,</span>
-                <span class="s1">&#39;params&#39;</span><span class="p">:</span> <span class="n">params</span><span class="p">,</span>
-                <span class="s1">&#39;param&#39;</span><span class="p">:</span> <span class="n">param</span><span class="p">,</span>
+                <span class="s1">'ch'</span><span class="p">:</span> <span class="n">ch</span><span class="p">,</span>
+                <span class="s1">'widget'</span><span class="p">:</span> <span class="bp">self</span><span class="p">,</span>
+                <span class="s1">'params'</span><span class="p">:</span> <span class="n">params</span><span class="p">,</span>
+                <span class="s1">'param'</span><span class="p">:</span> <span class="n">param</span><span class="p">,</span>
             <span class="p">}</span>
-            <span class="n">eval_exp</span> <span class="o">=</span> <span class="s1">&#39;lambda: widget.</span><span class="si">{}</span><span class="s1">(</span><span class="si">{}</span><span class="s1">)&#39;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
-                            <span class="n">prop</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">rule</span><span class="p">[</span><span class="s1">&#39;expression&#39;</span><span class="p">])</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s1">&#39;utf-8&#39;</span><span class="p">)</span>
+            <span class="n">eval_exp</span> <span class="o">=</span> <span class="s1">'lambda: widget.</span><span class="si">{}</span><span class="s1">(</span><span class="si">{}</span><span class="s1">)'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+                            <span class="n">prop</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">rule</span><span class="p">[</span><span class="s1">'expression'</span><span class="p">])</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s1">'utf-8'</span><span class="p">)</span>
             <span class="n">exp</span> <span class="o">=</span> <span class="nb">eval</span><span class="p">(</span><span class="n">eval_exp</span><span class="p">,</span> <span class="n">eval_env</span><span class="p">)</span>
 
             <span class="n">widget_name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">objectName</span><span class="p">()</span>
-            <span class="n">rule_name</span> <span class="o">=</span> <span class="n">rule</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;name&#39;</span><span class="p">,</span> <span class="s1">&#39;&lt;unnamed rule&gt;&#39;</span><span class="p">)</span>
+            <span class="n">rule_name</span> <span class="o">=</span> <span class="n">rule</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'name'</span><span class="p">,</span> <span class="s1">'&lt;unnamed rule&gt;'</span><span class="p">)</span>
 
             <span class="c1"># Rules are compiled as zero-arg lambdas, but channel notifications</span>
             <span class="c1"># may pass payload args. Accept and ignore payload args so callbacks</span>
             <span class="c1"># stay stable across signal signatures.</span>
             <span class="c1"># NOTE: Keep per-rule callback binding here to avoid loop-scope</span>
             <span class="c1"># expression bleed regressions (see report around b1b5419f298e).</span>
-            <span class="k">def</span> <span class="nf">_make_rule_callback</span><span class="p">(</span><span class="n">exp_cb</span><span class="p">,</span> <span class="n">cb_rule_name</span><span class="p">,</span> <span class="n">cb_widget_name</span><span class="p">):</span>
-                <span class="k">def</span> <span class="nf">_rule_callback</span><span class="p">(</span><span class="o">*</span><span class="n">_args</span><span class="p">,</span> <span class="o">**</span><span class="n">_kwargs</span><span class="p">):</span>
+            <span class="k">def</span><span class="w"> </span><span class="nf">_make_rule_callback</span><span class="p">(</span><span class="n">exp_cb</span><span class="p">,</span> <span class="n">cb_rule_name</span><span class="p">,</span> <span class="n">cb_widget_name</span><span class="p">):</span>
+                <span class="k">def</span><span class="w"> </span><span class="nf">_rule_callback</span><span class="p">(</span><span class="o">*</span><span class="n">_args</span><span class="p">,</span> <span class="o">**</span><span class="n">_kwargs</span><span class="p">):</span>
                     <span class="k">try</span><span class="p">:</span>
                         <span class="n">exp_cb</span><span class="p">()</span>
                     <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
                         <span class="n">LOG</span><span class="o">.</span><span class="n">exception</span><span class="p">(</span>
-                            <span class="s2">&quot;Error calling rules expression &#39;</span><span class="si">%s</span><span class="s2">&#39; from </span><span class="si">%s</span><span class="s2">:&quot;</span><span class="p">,</span>
+                            <span class="s2">"Error calling rules expression '</span><span class="si">%s</span><span class="s2">' from </span><span class="si">%s</span><span class="s2">:"</span><span class="p">,</span>
                             <span class="n">cb_rule_name</span><span class="p">,</span>
                             <span class="n">cb_widget_name</span><span class="p">,</span>
                         <span class="p">)</span>
@@ -575,13 +596,13 @@
 
 <div class="viewcode-block" id="VCPWidget">
 <a class="viewcode-back" href="../../../../widgets/base_widget.html#qtpyvcp.widgets.base_widgets.base_widget.VCPWidget">[docs]</a>
-<span class="k">class</span> <span class="nc">VCPWidget</span><span class="p">(</span><span class="n">VCPBaseWidget</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;VCP Widget</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">VCPWidget</span><span class="p">(</span><span class="n">VCPBaseWidget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""VCP Widget</span>
 
 <span class="sd">    This is a general purpose widget for displaying data</span>
 <span class="sd">    and other uses that do not involve user interaction.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="sd">    """</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">VCPWidget</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span></div>
 
         <span class="c1"># Logically no focus policy here should be correct.</span>
@@ -594,86 +615,86 @@
 
 <div class="viewcode-block" id="CMDWidget">
 <a class="viewcode-back" href="../../../../widgets/base_widget.html#qtpyvcp.widgets.base_widgets.base_widget.CMDWidget">[docs]</a>
-<span class="k">class</span> <span class="nc">CMDWidget</span><span class="p">(</span><span class="n">VCPBaseWidget</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Command Widget</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CMDWidget</span><span class="p">(</span><span class="n">VCPBaseWidget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Command Widget</span>
 
 <span class="sd">    This widget should be used as the base class for all widgets</span>
 <span class="sd">    that control the machine. Eventually additional functionality</span>
 <span class="sd">    will be added to this class.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="sd">    """</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">CMDWidget</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span></div>
 
 
 <div class="viewcode-block" id="HALWidget">
 <a class="viewcode-back" href="../../../../widgets/base_widget.html#qtpyvcp.widgets.base_widgets.base_widget.HALWidget">[docs]</a>
-<span class="k">class</span> <span class="nc">HALWidget</span><span class="p">(</span><span class="n">VCPBaseWidget</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;HAL Widget</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">HALWidget</span><span class="p">(</span><span class="n">VCPBaseWidget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""HAL Widget</span>
 
 <span class="sd">    This widget should be used as the base class for HAL widgets.</span>
 <span class="sd">    ToDo: Implement HAL functionality.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="sd">    """</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">HALWidget</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_hal_object_name</span> <span class="o">=</span> <span class="kc">None</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">pinBaseName</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;The base name to use for the generated HAL pins.</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'pinBaseName'</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">pinBaseName</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""The base name to use for the generated HAL pins.</span>
 
 <span class="sd">        If not specified the widgets objectName will be used.</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            str</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_hal_object_name</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">objectName</span><span class="p">())</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">&#39;_&#39;</span><span class="p">,</span> <span class="s1">&#39;-&#39;</span><span class="p">)</span>
+            <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">objectName</span><span class="p">())</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'_'</span><span class="p">,</span> <span class="s1">'-'</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_hal_object_name</span>
 
     <span class="nd">@pinBaseName</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">pinBaseName</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">pinBaseName</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">):</span>
         <span class="c1"># ToDO: Validate HAL pin name</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_hal_object_name</span> <span class="o">=</span> <span class="n">name</span>
 
     <span class="nd">@Slot</span><span class="p">()</span>
-    <span class="k">def</span> <span class="nf">getPinBaseName</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">getPinBaseName</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">pinBaseName</span></div>
 
 
 <div class="viewcode-block" id="VCPButton">
 <a class="viewcode-back" href="../../../../widgets/base_widget.html#qtpyvcp.widgets.base_widgets.base_widget.VCPButton">[docs]</a>
-<span class="k">class</span> <span class="nc">VCPButton</span><span class="p">(</span><span class="n">QPushButton</span><span class="p">,</span> <span class="n">CMDWidget</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;VCP Button Widget</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">VCPButton</span><span class="p">(</span><span class="n">QPushButton</span><span class="p">,</span> <span class="n">CMDWidget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""VCP Button Widget</span>
 
 <span class="sd">    This is a general purpose button widget for displaying data</span>
 <span class="sd">    and other uses that do not involve user interaction.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
 
-    <span class="n">DEFAULT_RULE_PROPERTY</span> <span class="o">=</span> <span class="s1">&#39;Enable&#39;</span>
+    <span class="n">DEFAULT_RULE_PROPERTY</span> <span class="o">=</span> <span class="s1">'Enable'</span>
     <span class="n">RULE_PROPERTIES</span> <span class="o">=</span> <span class="n">CMDWidget</span><span class="o">.</span><span class="n">RULE_PROPERTIES</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
     <span class="n">RULE_PROPERTIES</span><span class="o">.</span><span class="n">update</span><span class="p">({</span>
-        <span class="s1">&#39;Text&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;setText&#39;</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span>
-        <span class="s1">&#39;Checked&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;setChecked&#39;</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]</span>
+        <span class="s1">'Text'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'setText'</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span>
+        <span class="s1">'Checked'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'setChecked'</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]</span>
     <span class="p">})</span>
 
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">VCPButton</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">status</span> <span class="o">=</span> <span class="n">getPlugin</span><span class="p">(</span><span class="s1">&#39;status&#39;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">status</span> <span class="o">=</span> <span class="n">getPlugin</span><span class="p">(</span><span class="s1">'status'</span><span class="p">)</span>
         <span class="c1"># stop focus that will interfere with keyboard jog</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setFocusPolicy</span><span class="p">(</span><span class="n">Qt</span><span class="o">.</span><span class="n">FocusPolicy</span><span class="o">.</span><span class="n">NoFocus</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">mousePressEvent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">mousePressEvent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
         <span class="c1"># Test for UI LOCK and consume event but do nothing if LOCK in place</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">status</span><span class="o">.</span><span class="n">isLocked</span><span class="p">():</span>
-            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">&#39;Accept mouse Press Event&#39;</span><span class="p">)</span>
+            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'Accept mouse Press Event'</span><span class="p">)</span>
             <span class="n">event</span><span class="o">.</span><span class="n">accept</span><span class="p">()</span>
             <span class="k">return</span> 
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">mousePressEvent</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">mouseReleaseEvent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">mouseReleaseEvent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">status</span><span class="o">.</span><span class="n">isLocked</span><span class="p">():</span>
-            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">&#39;Accept mouse Release Event&#39;</span><span class="p">)</span>
+            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'Accept mouse Release Event'</span><span class="p">)</span>
             <span class="n">event</span><span class="o">.</span><span class="n">accept</span><span class="p">()</span>
             <span class="k">return</span> 
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">mouseReleaseEvent</span><span class="p">(</span><span class="n">event</span><span class="p">)</span></div>

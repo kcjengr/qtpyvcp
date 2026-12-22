@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>qtpyvcp.widgets.button_widgets.mdi_button &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
 
   
@@ -116,27 +116,28 @@
              
   <h1>Source code for qtpyvcp.widgets.button_widgets.mdi_button</h1><div class="highlight"><pre>
 <span></span>
-<span class="kn">import</span> <span class="nn">re</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 
-<span class="kn">from</span> <span class="nn">PySide6.QtCore</span> <span class="kn">import</span> <span class="n">Property</span>
-<span class="kn">from</span> <span class="nn">PySide6.QtWidgets</span> <span class="kn">import</span> <span class="n">QApplication</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtCore</span><span class="w"> </span><span class="kn">import</span> <span class="n">Property</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtWidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">QApplication</span>
 
-<span class="kn">from</span> <span class="nn">qtpyvcp.widgets</span> <span class="kn">import</span> <span class="n">VCPButton</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.actions.machine_actions</span> <span class="kn">import</span> <span class="n">issue_mdi</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">VCPButton</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.actions.machine_actions</span><span class="w"> </span><span class="kn">import</span> <span class="n">issue_mdi</span>
 
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities</span> <span class="kn">import</span> <span class="n">logger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">logger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets.base_widgets.base_widget</span><span class="w"> </span><span class="kn">import</span> <span class="n">reset_to</span>
 <span class="n">LOG</span> <span class="o">=</span> <span class="n">logger</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
 
 <span class="c1"># input format: T#&lt;object_name&gt; M6 G43</span>
-<span class="c1"># result: [(&quot;T&quot;, &quot;object_name&quot;)]</span>
+<span class="c1"># result: [("T", "object_name")]</span>
 <span class="c1"># if a group is not present it will be an empty string</span>
-<span class="n">PARSE_VARS</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s1">&#39;([A-Z0-9_-]*)#&lt;([^&gt;]+)&gt;&#39;</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">I</span><span class="p">)</span>
+<span class="n">PARSE_VARS</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s1">'([A-Z0-9_-]*)#&lt;([^&gt;]+)&gt;'</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">I</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="MDIButton">
 <a class="viewcode-back" href="../../../../widgets/buttons/index.html#qtpyvcp.widgets.button_widgets.mdi_button.MDIButton">[docs]</a>
-<span class="k">class</span> <span class="nc">MDIButton</span><span class="p">(</span><span class="n">VCPButton</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">MDIButton</span><span class="p">(</span><span class="n">VCPButton</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    MDI Button</span>
 
 <span class="sd">    This widget is intended for calling individual MDI commands. Useful for</span>
@@ -157,9 +158,9 @@
 <span class="sd">    Args:</span>
 <span class="sd">        parent (QWidget, optional) : The parent widget of the button, or None.</span>
 <span class="sd">        command (str, optional) : A gcode command string for the button to trigger.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
 
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">command</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">command</span><span class="o">=</span><span class="s1">''</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">MDIButton</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_mdi_cmd</span> <span class="o">=</span> <span class="n">command</span>
@@ -167,13 +168,13 @@
         <span class="n">issue_mdi</span><span class="o">.</span><span class="n">bindOk</span><span class="p">(</span><span class="n">widget</span><span class="o">=</span><span class="bp">self</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">clicked</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">issueMDI</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">issueMDI</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">issueMDI</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">window</span> <span class="o">=</span> <span class="n">QApplication</span><span class="o">.</span><span class="n">instance</span><span class="p">()</span><span class="o">.</span><span class="n">activeWindow</span><span class="p">()</span>
 
         <span class="k">try</span><span class="p">:</span>
             <span class="n">cmd</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mdi_cmd</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">ch</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_data_channels</span><span class="p">)</span>
         <span class="k">except</span> <span class="ne">IndexError</span><span class="p">:</span>
-            <span class="n">LOG</span><span class="o">.</span><span class="n">exception</span><span class="p">(</span><span class="s2">&quot;Failed to format MDI command.&quot;</span><span class="p">)</span>
+            <span class="n">LOG</span><span class="o">.</span><span class="n">exception</span><span class="p">(</span><span class="s2">"Failed to format MDI command."</span><span class="p">)</span>
             <span class="k">return</span>
 
         <span class="nb">vars</span> <span class="o">=</span> <span class="n">PARSE_VARS</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_mdi_cmd</span><span class="p">)</span>
@@ -191,17 +192,17 @@
                     <span class="c1"># QLabel, QLineEdit</span>
                     <span class="n">val</span> <span class="o">=</span> <span class="n">wid</span><span class="o">.</span><span class="n">text</span><span class="p">()</span>
 
-                <span class="n">cmd</span> <span class="o">=</span> <span class="n">cmd</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;</span><span class="si">{}</span><span class="s2">#&lt;</span><span class="si">{}</span><span class="s2">&gt;&quot;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">cmd_word</span><span class="p">,</span> <span class="n">object_name</span><span class="p">),</span>
-                                  <span class="s2">&quot;</span><span class="si">{}{}</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">cmd_word</span><span class="p">,</span> <span class="n">val</span><span class="p">))</span>
+                <span class="n">cmd</span> <span class="o">=</span> <span class="n">cmd</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"</span><span class="si">{}</span><span class="s2">#&lt;</span><span class="si">{}</span><span class="s2">&gt;"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">cmd_word</span><span class="p">,</span> <span class="n">object_name</span><span class="p">),</span>
+                                  <span class="s2">"</span><span class="si">{}{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">cmd_word</span><span class="p">,</span> <span class="n">val</span><span class="p">))</span>
             <span class="k">except</span><span class="p">:</span>
-                <span class="n">LOG</span><span class="o">.</span><span class="n">exception</span><span class="p">(</span><span class="s2">&quot;Couldn&#39;t expand &#39;</span><span class="si">{}</span><span class="s2">&#39; variable.&quot;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">object_name</span><span class="p">))</span>
+                <span class="n">LOG</span><span class="o">.</span><span class="n">exception</span><span class="p">(</span><span class="s2">"Couldn't expand '</span><span class="si">{}</span><span class="s2">' variable."</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">object_name</span><span class="p">))</span>
                 <span class="k">return</span>
 
         <span class="n">issue_mdi</span><span class="p">(</span><span class="n">cmd</span><span class="p">)</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">MDICommand</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Sets the MDI command property (str).</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'MDICommand'</span><span class="p">,</span> <span class="s1">''</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">MDICommand</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Sets the MDI command property (str).</span>
 
 <span class="sd">            A valid RS274 gcode command string. It can include variables to be</span>
 <span class="sd">            expanded from UI widgets present in the active window.</span>
@@ -212,11 +213,11 @@
 <span class="sd">            variable would be substituted with the current text in the QLineEdit::</span>
 
 <span class="sd">                T#&lt;tool_number_entry&gt; M6 G43</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mdi_cmd</span>
 
     <span class="nd">@MDICommand</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">MDICommand</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">mdi_cmd</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">MDICommand</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">mdi_cmd</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_mdi_cmd</span> <span class="o">=</span> <span class="n">mdi_cmd</span></div>
 
 </pre></div>

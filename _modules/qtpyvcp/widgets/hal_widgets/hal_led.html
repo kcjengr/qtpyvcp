@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>qtpyvcp.widgets.hal_widgets.hal_led &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
 
   
@@ -116,33 +116,33 @@
              
   <h1>Source code for qtpyvcp.widgets.hal_widgets.hal_led</h1><div class="highlight"><pre>
 <span></span>
-<span class="kn">from</span> <span class="nn">qtpyvcp</span> <span class="kn">import</span> <span class="n">hal</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.widgets</span> <span class="kn">import</span> <span class="n">HALWidget</span><span class="p">,</span> <span class="n">VCPWidget</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.widgets.base_widgets.led_widget</span> <span class="kn">import</span> <span class="n">LEDWidget</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">hal</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">HALWidget</span><span class="p">,</span> <span class="n">VCPWidget</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets.base_widgets.led_widget</span><span class="w"> </span><span class="kn">import</span> <span class="n">LEDWidget</span>
 
 <span class="c1"># Setup logging</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities.logger</span> <span class="kn">import</span> <span class="n">getLogger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities.logger</span><span class="w"> </span><span class="kn">import</span> <span class="n">getLogger</span>
 <span class="n">log</span> <span class="o">=</span> <span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="HalLedIndicator">
 <a class="viewcode-back" href="../../../../widgets/hal/index.html#qtpyvcp.widgets.hal_widgets.hal_led.HalLedIndicator">[docs]</a>
-<span class="k">class</span> <span class="nc">HalLedIndicator</span><span class="p">(</span><span class="n">LEDWidget</span><span class="p">,</span> <span class="n">HALWidget</span><span class="p">,</span> <span class="n">VCPWidget</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;HAL LED</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">HalLedIndicator</span><span class="p">(</span><span class="n">LEDWidget</span><span class="p">,</span> <span class="n">HALWidget</span><span class="p">,</span> <span class="n">VCPWidget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""HAL LED</span>
 
-<span class="sd">    LED for indicated the state of `bit` HAL pins.</span>
+<span class="sd">    LED for indicated the state of `bool` HAL pins.</span>
 
 <span class="sd">    .. table:: Generated HAL Pins</span>
 
 <span class="sd">        ========================= ========= =========</span>
 <span class="sd">        HAL Pin Name              Type      Direction</span>
 <span class="sd">        ========================= ========= =========</span>
-<span class="sd">        qtpyvcp.led.on            bit       in</span>
-<span class="sd">        qtpyvcp.led.flash         bit       in</span>
-<span class="sd">        qtpyvcp.led.flash-rate    u32       out</span>
+<span class="sd">        qtpyvcp.led.on            bool      in</span>
+<span class="sd">        qtpyvcp.led.flash         bool      in</span>
+<span class="sd">        qtpyvcp.led.flash-rate    uint      out</span>
 <span class="sd">        ========================= ========= =========</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="sd">    """</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">HalLedIndicator</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_value_pin</span> <span class="o">=</span> <span class="kc">None</span>
@@ -150,21 +150,21 @@
 
 <div class="viewcode-block" id="HalLedIndicator.initialize">
 <a class="viewcode-back" href="../../../../widgets/hal/index.html#qtpyvcp.widgets.hal_widgets.hal_led.HalLedIndicator.initialize">[docs]</a>
-    <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">comp</span> <span class="o">=</span> <span class="n">hal</span><span class="o">.</span><span class="n">getComponent</span><span class="p">()</span>
         <span class="n">obj_name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">getPinBaseName</span><span class="p">()</span>
 
         <span class="c1"># add led.on HAL pin</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_on_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">&quot;.on&quot;</span><span class="p">,</span> <span class="s2">&quot;bit&quot;</span><span class="p">,</span> <span class="s2">&quot;in&quot;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_on_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">".on"</span><span class="p">,</span> <span class="s2">"bool"</span><span class="p">,</span> <span class="s2">"in"</span><span class="p">)</span>
         <span class="c1"># self._on_pin.value = self.isO()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_on_pin</span><span class="o">.</span><span class="n">valueChanged</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="k">lambda</span> <span class="n">state</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">setState</span><span class="p">(</span><span class="n">state</span><span class="p">))</span>
 
         <span class="c1"># add led.flash HAL pin</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_flash_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">&quot;.flash&quot;</span><span class="p">,</span> <span class="s2">&quot;bit&quot;</span><span class="p">,</span> <span class="s2">&quot;in&quot;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_flash_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">".flash"</span><span class="p">,</span> <span class="s2">"bool"</span><span class="p">,</span> <span class="s2">"in"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_flash_pin</span><span class="o">.</span><span class="n">valueChanged</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="k">lambda</span> <span class="n">flash</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">setFlashing</span><span class="p">(</span><span class="n">flash</span><span class="p">))</span>
 
         <span class="c1"># add led.flash-rate HAL pin</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_flash_rate_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">&quot;.flash-rate&quot;</span><span class="p">,</span> <span class="s2">&quot;u32&quot;</span><span class="p">,</span> <span class="s2">&quot;in&quot;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_flash_rate_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">".flash-rate"</span><span class="p">,</span> <span class="s2">"uint"</span><span class="p">,</span> <span class="s2">"in"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_flash_rate_pin</span><span class="o">.</span><span class="n">valueChanged</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="k">lambda</span> <span class="n">rate</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">setFlashRate</span><span class="p">(</span><span class="n">rate</span><span class="p">))</span></div>
 </div>
 

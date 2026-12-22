@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>qtpyvcp.widgets.hal_widgets.hal_plot &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
 
   
@@ -116,36 +116,37 @@
              
   <h1>Source code for qtpyvcp.widgets.hal_widgets.hal_plot</h1><div class="highlight"><pre>
 <span></span>
-<span class="kn">import</span> <span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 
-<span class="kn">from</span> <span class="nn">PySide6.QtGui</span> <span class="kn">import</span> <span class="n">QColor</span>
-<span class="kn">from</span> <span class="nn">PySide6.QtWidgets</span> <span class="kn">import</span> <span class="n">QWidget</span><span class="p">,</span> <span class="n">QVBoxLayout</span>
-<span class="kn">from</span> <span class="nn">PySide6.QtCore</span> <span class="kn">import</span> <span class="n">Property</span><span class="p">,</span> <span class="n">Signal</span><span class="p">,</span> <span class="n">Slot</span><span class="p">,</span> <span class="n">QTime</span><span class="p">,</span> <span class="n">QElapsedTimer</span><span class="p">,</span> <span class="n">QTimer</span><span class="p">,</span> <span class="n">Qt</span>
-<span class="kn">from</span> <span class="nn">collections</span> <span class="kn">import</span> <span class="n">deque</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtGui</span><span class="w"> </span><span class="kn">import</span> <span class="n">QColor</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtWidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">QWidget</span><span class="p">,</span> <span class="n">QVBoxLayout</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtCore</span><span class="w"> </span><span class="kn">import</span> <span class="n">Property</span><span class="p">,</span> <span class="n">Signal</span><span class="p">,</span> <span class="n">Slot</span><span class="p">,</span> <span class="n">QTime</span><span class="p">,</span> <span class="n">QElapsedTimer</span><span class="p">,</span> <span class="n">QTimer</span><span class="p">,</span> <span class="n">Qt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">deque</span>
 
-<span class="kn">from</span> <span class="nn">qtpyvcp</span> <span class="kn">import</span> <span class="n">hal</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.widgets</span> <span class="kn">import</span> <span class="n">HALWidget</span><span class="p">,</span> <span class="n">VCPWidget</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">hal</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">HALWidget</span><span class="p">,</span> <span class="n">VCPWidget</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets.base_widgets.base_widget</span><span class="w"> </span><span class="kn">import</span> <span class="n">reset_to</span>
 
-<span class="n">IN_DESIGNER</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s1">&#39;DESIGNER&#39;</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+<span class="n">IN_DESIGNER</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s1">'DESIGNER'</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
 
 <span class="k">if</span> <span class="ow">not</span> <span class="n">IN_DESIGNER</span><span class="p">:</span>
-    <span class="kn">import</span> <span class="nn">pyqtgraph</span> <span class="k">as</span> <span class="nn">pg</span>
-    <span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">pyqtgraph</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pg</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
-    <span class="k">class</span> <span class="nc">TimeAxisItem</span><span class="p">(</span><span class="n">pg</span><span class="o">.</span><span class="n">AxisItem</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Internal timestamp for x-axis&quot;&quot;&quot;</span>
-        <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+    <span class="k">class</span><span class="w"> </span><span class="nc">TimeAxisItem</span><span class="p">(</span><span class="n">pg</span><span class="o">.</span><span class="n">AxisItem</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Internal timestamp for x-axis"""</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
             <span class="nb">super</span><span class="p">(</span><span class="n">TimeAxisItem</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 
-        <span class="k">def</span> <span class="nf">tickStrings</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">scale</span><span class="p">,</span> <span class="n">spacing</span><span class="p">):</span>
-<span class="w">            </span><span class="sd">&quot;&quot;&quot;Function overloading the weak default version to provide timestamp&quot;&quot;&quot;</span>
-            <span class="k">return</span> <span class="p">[</span><span class="n">QTime</span><span class="p">()</span><span class="o">.</span><span class="n">currentTime</span><span class="p">()</span><span class="o">.</span><span class="n">addMSecs</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">value</span><span class="p">))</span><span class="o">.</span><span class="n">toString</span><span class="p">(</span><span class="s1">&#39;mm:ss&#39;</span><span class="p">)</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">values</span><span class="p">]</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">tickStrings</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">scale</span><span class="p">,</span> <span class="n">spacing</span><span class="p">):</span>
+<span class="w">            </span><span class="sd">"""Function overloading the weak default version to provide timestamp"""</span>
+            <span class="k">return</span> <span class="p">[</span><span class="n">QTime</span><span class="p">()</span><span class="o">.</span><span class="n">currentTime</span><span class="p">()</span><span class="o">.</span><span class="n">addMSecs</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">value</span><span class="p">))</span><span class="o">.</span><span class="n">toString</span><span class="p">(</span><span class="s1">'mm:ss'</span><span class="p">)</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">values</span><span class="p">]</span>
 
 
 <div class="viewcode-block" id="HalPlot">
 <a class="viewcode-back" href="../../../../widgets/hal/index.html#qtpyvcp.widgets.hal_widgets.hal_plot.HalPlot">[docs]</a>
-<span class="k">class</span> <span class="nc">HalPlot</span><span class="p">(</span><span class="n">QWidget</span><span class="p">,</span> <span class="n">HALWidget</span><span class="p">,</span> <span class="n">VCPWidget</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;HAL Plot</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">HalPlot</span><span class="p">(</span><span class="n">QWidget</span><span class="p">,</span> <span class="n">HALWidget</span><span class="p">,</span> <span class="n">VCPWidget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""HAL Plot</span>
 
 <span class="sd">    Plots HAL pin values over time, similar to HAL scope.</span>
 <span class="sd">    Up to four HAL pin values can be plotted.</span>
@@ -165,56 +166,56 @@
 <span class="sd">    default, series 2 to 4 are off. Spaces are removed from the series name,</span>
 <span class="sd">    so the default name ``Series 1`` gives a pin ending in ``Series1``.</span>
 
-<span class="sd">    ``pinBaseName`` defaults to the widget&#39;s objectName, with ``_`` changed to</span>
+<span class="sd">    ``pinBaseName`` defaults to the widget's objectName, with ``_`` changed to</span>
 <span class="sd">    ``-``. For example, a plot named ``halplot`` with series 1 left at its</span>
 <span class="sd">    default name has the pin ``qtpyvcp.halplot.Series1``.</span>
 
 <span class="sd">    ``pinBaseName``, ``series1name`` to ``series4name`` and ``series1enable``</span>
 <span class="sd">    to ``series4enable`` are set in the Qt Designer property editor.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
 
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">HalPlot</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span>
 
         <span class="c1"># HAL sampling frequency parameters</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_frequency</span> <span class="o">=</span> <span class="mi">1</span>       <span class="c1"># Hz</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_timeWindow</span> <span class="o">=</span> <span class="mi">600</span>      <span class="c1"># seconds</span>
 
-        <span class="c1"># Internal timestamp for x-axis - data values are ms from when &quot;timestamp&quot; was started</span>
+        <span class="c1"># Internal timestamp for x-axis - data values are ms from when "timestamp" was started</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">timestamp</span> <span class="o">=</span> <span class="n">QElapsedTimer</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">timestamp</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_legend</span> <span class="o">=</span> <span class="kc">False</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">_yAxisLabel</span> <span class="o">=</span> <span class="s1">&#39;y label&#39;</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_yAxisUnits</span> <span class="o">=</span> <span class="s1">&#39;y units&#39;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_yAxisLabel</span> <span class="o">=</span> <span class="s1">'y label'</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_yAxisUnits</span> <span class="o">=</span> <span class="s1">'y units'</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_minY</span> <span class="o">=</span> <span class="mi">0</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_maxY</span> <span class="o">=</span> <span class="mi">1</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_s1enable</span> <span class="o">=</span> <span class="kc">True</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_s1name</span> <span class="o">=</span> <span class="s2">&quot;Series 1&quot;</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_s1colour</span> <span class="o">=</span> <span class="n">QColor</span><span class="p">(</span><span class="s1">&#39;red&#39;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_s1name</span> <span class="o">=</span> <span class="s2">"Series 1"</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_s1colour</span> <span class="o">=</span> <span class="n">QColor</span><span class="p">(</span><span class="s1">'red'</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s1width</span> <span class="o">=</span> <span class="mi">1</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s1style</span> <span class="o">=</span> <span class="n">Qt</span><span class="o">.</span><span class="n">PenStyle</span><span class="o">.</span><span class="n">SolidLine</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s1_pin</span> <span class="o">=</span> <span class="kc">None</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_s2enable</span> <span class="o">=</span> <span class="kc">False</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_s2name</span> <span class="o">=</span> <span class="s2">&quot;Series 2&quot;</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_s2colour</span> <span class="o">=</span> <span class="n">QColor</span><span class="p">(</span><span class="s1">&#39;blue&#39;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_s2name</span> <span class="o">=</span> <span class="s2">"Series 2"</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_s2colour</span> <span class="o">=</span> <span class="n">QColor</span><span class="p">(</span><span class="s1">'blue'</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s2width</span> <span class="o">=</span> <span class="mi">1</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s2style</span> <span class="o">=</span> <span class="n">Qt</span><span class="o">.</span><span class="n">PenStyle</span><span class="o">.</span><span class="n">SolidLine</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s2_pin</span> <span class="o">=</span> <span class="kc">None</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_s3enable</span> <span class="o">=</span> <span class="kc">False</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_s3name</span> <span class="o">=</span> <span class="s2">&quot;Series 3&quot;</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_s3colour</span> <span class="o">=</span> <span class="n">QColor</span><span class="p">(</span><span class="s1">&#39;green&#39;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_s3name</span> <span class="o">=</span> <span class="s2">"Series 3"</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_s3colour</span> <span class="o">=</span> <span class="n">QColor</span><span class="p">(</span><span class="s1">'green'</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s3width</span> <span class="o">=</span> <span class="mi">1</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s3style</span> <span class="o">=</span> <span class="n">Qt</span><span class="o">.</span><span class="n">PenStyle</span><span class="o">.</span><span class="n">SolidLine</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s3_pin</span> <span class="o">=</span> <span class="kc">None</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_s4enable</span> <span class="o">=</span> <span class="kc">False</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_s4name</span> <span class="o">=</span> <span class="s2">&quot;Series 4&quot;</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_s4colour</span> <span class="o">=</span> <span class="n">QColor</span><span class="p">(</span><span class="s1">&#39;yellow&#39;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_s4name</span> <span class="o">=</span> <span class="s2">"Series 4"</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_s4colour</span> <span class="o">=</span> <span class="n">QColor</span><span class="p">(</span><span class="s1">'yellow'</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s4width</span> <span class="o">=</span> <span class="mi">1</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s4style</span> <span class="o">=</span> <span class="n">Qt</span><span class="o">.</span><span class="n">PenStyle</span><span class="o">.</span><span class="n">SolidLine</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s4_pin</span> <span class="o">=</span> <span class="kc">None</span>
@@ -226,11 +227,11 @@
         <span class="c1"># PyQtGraph stuff</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">graph</span> <span class="o">=</span> <span class="n">pg</span><span class="o">.</span><span class="n">GraphicsLayoutWidget</span><span class="p">()</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">yAxis</span> <span class="o">=</span> <span class="n">pg</span><span class="o">.</span><span class="n">AxisItem</span><span class="p">(</span><span class="n">orientation</span><span class="o">=</span><span class="s1">&#39;left&#39;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">yAxis</span> <span class="o">=</span> <span class="n">pg</span><span class="o">.</span><span class="n">AxisItem</span><span class="p">(</span><span class="n">orientation</span><span class="o">=</span><span class="s1">'left'</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">yAxis</span><span class="o">.</span><span class="n">setLabel</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_yAxisLabel</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_yAxisUnits</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">yAxis</span><span class="o">.</span><span class="n">setGrid</span><span class="p">(</span><span class="mi">125</span><span class="p">)</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">plot</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">graph</span><span class="o">.</span><span class="n">addPlot</span><span class="p">(</span><span class="n">axisItems</span><span class="o">=</span><span class="p">{</span><span class="s1">&#39;bottom&#39;</span><span class="p">:</span> <span class="n">TimeAxisItem</span><span class="p">(</span><span class="n">orientation</span><span class="o">=</span><span class="s1">&#39;bottom&#39;</span><span class="p">),</span> <span class="s1">&#39;left&#39;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">yAxis</span><span class="p">})</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">plot</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">graph</span><span class="o">.</span><span class="n">addPlot</span><span class="p">(</span><span class="n">axisItems</span><span class="o">=</span><span class="p">{</span><span class="s1">'bottom'</span><span class="p">:</span> <span class="n">TimeAxisItem</span><span class="p">(</span><span class="n">orientation</span><span class="o">=</span><span class="s1">'bottom'</span><span class="p">),</span> <span class="s1">'left'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">yAxis</span><span class="p">})</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">plot</span><span class="o">.</span><span class="n">setYRange</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_minY</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_maxY</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">legend</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">plot</span><span class="o">.</span><span class="n">addLegend</span><span class="p">()</span>
@@ -247,15 +248,17 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">Vlayout</span><span class="o">.</span><span class="n">addWidget</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">graph</span><span class="p">)</span>
 
         <span class="c1"># HAL stuff</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_typ</span> <span class="o">=</span> <span class="s2">&quot;float&quot;</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_fmt</span> <span class="o">=</span> <span class="s2">&quot;</span><span class="si">%s</span><span class="s2">&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_typ</span> <span class="o">=</span> <span class="s2">"float"</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_fmt</span> <span class="o">=</span> <span class="s2">"</span><span class="si">%s</span><span class="s2">"</span>
 
         <span class="c1"># QTimer</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">updatetimer</span> <span class="o">=</span> <span class="n">QTimer</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">updatetimer</span><span class="o">.</span><span class="n">timeout</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">updateplot</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">updatetimer</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_refreshRate</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">setSeries</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setSeries</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">IN_DESIGNER</span><span class="p">:</span>  <span class="c1"># no plot in designer mode, see __init__</span>
+            <span class="k">return</span>
         <span class="c1"># first remove the legend as it does not update correnctly</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">legend</span><span class="o">.</span><span class="n">scene</span><span class="p">()</span><span class="o">.</span><span class="n">removeItem</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">legend</span><span class="p">)</span>
@@ -289,7 +292,9 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">plot</span><span class="o">.</span><span class="n">addItem</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">p4</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">p4</span><span class="o">.</span><span class="n">setPen</span><span class="p">(</span><span class="n">QColor</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_s4colour</span><span class="p">),</span> <span class="n">width</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_s4width</span><span class="p">,</span> <span class="n">style</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_s4style</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">setData</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setData</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">IN_DESIGNER</span><span class="p">:</span>  <span class="c1"># no numpy or plot in designer mode, see __init__</span>
+            <span class="k">return</span>
         <span class="c1"># Data stuff</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_period</span> <span class="o">=</span> <span class="mf">1.0</span><span class="o">/</span><span class="bp">self</span><span class="o">.</span><span class="n">_frequency</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_refreshRate</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_period</span> <span class="o">*</span> <span class="mi">1000</span><span class="p">)</span>  <span class="c1"># sample period in milliseconds</span>
@@ -313,7 +318,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">s4</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_bufsize</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">s4_data</span> <span class="o">=</span> <span class="n">deque</span><span class="p">([</span><span class="mf">0.0</span><span class="p">]</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">_bufsize</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_bufsize</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">updateplot</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">updateplot</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">x_data</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">timestamp</span><span class="o">.</span><span class="n">elapsed</span><span class="p">())</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">x</span><span class="p">[:]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">x_data</span>
 
@@ -337,283 +342,287 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">s4</span><span class="p">[:]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">s4_data</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">p4</span><span class="o">.</span><span class="n">setData</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">s4</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">setyAxis</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setyAxis</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">IN_DESIGNER</span><span class="p">:</span>
+            <span class="k">return</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">yAxis</span><span class="o">.</span><span class="n">setLabel</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_yAxisLabel</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_yAxisUnits</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">setYRange</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setYRange</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">IN_DESIGNER</span><span class="p">:</span>
+            <span class="k">return</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">plot</span><span class="o">.</span><span class="n">setYRange</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_minY</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_maxY</span><span class="p">,</span> <span class="n">padding</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span>
 
 
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">frequency</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'frequency'</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">frequency</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_frequency</span>
 
     <span class="nd">@frequency</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">frequency</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">frequency</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">frequency</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">frequency</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_frequency</span> <span class="o">=</span> <span class="n">frequency</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">setData</span><span class="p">()</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">timeWindow</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'timeWindow'</span><span class="p">,</span> <span class="mi">600</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">timeWindow</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_timeWindow</span>
 
     <span class="nd">@timeWindow</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">timeWindow</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">timeWindow</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">timeWindow</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">timeWindow</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_timeWindow</span> <span class="o">=</span> <span class="n">timeWindow</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">setData</span><span class="p">()</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">yAxisLabel</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'yAxisLabel'</span><span class="p">,</span> <span class="s1">'y label'</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">yAxisLabel</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_yAxisLabel</span>
 
     <span class="nd">@yAxisLabel</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">yAxisLabel</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">yAxisLabel</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">yAxisLabel</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">yAxisLabel</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_yAxisLabel</span> <span class="o">=</span> <span class="n">yAxisLabel</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">setyAxis</span><span class="p">()</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">yAxisUnits</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'yAxisUnits'</span><span class="p">,</span> <span class="s1">'y units'</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">yAxisUnits</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_yAxisUnits</span>
 
     <span class="nd">@yAxisUnits</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">yAxisUnits</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">yAxisUnits</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">yAxisUnits</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">yAxisUnits</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_yAxisUnits</span> <span class="o">=</span> <span class="n">yAxisUnits</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">setyAxis</span><span class="p">()</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">minYRange</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">float</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'minYRange'</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">minYRange</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_minY</span>
 
     <span class="nd">@minYRange</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">minYRange</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">minY</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">minYRange</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">minY</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_minY</span> <span class="o">=</span> <span class="n">minY</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">setYRange</span><span class="p">()</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">maxYRange</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">float</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'maxYRange'</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">maxYRange</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_maxY</span>
 
     <span class="nd">@maxYRange</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">maxYRange</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">maxY</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">maxYRange</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">maxY</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_maxY</span> <span class="o">=</span> <span class="n">maxY</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">setYRange</span><span class="p">()</span>
 
 
     <span class="c1"># Legend propterties</span>
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">legendenable</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'legendenable'</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">legendenable</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_legend</span>
 
     <span class="nd">@legendenable</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">legendenable</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">legendenable</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">legendenable</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">legendenable</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_legend</span> <span class="o">=</span> <span class="n">legendenable</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setSeries</span><span class="p">()</span>
 
 
     <span class="c1"># Series 1 properties</span>
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">series1enable</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'series1enable'</span><span class="p">,</span> <span class="kc">True</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series1enable</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s1enable</span>
 
     <span class="nd">@series1enable</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">series1enable</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series1enable</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series1enable</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series1enable</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s1enable</span> <span class="o">=</span> <span class="n">series1enable</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setSeries</span><span class="p">()</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">series1name</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'series1name'</span><span class="p">,</span> <span class="s1">'Series 1'</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series1name</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s1name</span>
 
     <span class="nd">@series1name</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">series1name</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series1name</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series1name</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series1name</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s1name</span> <span class="o">=</span> <span class="n">series1name</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setSeries</span><span class="p">()</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="n">QColor</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">series1colour</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="n">QColor</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'series1colour'</span><span class="p">,</span> <span class="k">lambda</span> <span class="bp">self</span><span class="p">:</span> <span class="n">QColor</span><span class="p">(</span><span class="s1">'red'</span><span class="p">)))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series1colour</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s1colour</span>
 
     <span class="nd">@series1colour</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">series1colour</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series1colour</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series1colour</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series1colour</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s1colour</span> <span class="o">=</span> <span class="n">series1colour</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setSeries</span><span class="p">()</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">series1width</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'series1width'</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series1width</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s1width</span>
 
     <span class="nd">@series1width</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">series1width</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series1width</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series1width</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series1width</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s1width</span> <span class="o">=</span> <span class="n">series1width</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setSeries</span><span class="p">()</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="n">Qt</span><span class="o">.</span><span class="n">PenStyle</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">series1style</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="n">Qt</span><span class="o">.</span><span class="n">PenStyle</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'series1style'</span><span class="p">,</span> <span class="n">Qt</span><span class="o">.</span><span class="n">PenStyle</span><span class="o">.</span><span class="n">SolidLine</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series1style</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s1style</span>
 
     <span class="nd">@series1style</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">series1style</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series1style</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series1style</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series1style</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s1style</span> <span class="o">=</span> <span class="n">series1style</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setSeries</span><span class="p">()</span>
 
 
     <span class="c1"># Series 2 properties</span>
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">series2enable</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'series2enable'</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series2enable</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s2enable</span>
 
     <span class="nd">@series2enable</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">series2enable</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series2enable</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series2enable</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series2enable</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s2enable</span> <span class="o">=</span> <span class="n">series2enable</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setSeries</span><span class="p">()</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">series2name</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'series2name'</span><span class="p">,</span> <span class="s1">'Series 2'</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series2name</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s2name</span>
 
     <span class="nd">@series2name</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">series2name</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series2name</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series2name</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series2name</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s2name</span> <span class="o">=</span> <span class="n">series2name</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setSeries</span><span class="p">()</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="n">QColor</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">series2colour</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="n">QColor</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'series2colour'</span><span class="p">,</span> <span class="k">lambda</span> <span class="bp">self</span><span class="p">:</span> <span class="n">QColor</span><span class="p">(</span><span class="s1">'blue'</span><span class="p">)))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series2colour</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s2colour</span>
 
     <span class="nd">@series2colour</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">series2colour</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series2colour</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series2colour</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series2colour</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s2colour</span> <span class="o">=</span> <span class="n">series2colour</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setSeries</span><span class="p">()</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">series2width</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'series2width'</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series2width</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s2width</span>
 
     <span class="nd">@series2width</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">series2width</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series2width</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series2width</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series2width</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s2width</span> <span class="o">=</span> <span class="n">series2width</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setSeries</span><span class="p">()</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="n">Qt</span><span class="o">.</span><span class="n">PenStyle</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">series2style</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="n">Qt</span><span class="o">.</span><span class="n">PenStyle</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'series2style'</span><span class="p">,</span> <span class="n">Qt</span><span class="o">.</span><span class="n">PenStyle</span><span class="o">.</span><span class="n">SolidLine</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series2style</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s2style</span>
 
     <span class="nd">@series2style</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">series2style</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series2style</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series2style</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series2style</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s2style</span> <span class="o">=</span> <span class="n">series2style</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setSeries</span><span class="p">()</span>
 
 
     <span class="c1"># Series 3 properties</span>
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">series3enable</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'series3enable'</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series3enable</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s3enable</span>
 
     <span class="nd">@series3enable</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">series3enable</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series3enable</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series3enable</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series3enable</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s3enable</span> <span class="o">=</span> <span class="n">series3enable</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setSeries</span><span class="p">()</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">series3name</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'series3name'</span><span class="p">,</span> <span class="s1">'Series 3'</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series3name</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s3name</span>
 
     <span class="nd">@series3name</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">series3name</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series3name</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series3name</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series3name</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s3name</span> <span class="o">=</span> <span class="n">series3name</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setSeries</span><span class="p">()</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="n">QColor</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">series3colour</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="n">QColor</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'series3colour'</span><span class="p">,</span> <span class="k">lambda</span> <span class="bp">self</span><span class="p">:</span> <span class="n">QColor</span><span class="p">(</span><span class="s1">'green'</span><span class="p">)))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series3colour</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s3colour</span>
 
     <span class="nd">@series3colour</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">series3colour</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series3colour</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series3colour</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series3colour</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s3colour</span> <span class="o">=</span> <span class="n">series3colour</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setSeries</span><span class="p">()</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">series3width</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'series3width'</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series3width</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s3width</span>
 
     <span class="nd">@series3width</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">series3width</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series3width</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series3width</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series3width</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s3width</span> <span class="o">=</span> <span class="n">series3width</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setSeries</span><span class="p">()</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="n">Qt</span><span class="o">.</span><span class="n">PenStyle</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">series3style</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="n">Qt</span><span class="o">.</span><span class="n">PenStyle</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'series3style'</span><span class="p">,</span> <span class="n">Qt</span><span class="o">.</span><span class="n">PenStyle</span><span class="o">.</span><span class="n">SolidLine</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series3style</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s3style</span>
 
     <span class="nd">@series3style</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">series3style</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series3style</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series3style</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series3style</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s3style</span> <span class="o">=</span> <span class="n">series3style</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setSeries</span><span class="p">()</span>
 
 
     <span class="c1"># Series 4 properties</span>
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">series4enable</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'series4enable'</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series4enable</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s4enable</span>
 
     <span class="nd">@series4enable</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">series4enable</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series4enable</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series4enable</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series4enable</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s4enable</span> <span class="o">=</span> <span class="n">series4enable</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setSeries</span><span class="p">()</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">series4name</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'series4name'</span><span class="p">,</span> <span class="s1">'Series 4'</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series4name</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s4name</span>
 
     <span class="nd">@series4name</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">series4name</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series4name</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series4name</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series4name</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s4name</span> <span class="o">=</span> <span class="n">series4name</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setSeries</span><span class="p">()</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="n">QColor</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">series4colour</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="n">QColor</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'series4colour'</span><span class="p">,</span> <span class="k">lambda</span> <span class="bp">self</span><span class="p">:</span> <span class="n">QColor</span><span class="p">(</span><span class="s1">'yellow'</span><span class="p">)))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series4colour</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s4colour</span>
 
     <span class="nd">@series4colour</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">series4colour</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series4colour</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series4colour</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series4colour</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s4colour</span> <span class="o">=</span> <span class="n">series4colour</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setSeries</span><span class="p">()</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">series4width</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'series4width'</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series4width</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s4width</span>
 
     <span class="nd">@series4width</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">series4width</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series4width</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series4width</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series4width</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s4width</span> <span class="o">=</span> <span class="n">series4width</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setSeries</span><span class="p">()</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="n">Qt</span><span class="o">.</span><span class="n">PenStyle</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">series4style</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="n">Qt</span><span class="o">.</span><span class="n">PenStyle</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'series4style'</span><span class="p">,</span> <span class="n">Qt</span><span class="o">.</span><span class="n">PenStyle</span><span class="o">.</span><span class="n">SolidLine</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series4style</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s4style</span>
 
     <span class="nd">@series4style</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">series4style</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series4style</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">series4style</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">series4style</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_s4style</span> <span class="o">=</span> <span class="n">series4style</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setSeries</span><span class="p">()</span>
 
-    <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">comp</span> <span class="o">=</span> <span class="n">hal</span><span class="o">.</span><span class="n">getComponent</span><span class="p">()</span>
         <span class="n">obj_name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">getPinBaseName</span><span class="p">()</span>
 
         <span class="c1"># add HAL pins</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s1enable</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_s1_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">&quot;.&quot;</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s1name</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">&#39; &#39;</span><span class="p">,</span> <span class="s1">&#39;&#39;</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_typ</span><span class="p">,</span> <span class="s2">&quot;in&quot;</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_s1_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">"."</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s1name</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">' '</span><span class="p">,</span> <span class="s1">''</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_typ</span><span class="p">,</span> <span class="s2">"in"</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s2enable</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_s2_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">&quot;.&quot;</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s2name</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">&#39; &#39;</span><span class="p">,</span> <span class="s1">&#39;&#39;</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_typ</span><span class="p">,</span> <span class="s2">&quot;in&quot;</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_s2_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">"."</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s2name</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">' '</span><span class="p">,</span> <span class="s1">''</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_typ</span><span class="p">,</span> <span class="s2">"in"</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s3enable</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_s3_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">&quot;.&quot;</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s3name</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">&#39; &#39;</span><span class="p">,</span> <span class="s1">&#39;&#39;</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_typ</span><span class="p">,</span> <span class="s2">&quot;in&quot;</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_s3_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">"."</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s3name</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">' '</span><span class="p">,</span> <span class="s1">''</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_typ</span><span class="p">,</span> <span class="s2">"in"</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s4enable</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_s4_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">&quot;.&quot;</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s4name</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">&#39; &#39;</span><span class="p">,</span> <span class="s1">&#39;&#39;</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_typ</span><span class="p">,</span> <span class="s2">&quot;in&quot;</span><span class="p">)</span></div>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_s4_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">"."</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s4name</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">' '</span><span class="p">,</span> <span class="s1">''</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_typ</span><span class="p">,</span> <span class="s2">"in"</span><span class="p">)</span></div>
 
 </pre></div>
 

@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>qtpyvcp.widgets.dialogs.base_dialog &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
 
   
@@ -117,22 +117,22 @@
   <h1>Source code for qtpyvcp.widgets.dialogs.base_dialog</h1><div class="highlight"><pre>
 <span></span>
 
-<span class="kn">import</span> <span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 
-<span class="kn">from</span> <span class="nn">PySide6.QtUiTools</span> <span class="kn">import</span> <span class="n">QUiLoader</span>
-<span class="kn">from</span> <span class="nn">PySide6.QtCore</span> <span class="kn">import</span> <span class="n">Qt</span><span class="p">,</span> <span class="n">QFile</span>
-<span class="kn">from</span> <span class="nn">PySide6.QtWidgets</span> <span class="kn">import</span> <span class="n">QDialog</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtUiTools</span><span class="w"> </span><span class="kn">import</span> <span class="n">QUiLoader</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtCore</span><span class="w"> </span><span class="kn">import</span> <span class="n">Qt</span><span class="p">,</span> <span class="n">QFile</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtWidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">QDialog</span>
 
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities.logger</span> <span class="kn">import</span> <span class="n">getLogger</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities.pyside_ui_loader</span> <span class="kn">import</span> <span class="n">PySide6Ui</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities.logger</span><span class="w"> </span><span class="kn">import</span> <span class="n">getLogger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities.pyside_ui_loader</span><span class="w"> </span><span class="kn">import</span> <span class="n">PySide6Ui</span>
 
 <span class="n">LOG</span> <span class="o">=</span> <span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="BaseDialog">
 <a class="viewcode-back" href="../../../../widgets/dialogs/index.html#qtpyvcp.widgets.dialogs.base_dialog.BaseDialog">[docs]</a>
-<span class="k">class</span> <span class="nc">BaseDialog</span><span class="p">(</span><span class="n">QDialog</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Base Dialog</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">BaseDialog</span><span class="p">(</span><span class="n">QDialog</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Base Dialog</span>
 
 <span class="sd">    Base QtPyVCP dialog class.</span>
 
@@ -161,7 +161,7 @@
 <span class="sd">                  stay_on_top: true         # optional, whether the dialog stays on top</span>
 
 <span class="sd">    Args:</span>
-<span class="sd">        parent (QWidget, optional) : The dialog&#39;s parent window, or None.</span>
+<span class="sd">        parent (QWidget, optional) : The dialog's parent window, or None.</span>
 <span class="sd">        ui_file (str, optional) : The path of a .ui file to load the dialog</span>
 <span class="sd">            from. The ui base widget should be a QDialog.</span>
 <span class="sd">        title (str, optional) : The title to use for the dialog. This will</span>
@@ -175,8 +175,8 @@
 <span class="sd">            that automatically hides when it looses focus.</span>
 <span class="sd">        stay_on_top (bool, optional) : Sets the stay on top hint window flag.</span>
 <span class="sd">            This overrides any window flags set in QtDesiger.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">ui_file</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">modal</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+<span class="sd">    """</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">ui_file</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">modal</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
                  <span class="n">popup</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">frameless</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">stay_on_top</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">BaseDialog</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span>
 
@@ -203,14 +203,14 @@
 
 <div class="viewcode-block" id="BaseDialog.loadUiFile">
 <a class="viewcode-back" href="../../../../widgets/dialogs/index.html#qtpyvcp.widgets.dialogs.base_dialog.BaseDialog.loadUiFile">[docs]</a>
-    <span class="k">def</span> <span class="nf">loadUiFile</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ui_file</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Load dialog from a .ui file.</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">loadUiFile</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ui_file</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Load dialog from a .ui file.</span>
 
 <span class="sd">        The .ui file base class should be a QDialog.</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            ui_file (str) : path to the .ui file to load.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
 
         <span class="n">file_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="vm">__file__</span><span class="p">),</span> <span class="n">ui_file</span><span class="p">)</span>
         <span class="c1">#ui_file = QFile(file_path)</span>

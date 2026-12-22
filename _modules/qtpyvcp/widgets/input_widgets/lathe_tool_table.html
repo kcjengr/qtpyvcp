@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>qtpyvcp.widgets.input_widgets.lathe_tool_table &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
 
   
@@ -116,13 +116,13 @@
              
   <h1>Source code for qtpyvcp.widgets.input_widgets.lathe_tool_table</h1><div class="highlight"><pre>
 <span></span><span class="c1"># coding=utf-8</span>
-<span class="sd">&quot;&quot;&quot;LatheToolModel/LatheToolTable -- lathe flavor of the unified tool table</span>
+<span class="sd">"""LatheToolModel/LatheToolTable -- lathe flavor of the unified tool table</span>
 <span class="sd">editor (see tool_table_editor.ToolTableEditorModel/ToolTableEditor for the</span>
 <span class="sd">mechanism this configures).</span>
 
 <span class="sd">Pairs with the ``lathe`` extras flavor ``qtpyvcp.plugins.db_tool_table``</span>
-<span class="sd">already ships (``EXTRAS_TABLES[&#39;lathe&#39;] -&gt; ToolLathe``, the DB schema&#39;s</span>
-<span class="sd">own first-class lathe columns) -- this is that schema&#39;s reference UI</span>
+<span class="sd">already ships (``EXTRAS_TABLES['lathe'] -&gt; ToolLathe``, the DB schema's</span>
+<span class="sd">own first-class lathe columns) -- this is that schema's reference UI</span>
 <span class="sd">presentation: labels, which columns are strict enums vs. open-vocabulary</span>
 <span class="sd">vs. free text, and sensible default visibility, plus the insert-shape/</span>
 <span class="sd">holder-style option lookups an open-vocabulary combo editor needs (see</span>
@@ -131,10 +131,10 @@
 <span class="sd">These are ratified defaults (built to cover real gaps the stock LinuxCNC</span>
 <span class="sd">tool table has no data for -- insert geometry, holder identification,</span>
 <span class="sd">threading parameters -- not arbitrary choices), not a hardcoded ceiling: a</span>
-<span class="sd">VCP can hide any of these via the header&#39;s column-visibility menu, or add</span>
-<span class="sd">its own columns entirely via the DB backend&#39;s custom-field support. Treat</span>
+<span class="sd">VCP can hide any of these via the header's column-visibility menu, or add</span>
+<span class="sd">its own columns entirely via the DB backend's custom-field support. Treat</span>
 <span class="sd">this as a working starting point most lathe VCPs will want, override by</span>
-<span class="sd">subclassing where it doesn&#39;t fit.</span>
+<span class="sd">subclassing where it doesn't fit.</span>
 
 <span class="sd">Core columns are the same letter-keyed data (T P X Z D I J Q R ...) served</span>
 <span class="sd">by ``qtpyvcp.plugins.db_tool_table.DBToolTable``; extras are ``tool_lathe``</span>
@@ -145,49 +145,49 @@
 <span class="sd">just the ones LinuxCNC itself reads live: a custom/extras value could still</span>
 <span class="sd">be referenced by a subroutine or some other mid-program logic, so editing</span>
 <span class="sd">any of it while the machine is running is unsafe practice regardless of</span>
-<span class="sd">whether LinuxCNC&#39;s own interpreter happens to consume that particular</span>
+<span class="sd">whether LinuxCNC's own interpreter happens to consume that particular</span>
 <span class="sd">column.</span>
-<span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">"""</span>
 
-<span class="kn">from</span> <span class="nn">.tool_table_editor</span> <span class="kn">import</span> <span class="n">ToolTableEditorModel</span><span class="p">,</span> <span class="n">ToolTableEditor</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.tool_table_editor</span><span class="w"> </span><span class="kn">import</span> <span class="n">ToolTableEditorModel</span><span class="p">,</span> <span class="n">ToolTableEditor</span>
 
 <span class="c1"># tool_lathe columns, in display order -- labels for the header and the</span>
 <span class="c1"># column-visibility menu.</span>
 <span class="n">EXTRAS_LABELS</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="s1">&#39;type&#39;</span><span class="p">:</span> <span class="s1">&#39;Type&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;insert_shape&#39;</span><span class="p">:</span> <span class="s1">&#39;Insert Shape&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;insert_size_mode&#39;</span><span class="p">:</span> <span class="s1">&#39;Size Mode&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;insert_size&#39;</span><span class="p">:</span> <span class="s1">&#39;Insert Size&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;insert_thickness&#39;</span><span class="p">:</span> <span class="s1">&#39;Insert Thk&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;holder_style&#39;</span><span class="p">:</span> <span class="s1">&#39;Holder&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;holder_hand&#39;</span><span class="p">:</span> <span class="s1">&#39;Hand&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;holder_shank_width&#39;</span><span class="p">:</span> <span class="s1">&#39;Shank W&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;holder_cut_width&#39;</span><span class="p">:</span> <span class="s1">&#39;Cut W&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;holder_head_length&#39;</span><span class="p">:</span> <span class="s1">&#39;Head Length&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;holder_oal&#39;</span><span class="p">:</span> <span class="s1">&#39;Holder OAL&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;groove_width&#39;</span><span class="p">:</span> <span class="s1">&#39;Groove W&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;max_depth_of_cut&#39;</span><span class="p">:</span> <span class="s1">&#39;Max DOC&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;drill_point_angle&#39;</span><span class="p">:</span> <span class="s1">&#39;Point Angle&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;flute_length&#39;</span><span class="p">:</span> <span class="s1">&#39;Flute Len&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;length_below_holder&#39;</span><span class="p">:</span> <span class="s1">&#39;Len Below Holder&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;overall_length&#39;</span><span class="p">:</span> <span class="s1">&#39;Overall Len&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;shaft_diameter&#39;</span><span class="p">:</span> <span class="s1">&#39;Shaft Dia&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;chamfer_threads&#39;</span><span class="p">:</span> <span class="s1">&#39;Chamfer Thds&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;thread_pitch&#39;</span><span class="p">:</span> <span class="s1">&#39;Thread Pitch&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;thread_pitch_min&#39;</span><span class="p">:</span> <span class="s1">&#39;Min Pitch&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;thread_pitch_max&#39;</span><span class="p">:</span> <span class="s1">&#39;Max Pitch&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;thread_angle&#39;</span><span class="p">:</span> <span class="s1">&#39;Thread Angle&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;thread_tip_type&#39;</span><span class="p">:</span> <span class="s1">&#39;Tip Type&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;spindle_direction&#39;</span><span class="p">:</span> <span class="s1">&#39;Spindle Dir&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;surface_speed&#39;</span><span class="p">:</span> <span class="s1">&#39;Surface Speed&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;feed_per_rev&#39;</span><span class="p">:</span> <span class="s1">&#39;Feed/Rev&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;depth_of_cut&#39;</span><span class="p">:</span> <span class="s1">&#39;DOC&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;notes&#39;</span><span class="p">:</span> <span class="s1">&#39;Notes&#39;</span><span class="p">,</span>
+    <span class="s1">'type'</span><span class="p">:</span> <span class="s1">'Type'</span><span class="p">,</span>
+    <span class="s1">'insert_shape'</span><span class="p">:</span> <span class="s1">'Insert Shape'</span><span class="p">,</span>
+    <span class="s1">'insert_size_mode'</span><span class="p">:</span> <span class="s1">'Size Mode'</span><span class="p">,</span>
+    <span class="s1">'insert_size'</span><span class="p">:</span> <span class="s1">'Insert Size'</span><span class="p">,</span>
+    <span class="s1">'insert_thickness'</span><span class="p">:</span> <span class="s1">'Insert Thk'</span><span class="p">,</span>
+    <span class="s1">'holder_style'</span><span class="p">:</span> <span class="s1">'Holder'</span><span class="p">,</span>
+    <span class="s1">'holder_hand'</span><span class="p">:</span> <span class="s1">'Hand'</span><span class="p">,</span>
+    <span class="s1">'holder_shank_width'</span><span class="p">:</span> <span class="s1">'Shank W'</span><span class="p">,</span>
+    <span class="s1">'holder_cut_width'</span><span class="p">:</span> <span class="s1">'Cut W'</span><span class="p">,</span>
+    <span class="s1">'holder_head_length'</span><span class="p">:</span> <span class="s1">'Head Length'</span><span class="p">,</span>
+    <span class="s1">'holder_oal'</span><span class="p">:</span> <span class="s1">'Holder OAL'</span><span class="p">,</span>
+    <span class="s1">'groove_width'</span><span class="p">:</span> <span class="s1">'Groove W'</span><span class="p">,</span>
+    <span class="s1">'max_depth_of_cut'</span><span class="p">:</span> <span class="s1">'Max DOC'</span><span class="p">,</span>
+    <span class="s1">'drill_point_angle'</span><span class="p">:</span> <span class="s1">'Point Angle'</span><span class="p">,</span>
+    <span class="s1">'flute_length'</span><span class="p">:</span> <span class="s1">'Flute Len'</span><span class="p">,</span>
+    <span class="s1">'length_below_holder'</span><span class="p">:</span> <span class="s1">'Len Below Holder'</span><span class="p">,</span>
+    <span class="s1">'overall_length'</span><span class="p">:</span> <span class="s1">'Overall Len'</span><span class="p">,</span>
+    <span class="s1">'shaft_diameter'</span><span class="p">:</span> <span class="s1">'Shaft Dia'</span><span class="p">,</span>
+    <span class="s1">'chamfer_threads'</span><span class="p">:</span> <span class="s1">'Chamfer Thds'</span><span class="p">,</span>
+    <span class="s1">'thread_pitch'</span><span class="p">:</span> <span class="s1">'Thread Pitch'</span><span class="p">,</span>
+    <span class="s1">'thread_pitch_min'</span><span class="p">:</span> <span class="s1">'Min Pitch'</span><span class="p">,</span>
+    <span class="s1">'thread_pitch_max'</span><span class="p">:</span> <span class="s1">'Max Pitch'</span><span class="p">,</span>
+    <span class="s1">'thread_angle'</span><span class="p">:</span> <span class="s1">'Thread Angle'</span><span class="p">,</span>
+    <span class="s1">'thread_tip_type'</span><span class="p">:</span> <span class="s1">'Tip Type'</span><span class="p">,</span>
+    <span class="s1">'spindle_direction'</span><span class="p">:</span> <span class="s1">'Spindle Dir'</span><span class="p">,</span>
+    <span class="s1">'surface_speed'</span><span class="p">:</span> <span class="s1">'Surface Speed'</span><span class="p">,</span>
+    <span class="s1">'feed_per_rev'</span><span class="p">:</span> <span class="s1">'Feed/Rev'</span><span class="p">,</span>
+    <span class="s1">'depth_of_cut'</span><span class="p">:</span> <span class="s1">'DOC'</span><span class="p">,</span>
+    <span class="s1">'notes'</span><span class="p">:</span> <span class="s1">'Notes'</span><span class="p">,</span>
 <span class="p">}</span>
 <span class="n">EXTRAS_ORDER</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">EXTRAS_LABELS</span><span class="p">)</span>  <span class="c1"># dict preserves insertion order (py3.7+)</span>
 
-<span class="n">TEXT_EXTRAS</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;type&#39;</span><span class="p">,</span> <span class="s1">&#39;insert_shape&#39;</span><span class="p">,</span> <span class="s1">&#39;insert_size_mode&#39;</span><span class="p">,</span> <span class="s1">&#39;holder_style&#39;</span><span class="p">,</span>
-              <span class="s1">&#39;holder_hand&#39;</span><span class="p">,</span> <span class="s1">&#39;thread_tip_type&#39;</span><span class="p">,</span> <span class="s1">&#39;spindle_direction&#39;</span><span class="p">,</span> <span class="s1">&#39;notes&#39;</span><span class="p">}</span>
+<span class="n">TEXT_EXTRAS</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'type'</span><span class="p">,</span> <span class="s1">'insert_shape'</span><span class="p">,</span> <span class="s1">'insert_size_mode'</span><span class="p">,</span> <span class="s1">'holder_style'</span><span class="p">,</span>
+              <span class="s1">'holder_hand'</span><span class="p">,</span> <span class="s1">'thread_tip_type'</span><span class="p">,</span> <span class="s1">'spindle_direction'</span><span class="p">,</span> <span class="s1">'notes'</span><span class="p">}</span>
 
 <span class="c1"># Extras columns that feed real machine-facing behavior somewhere -- the</span>
 <span class="c1"># VTK insert display and/or conversational-style turning operations (core</span>
@@ -198,13 +198,13 @@
 <span class="c1"># same-named values elsewhere are per-operation user inputs, not tool-table</span>
 <span class="c1"># reads).</span>
 <span class="c1">#</span>
-<span class="c1"># holder_oal is reference-only: it is the holder&#39;s full physical length,</span>
+<span class="c1"># holder_oal is reference-only: it is the holder's full physical length,</span>
 <span class="c1"># most of which is clamped in the tool block. Reach and slenderness are</span>
 <span class="c1"># calculated from Head Length instead, so OAL feeds nothing and showing it</span>
 <span class="c1"># by default invited it being read as the stickout -- which is exactly the</span>
 <span class="c1"># mistake it caused before.</span>
 <span class="c1">#</span>
-<span class="c1"># overall_length is the same trap one field along. It is the drill or tap&#39;s</span>
+<span class="c1"># overall_length is the same trap one field along. It is the drill or tap's</span>
 <span class="c1"># full length, and nothing calculates from it: reach for a round tool comes</span>
 <span class="c1"># from Len Below Holder. Its only reader draws the tool body in the</span>
 <span class="c1"># simulation, where a missing value falls back to a default. Shown beside</span>
@@ -214,9 +214,11 @@
 <span class="c1"># holder_hand is NOT reference-only: which way a tool is ground decides</span>
 <span class="c1"># which way the work has to turn for it to cut, so it is load-bearing</span>
 <span class="c1"># rather than a note about the tool.</span>
-<span class="n">REFERENCE_ONLY_EXTRAS</span> <span class="o">=</span> <span class="p">(</span><span class="s1">&#39;chamfer_threads&#39;</span><span class="p">,</span>
-                         <span class="s1">&#39;surface_speed&#39;</span><span class="p">,</span> <span class="s1">&#39;feed_per_rev&#39;</span><span class="p">,</span> <span class="s1">&#39;depth_of_cut&#39;</span><span class="p">,</span>
-                         <span class="s1">&#39;notes&#39;</span><span class="p">,</span> <span class="s1">&#39;holder_oal&#39;</span><span class="p">,</span> <span class="s1">&#39;overall_length&#39;</span><span class="p">,</span> <span class="s1">&#39;groove_width&#39;</span><span class="p">)</span>
+<span class="c1"># chamfer_threads is NOT reference-only either: a tap is drawn from it (the</span>
+<span class="c1"># crest ramps to full height over that many threads), in the 3D display and</span>
+<span class="c1"># in the lathe conversational's simulation, which requires it on a tap.</span>
+<span class="n">REFERENCE_ONLY_EXTRAS</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'surface_speed'</span><span class="p">,</span> <span class="s1">'feed_per_rev'</span><span class="p">,</span> <span class="s1">'depth_of_cut'</span><span class="p">,</span>
+                         <span class="s1">'notes'</span><span class="p">,</span> <span class="s1">'holder_oal'</span><span class="p">,</span> <span class="s1">'overall_length'</span><span class="p">,</span> <span class="s1">'groove_width'</span><span class="p">)</span>
 
 <span class="c1"># thread_tip_type is NOT reference-only: it decides whether the crest is a</span>
 <span class="c1"># point, a flat or an arc, and D is read differently for each. Hidden by</span>
@@ -228,51 +230,65 @@
 <span class="c1"># Strict, DB-enforced enums (CHECK constraints in migrations/001_initial.sql)</span>
 <span class="c1"># -- these become non-editable combo pick-lists; the user literally cannot</span>
 <span class="c1"># enter a value the database would reject.</span>
-<span class="n">TYPE_OPTIONS</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;turning&#39;</span><span class="p">,</span> <span class="s1">&#39;boring&#39;</span><span class="p">,</span> <span class="s1">&#39;grooving&#39;</span><span class="p">,</span> <span class="s1">&#39;parting&#39;</span><span class="p">,</span> <span class="s1">&#39;threading&#39;</span><span class="p">,</span>
-               <span class="s1">&#39;drill&#39;</span><span class="p">,</span> <span class="s1">&#39;tap&#39;</span><span class="p">,</span> <span class="s1">&#39;custom&#39;</span><span class="p">]</span>
-<span class="n">INSERT_SIZE_MODE_OPTIONS</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;IC&#39;</span><span class="p">,</span> <span class="s1">&#39;edge_length&#39;</span><span class="p">]</span>
+<span class="n">TYPE_OPTIONS</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'turning'</span><span class="p">,</span> <span class="s1">'boring'</span><span class="p">,</span> <span class="s1">'grooving'</span><span class="p">,</span> <span class="s1">'parting'</span><span class="p">,</span> <span class="s1">'threading'</span><span class="p">,</span>
+               <span class="s1">'drill'</span><span class="p">,</span> <span class="s1">'tap'</span><span class="p">,</span> <span class="s1">'custom'</span><span class="p">]</span>
+<span class="n">INSERT_SIZE_MODE_OPTIONS</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'IC'</span><span class="p">,</span> <span class="s1">'edge_length'</span><span class="p">]</span>
 <span class="c1"># N is a real answer, not a missing one: a neutral insert is symmetric and</span>
 <span class="c1"># cuts either way, so its direction comes from the orientation instead.</span>
-<span class="n">HOLDER_HAND_OPTIONS</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;R&#39;</span><span class="p">,</span> <span class="s1">&#39;L&#39;</span><span class="p">,</span> <span class="s1">&#39;N&#39;</span><span class="p">]</span>
+<span class="n">HOLDER_HAND_OPTIONS</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'R'</span><span class="p">,</span> <span class="s1">'L'</span><span class="p">,</span> <span class="s1">'N'</span><span class="p">]</span>
 <span class="c1"># Not DB-enforced, but a documented closed convention:</span>
-<span class="c1"># &quot;D=0 remains for thread_tip_type=&#39;point&#39; inserts and is valid data&quot;.</span>
-<span class="c1"># Fusion&#39;s own three, spelled Fusion&#39;s way: an import writes &#39;round&#39;, so</span>
-<span class="c1"># offering only &#39;radius&#39; meant picking from the drop-down disagreed with every</span>
-<span class="c1"># imported row. &#39;radius&#39; stays accepted as a synonym by the geometry builder.</span>
-<span class="n">THREAD_TIP_TYPE_OPTIONS</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;point&#39;</span><span class="p">,</span> <span class="s1">&#39;flat&#39;</span><span class="p">,</span> <span class="s1">&#39;round&#39;</span><span class="p">]</span>
+<span class="c1"># "D=0 remains for thread_tip_type='point' inserts and is valid data".</span>
+<span class="c1"># Fusion's own three, spelled Fusion's way: an import writes 'round', so</span>
+<span class="c1"># offering only 'radius' meant picking from the drop-down disagreed with every</span>
+<span class="c1"># imported row. 'radius' stays accepted as a synonym by the geometry builder.</span>
+<span class="n">THREAD_TIP_TYPE_OPTIONS</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'point'</span><span class="p">,</span> <span class="s1">'flat'</span><span class="p">,</span> <span class="s1">'round'</span><span class="p">]</span>
 
 <span class="c1"># Which way the work turns for this tool to cut. Named the way the operation</span>
 <span class="c1"># pages name it, so the tool table and the cutting column use one word and the</span>
 <span class="c1"># check between them compares like with like.</span>
-<span class="n">SPINDLE_DIRECTION_OPTIONS</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;FWD&#39;</span><span class="p">,</span> <span class="s1">&#39;REV&#39;</span><span class="p">]</span>
+<span class="n">SPINDLE_DIRECTION_OPTIONS</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'FWD'</span><span class="p">,</span> <span class="s1">'REV'</span><span class="p">]</span>
 
 <span class="n">STRICT_ENUM_OPTIONS</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="s1">&#39;type&#39;</span><span class="p">:</span> <span class="n">TYPE_OPTIONS</span><span class="p">,</span>
-    <span class="s1">&#39;insert_size_mode&#39;</span><span class="p">:</span> <span class="n">INSERT_SIZE_MODE_OPTIONS</span><span class="p">,</span>
-    <span class="s1">&#39;holder_hand&#39;</span><span class="p">:</span> <span class="n">HOLDER_HAND_OPTIONS</span><span class="p">,</span>
-    <span class="s1">&#39;thread_tip_type&#39;</span><span class="p">:</span> <span class="n">THREAD_TIP_TYPE_OPTIONS</span><span class="p">,</span>
-    <span class="s1">&#39;spindle_direction&#39;</span><span class="p">:</span> <span class="n">SPINDLE_DIRECTION_OPTIONS</span><span class="p">,</span>
+    <span class="s1">'type'</span><span class="p">:</span> <span class="n">TYPE_OPTIONS</span><span class="p">,</span>
+    <span class="s1">'insert_size_mode'</span><span class="p">:</span> <span class="n">INSERT_SIZE_MODE_OPTIONS</span><span class="p">,</span>
+    <span class="s1">'holder_hand'</span><span class="p">:</span> <span class="n">HOLDER_HAND_OPTIONS</span><span class="p">,</span>
+    <span class="s1">'thread_tip_type'</span><span class="p">:</span> <span class="n">THREAD_TIP_TYPE_OPTIONS</span><span class="p">,</span>
+    <span class="s1">'spindle_direction'</span><span class="p">:</span> <span class="n">SPINDLE_DIRECTION_OPTIONS</span><span class="p">,</span>
 <span class="p">}</span>
 
 <span class="c1"># insert_shape and holder_style are open vocabularies in practice -- real</span>
 <span class="c1"># data mixes plain ISO letters (turning: C/D/V/W) with descriptive codes for</span>
-<span class="c1"># other tool families (grooving: &quot;GROOVE SQUARE&quot;; threading: &quot;THREAD ISO</span>
-<span class="c1"># TRIPLE&quot;; holder_style: &quot;GROOVE EXTERNAL&quot;, full ISO holder codes like</span>
-<span class="c1"># &quot;SCLCR&quot;, ...). These get an *editable* combo -- not a strict pick-list --</span>
-<span class="c1"># but which choices are actually offered is discriminated by the row&#39;s own</span>
-<span class="c1"># `type` (and, for holder_style, by the row&#39;s already-chosen `insert_shape`)</span>
+<span class="c1"># other tool families (grooving: "GROOVE SQUARE"; threading: "THREAD ISO</span>
+<span class="c1"># TRIPLE"; holder_style: "GROOVE EXTERNAL", full ISO holder codes like</span>
+<span class="c1"># "SCLCR", ...). These get an *editable* combo -- not a strict pick-list --</span>
+<span class="c1"># but which choices are actually offered is discriminated by the row's own</span>
+<span class="c1"># `type` (and, for holder_style, by the row's already-chosen `insert_shape`)</span>
 <span class="c1"># rather than dumping every value ever used for any tool into one list --</span>
 <span class="c1"># see LatheToolModel.insertShapeOptionsForType/holderStyleOptionsForRow.</span>
-<span class="n">OPEN_VOCAB_SEED_OPTIONS</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;insert_shape&#39;</span><span class="p">,</span> <span class="s1">&#39;holder_style&#39;</span><span class="p">}</span>
+<span class="n">OPEN_VOCAB_SEED_OPTIONS</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'insert_shape'</span><span class="p">,</span> <span class="s1">'holder_style'</span><span class="p">}</span>
 
-<span class="n">NO_INSERT_TYPES</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;drill&#39;</span><span class="p">,</span> <span class="s1">&#39;tap&#39;</span><span class="p">}</span>
-<span class="n">GROOVING_TYPES</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;grooving&#39;</span><span class="p">,</span> <span class="s1">&#39;parting&#39;</span><span class="p">}</span>
-<span class="n">THREADING_TYPES</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;threading&#39;</span><span class="p">}</span>
+<span class="n">NO_INSERT_TYPES</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'drill'</span><span class="p">,</span> <span class="s1">'tap'</span><span class="p">}</span>
+<span class="n">GROOVING_TYPES</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'grooving'</span><span class="p">,</span> <span class="s1">'parting'</span><span class="p">}</span>
+<span class="n">THREADING_TYPES</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'threading'</span><span class="p">}</span>
 
 <span class="c1"># turning/boring/custom insert shapes share one ISO-letter vocabulary.</span>
-<span class="n">GENERAL_INSERT_SHAPES</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;C&#39;</span><span class="p">,</span> <span class="s1">&#39;D&#39;</span><span class="p">,</span> <span class="s1">&#39;V&#39;</span><span class="p">,</span> <span class="s1">&#39;W&#39;</span><span class="p">,</span> <span class="s1">&#39;T&#39;</span><span class="p">,</span> <span class="s1">&#39;S&#39;</span><span class="p">,</span> <span class="s1">&#39;R&#39;</span><span class="p">]</span>
-<span class="n">GROOVING_INSERT_SHAPES</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;GROOVE SQUARE&#39;</span><span class="p">,</span> <span class="s1">&#39;GROOVE ROUND&#39;</span><span class="p">]</span>
-<span class="n">THREADING_INSERT_SHAPES</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;THREAD ISO TRIPLE&#39;</span><span class="p">,</span> <span class="s1">&#39;THREAD ISO DOUBLE&#39;</span><span class="p">]</span>
+<span class="n">GENERAL_INSERT_SHAPES</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'C'</span><span class="p">,</span> <span class="s1">'D'</span><span class="p">,</span> <span class="s1">'V'</span><span class="p">,</span> <span class="s1">'W'</span><span class="p">,</span> <span class="s1">'T'</span><span class="p">,</span> <span class="s1">'S'</span><span class="p">,</span> <span class="s1">'R'</span><span class="p">]</span>
+<span class="n">GROOVING_INSERT_SHAPES</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'GROOVE SQUARE'</span><span class="p">,</span> <span class="s1">'GROOVE ROUND'</span><span class="p">]</span>
+<span class="n">THREADING_INSERT_SHAPES</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'THREAD ISO TRIPLE'</span><span class="p">,</span> <span class="s1">'THREAD ISO DOUBLE'</span><span class="p">]</span>
+
+<span class="c1"># A tap has no insert, so its Insert Shape cell names the shape of its cutting</span>
+<span class="c1"># end -- its style -- and picking one fills in Chamfer Thds: the middle of that</span>
+<span class="c1"># style's range in Machinery's Handbook 28th ed., Table 18 (ASME B94.9-1999),</span>
+<span class="c1"># in pitches. Only the drawn tap reads the number, and it stays editable for a</span>
+<span class="c1"># tap whose exact count is known -- see LatheToolModel.setData.</span>
+<span class="n">TAP_STYLE_CHAMFER_THREADS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s1">'TAP BOTTOMING'</span><span class="p">:</span> <span class="mf">1.5</span><span class="p">,</span>        <span class="c1"># 1 - 2 pitches</span>
+    <span class="s1">'TAP SEMI-BOTTOMING'</span><span class="p">:</span> <span class="mf">2.5</span><span class="p">,</span>   <span class="c1"># 2 - 3</span>
+    <span class="s1">'TAP PLUG'</span><span class="p">:</span> <span class="mf">4.0</span><span class="p">,</span>             <span class="c1"># 3 - 5</span>
+    <span class="s1">'TAP TAPER'</span><span class="p">:</span> <span class="mf">8.5</span><span class="p">,</span>            <span class="c1"># 7 - 10</span>
+    <span class="s1">'TAP PIPE'</span><span class="p">:</span> <span class="mf">2.75</span><span class="p">,</span>            <span class="c1"># 2 - 3 1/2, taper and straight pipe taps</span>
+<span class="p">}</span>
+<span class="n">TAP_INSERT_SHAPES</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">TAP_STYLE_CHAMFER_THREADS</span><span class="p">)</span>
 
 <span class="c1"># ISO shapes whose catalogue size is the cutting EDGE rather than the</span>
 <span class="c1"># inscribed circle. A parallelogram has no single inscribed circle to quote,</span>
@@ -280,20 +296,20 @@
 <span class="c1"># -- round, square, triangle, trigon, the diamonds, the regular polygons --</span>
 <span class="c1"># is quoted by its inscribed circle.</span>
 <span class="n">EDGE_LENGTH_INSERT_SHAPES</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
-    <span class="p">[</span><span class="s1">&#39;A&#39;</span><span class="p">,</span> <span class="s1">&#39;B&#39;</span><span class="p">,</span> <span class="s1">&#39;K&#39;</span><span class="p">,</span> <span class="s1">&#39;N&#39;</span><span class="p">,</span> <span class="s1">&#39;X&#39;</span><span class="p">,</span> <span class="s1">&#39;THREAD ISO DOUBLE&#39;</span><span class="p">])</span>
+    <span class="p">[</span><span class="s1">'A'</span><span class="p">,</span> <span class="s1">'B'</span><span class="p">,</span> <span class="s1">'K'</span><span class="p">,</span> <span class="s1">'N'</span><span class="p">,</span> <span class="s1">'X'</span><span class="p">,</span> <span class="s1">'THREAD ISO DOUBLE'</span><span class="p">])</span>
 
 
-<span class="k">def</span> <span class="nf">size_mode_for_insert_shape</span><span class="p">(</span><span class="n">insert_shape</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;&#39;IC&#39; or &#39;edge_length&#39; for an insert shape. See EDGE_LENGTH_INSERT_SHAPES.&quot;&quot;&quot;</span>
-    <span class="n">shape</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">insert_shape</span> <span class="ow">or</span> <span class="s1">&#39;&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span>
-    <span class="k">return</span> <span class="s1">&#39;edge_length&#39;</span> <span class="k">if</span> <span class="n">shape</span> <span class="ow">in</span> <span class="n">EDGE_LENGTH_INSERT_SHAPES</span> <span class="k">else</span> <span class="s1">&#39;IC&#39;</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">size_mode_for_insert_shape</span><span class="p">(</span><span class="n">insert_shape</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""'IC' or 'edge_length' for an insert shape. See EDGE_LENGTH_INSERT_SHAPES."""</span>
+    <span class="n">shape</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">insert_shape</span> <span class="ow">or</span> <span class="s1">''</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span>
+    <span class="k">return</span> <span class="s1">'edge_length'</span> <span class="k">if</span> <span class="n">shape</span> <span class="ow">in</span> <span class="n">EDGE_LENGTH_INSERT_SHAPES</span> <span class="k">else</span> <span class="s1">'IC'</span>
 
 
-<span class="n">GROOVING_HOLDER_STYLES</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;GROOVE EXTERNAL&#39;</span><span class="p">,</span> <span class="s1">&#39;GROOVE INTERNAL&#39;</span><span class="p">,</span> <span class="s1">&#39;GROOVE FACE&#39;</span><span class="p">]</span>
-<span class="n">THREADING_HOLDER_STYLES</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;THREAD EXTERNAL&#39;</span><span class="p">,</span> <span class="s1">&#39;THREAD INTERNAL&#39;</span><span class="p">,</span> <span class="s1">&#39;THREAD FACE&#39;</span><span class="p">]</span>
+<span class="n">GROOVING_HOLDER_STYLES</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'GROOVE EXTERNAL'</span><span class="p">,</span> <span class="s1">'GROOVE INTERNAL'</span><span class="p">,</span> <span class="s1">'GROOVE FACE'</span><span class="p">]</span>
+<span class="n">THREADING_HOLDER_STYLES</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'THREAD EXTERNAL'</span><span class="p">,</span> <span class="s1">'THREAD INTERNAL'</span><span class="p">,</span> <span class="s1">'THREAD FACE'</span><span class="p">]</span>
 
 
-<span class="k">class</span> <span class="nc">LatheToolModel</span><span class="p">(</span><span class="n">ToolTableEditorModel</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">LatheToolModel</span><span class="p">(</span><span class="n">ToolTableEditorModel</span><span class="p">):</span>
 
     <span class="n">EXTRAS_LABELS</span> <span class="o">=</span> <span class="n">EXTRAS_LABELS</span>            <span class="c1"># column key -&gt; header label, in display order</span>
     <span class="n">TEXT_EXTRAS</span> <span class="o">=</span> <span class="n">TEXT_EXTRAS</span>                <span class="c1"># extras rendered/edited as free text</span>
@@ -302,19 +318,19 @@
     <span class="n">DEFAULT_VISIBLE_EXTRAS</span> <span class="o">=</span> <span class="n">DEFAULT_VISIBLE_EXTRAS</span>
     <span class="n">STRICT_ENUM_OPTIONS</span> <span class="o">=</span> <span class="n">STRICT_ENUM_OPTIONS</span>
     <span class="n">OPEN_VOCAB_SEED_OPTIONS</span> <span class="o">=</span> <span class="n">OPEN_VOCAB_SEED_OPTIONS</span>
-    <span class="n">EXTRAS_GROUP_LABEL</span> <span class="o">=</span> <span class="s1">&#39;Lathe Extras&#39;</span>      <span class="c1"># header-menu section title</span>
+    <span class="n">EXTRAS_GROUP_LABEL</span> <span class="o">=</span> <span class="s1">'Lathe Extras'</span>      <span class="c1"># header-menu section title</span>
     <span class="c1"># Core columns forced to render AFTER extras/custom instead of in their</span>
     <span class="c1"># normal core position -- empty by default (the lathe keeps Remark in</span>
-    <span class="c1"># its ratified core position); the mill sets (&#39;R&#39;,) so ATC lands just</span>
-    <span class="c1"># before Remark. Membership only -- these stay &#39;core&#39; for grouping;</span>
+    <span class="c1"># its ratified core position); the mill sets ('R',) so ATC lands just</span>
+    <span class="c1"># before Remark. Membership only -- these stay 'core' for grouping;</span>
     <span class="c1"># only their column position moves.</span>
     <span class="n">TRAILING_CORE_COLUMNS</span> <span class="o">=</span> <span class="p">()</span>
-    <span class="n">DESIGNER_STUB_COLUMNS</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;T&#39;</span><span class="p">,</span> <span class="s1">&#39;P&#39;</span><span class="p">,</span> <span class="s1">&#39;X&#39;</span><span class="p">,</span> <span class="s1">&#39;Z&#39;</span><span class="p">,</span> <span class="s1">&#39;D&#39;</span><span class="p">,</span> <span class="s1">&#39;I&#39;</span><span class="p">,</span> <span class="s1">&#39;J&#39;</span><span class="p">,</span> <span class="s1">&#39;Q&#39;</span><span class="p">,</span> <span class="s1">&#39;R&#39;</span><span class="p">]</span>
+    <span class="n">DESIGNER_STUB_COLUMNS</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'T'</span><span class="p">,</span> <span class="s1">'P'</span><span class="p">,</span> <span class="s1">'X'</span><span class="p">,</span> <span class="s1">'Z'</span><span class="p">,</span> <span class="s1">'D'</span><span class="p">,</span> <span class="s1">'I'</span><span class="p">,</span> <span class="s1">'J'</span><span class="p">,</span> <span class="s1">'Q'</span><span class="p">,</span> <span class="s1">'R'</span><span class="p">]</span>
 
     <span class="c1"># Shading rules -- REQUIRED_BY_TYPE / USED_BY_TYPE / REQUIRED_ALWAYS</span>
     <span class="c1"># and the internal-vs-external rule-key split -- are deliberately NOT</span>
     <span class="c1"># defined here. They encode which fields a *consumer* of the tool data</span>
-    <span class="c1"># reads: a conversational addon&#39;s G-code builders and its collision</span>
+    <span class="c1"># reads: a conversational addon's G-code builders and its collision</span>
     <span class="c1"># checks. This module cannot verify any of that, and a second copy of</span>
     <span class="c1"># rules that live somewhere else is a copy that drifts -- it did, twice,</span>
     <span class="c1"># in a single afternoon.</span>
@@ -329,10 +345,10 @@
     <span class="c1">#</span>
     <span class="c1"># REQUIREMENT_KEY stays here: which column selects a rule set is a fact</span>
     <span class="c1"># about this schema, not about any consumer of it.</span>
-    <span class="n">REQUIREMENT_KEY</span> <span class="o">=</span> <span class="s1">&#39;type&#39;</span>
+    <span class="n">REQUIREMENT_KEY</span> <span class="o">=</span> <span class="s1">'type'</span>
 
-    <span class="k">def</span> <span class="nf">storageKeyFor</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">row_data</span><span class="p">,</span> <span class="n">key</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Insert Size shows the groove width on a blade.</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">storageKeyFor</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">row_data</span><span class="p">,</span> <span class="n">key</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Insert Size shows the groove width on a blade.</span>
 
 <span class="sd">        A grooving or parting blade has no inscribed circle and no edge length</span>
 <span class="sd">        to quote -- the one size that describes it is the width it cuts. Rather</span>
@@ -342,56 +358,56 @@
 <span class="sd">        Storage does not move: `groove_width` remains the single home for the</span>
 <span class="sd">        value, so everything that already reads it -- the G-code builders, the</span>
 <span class="sd">        simulation, the Fusion import -- is untouched.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">if</span> <span class="n">key</span> <span class="o">==</span> <span class="s1">&#39;insert_size&#39;</span><span class="p">:</span>
-            <span class="n">tool_type</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">row_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;type&#39;</span><span class="p">)</span> <span class="ow">or</span> <span class="s1">&#39;&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="o">==</span> <span class="s1">'insert_size'</span><span class="p">:</span>
+            <span class="n">tool_type</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">row_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'type'</span><span class="p">)</span> <span class="ow">or</span> <span class="s1">''</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
             <span class="k">if</span> <span class="n">tool_type</span> <span class="ow">in</span> <span class="n">GROOVING_TYPES</span><span class="p">:</span>
-                <span class="k">return</span> <span class="s1">&#39;groove_width&#39;</span>
+                <span class="k">return</span> <span class="s1">'groove_width'</span>
         <span class="k">return</span> <span class="n">key</span>
 
-    <span class="k">def</span> <span class="nf">isDerivedCell</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">row_data</span><span class="p">,</span> <span class="n">key</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Size Mode is worked out from Type and Insert Shape, never typed.</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">isDerivedCell</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">row_data</span><span class="p">,</span> <span class="n">key</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Size Mode is worked out from Type and Insert Shape, never typed.</span>
 
 <span class="sd">        It was editable when it was a question. It is not one any more: the</span>
 <span class="sd">        shape decides which measurement the size is, so a pick-list here would</span>
 <span class="sd">        offer choices that the next Insert Shape edit overwrites -- and on a</span>
 <span class="sd">        blade, one the schema cannot store at all.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">if</span> <span class="n">key</span> <span class="o">!=</span> <span class="s1">&#39;insert_size_mode&#39;</span><span class="p">:</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="o">!=</span> <span class="s1">'insert_size_mode'</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">False</span>
-        <span class="n">tool_type</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">row_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;type&#39;</span><span class="p">)</span> <span class="ow">or</span> <span class="s1">&#39;&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+        <span class="n">tool_type</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">row_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'type'</span><span class="p">)</span> <span class="ow">or</span> <span class="s1">''</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
         <span class="k">if</span> <span class="n">tool_type</span> <span class="ow">in</span> <span class="n">NO_INSERT_TYPES</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">False</span>              <span class="c1"># blank and inert -- leave it alone</span>
         <span class="k">if</span> <span class="n">tool_type</span> <span class="ow">in</span> <span class="n">GROOVING_TYPES</span><span class="p">:</span>
-            <span class="k">return</span> <span class="kc">True</span>               <span class="c1"># shows &quot;Groove Width&quot;, nothing to pick</span>
-        <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">row_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;insert_shape&#39;</span><span class="p">)</span> <span class="ow">or</span> <span class="s1">&#39;&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span>
+            <span class="k">return</span> <span class="kc">True</span>               <span class="c1"># shows "Groove Width", nothing to pick</span>
+        <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">row_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'insert_shape'</span><span class="p">)</span> <span class="ow">or</span> <span class="s1">''</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span>
 
-    <span class="k">def</span> <span class="nf">displayValueFor</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">row_data</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Size Mode reads &quot;Groove Width&quot; on a blade.</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">displayValueFor</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">row_data</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Size Mode reads "Groove Width" on a blade.</span>
 
-<span class="sd">        Not stored: the schema&#39;s CHECK allows only IC and edge_length, and a</span>
+<span class="sd">        Not stored: the schema's CHECK allows only IC and edge_length, and a</span>
 <span class="sd">        blade needs neither -- nothing reads Size Mode for one. Rebuilding the</span>
 <span class="sd">        table to store a value nothing consumes would be a migration in service</span>
 <span class="sd">        of a label. So the label is all this is.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">if</span> <span class="n">key</span> <span class="o">==</span> <span class="s1">&#39;insert_size_mode&#39;</span><span class="p">:</span>
-            <span class="n">tool_type</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">row_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;type&#39;</span><span class="p">)</span> <span class="ow">or</span> <span class="s1">&#39;&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="o">==</span> <span class="s1">'insert_size_mode'</span><span class="p">:</span>
+            <span class="n">tool_type</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">row_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'type'</span><span class="p">)</span> <span class="ow">or</span> <span class="s1">''</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
             <span class="k">if</span> <span class="n">tool_type</span> <span class="ow">in</span> <span class="n">GROOVING_TYPES</span><span class="p">:</span>
-                <span class="k">return</span> <span class="s1">&#39;Groove Width&#39;</span>
+                <span class="k">return</span> <span class="s1">'Groove Width'</span>
         <span class="k">return</span> <span class="n">value</span>
 
-    <span class="k">def</span> <span class="nf">requirementCarriedElsewhere</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">row_data</span><span class="p">,</span> <span class="n">key</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Groove W does not shade on a blade -- Insert Size shows it instead.&quot;&quot;&quot;</span>
-        <span class="k">if</span> <span class="n">key</span> <span class="o">==</span> <span class="s1">&#39;groove_width&#39;</span><span class="p">:</span>
-            <span class="n">tool_type</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">row_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;type&#39;</span><span class="p">)</span> <span class="ow">or</span> <span class="s1">&#39;&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">requirementCarriedElsewhere</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">row_data</span><span class="p">,</span> <span class="n">key</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Groove W does not shade on a blade -- Insert Size shows it instead."""</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="o">==</span> <span class="s1">'groove_width'</span><span class="p">:</span>
+            <span class="n">tool_type</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">row_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'type'</span><span class="p">)</span> <span class="ow">or</span> <span class="s1">''</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
             <span class="k">return</span> <span class="n">tool_type</span> <span class="ow">in</span> <span class="n">GROOVING_TYPES</span>
         <span class="k">return</span> <span class="kc">False</span>
 
-    <span class="k">def</span> <span class="nf">deriveValuesForRow</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">row_data</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Size Mode, worked out from Type and Insert Shape.</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">deriveValuesForRow</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">row_data</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Size Mode, worked out from Type and Insert Shape.</span>
 
 <span class="sd">        Insert Size is one number that can mean two different measurements,</span>
-<span class="sd">        and which one it is has never been the operator&#39;s choice -- it is a</span>
+<span class="sd">        and which one it is has never been the operator's choice -- it is a</span>
 <span class="sd">        property of the insert they already named. Left to be typed it is a</span>
 <span class="sd">        blank cell with no clue what to put in it; derived, it reads back as</span>
 <span class="sd">        an instruction: measure the inscribed circle, or measure the edge.</span>
@@ -404,16 +420,16 @@
 
 <span class="sd">        Grooving and parting blades are left alone: nothing reads Size Mode</span>
 <span class="sd">        for them, so writing one in would be inventing data.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
-        <span class="n">tool_type</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">row_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;type&#39;</span><span class="p">)</span> <span class="ow">or</span> <span class="s1">&#39;&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+<span class="sd">        """</span>
+        <span class="n">tool_type</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">row_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'type'</span><span class="p">)</span> <span class="ow">or</span> <span class="s1">''</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
         <span class="k">if</span> <span class="n">tool_type</span> <span class="ow">in</span> <span class="n">NO_INSERT_TYPES</span> <span class="ow">or</span> <span class="n">tool_type</span> <span class="ow">in</span> <span class="n">GROOVING_TYPES</span><span class="p">:</span>
             <span class="k">return</span> <span class="p">{}</span>
 
-        <span class="n">shape</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">row_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;insert_shape&#39;</span><span class="p">)</span> <span class="ow">or</span> <span class="s1">&#39;&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+        <span class="n">shape</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">row_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'insert_shape'</span><span class="p">)</span> <span class="ow">or</span> <span class="s1">''</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">shape</span><span class="p">:</span>
             <span class="k">return</span> <span class="p">{}</span>          <span class="c1"># nothing to derive from yet</span>
 
-        <span class="k">return</span> <span class="p">{</span><span class="s1">&#39;insert_size_mode&#39;</span><span class="p">:</span> <span class="n">size_mode_for_insert_shape</span><span class="p">(</span><span class="n">shape</span><span class="p">)}</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s1">'insert_size_mode'</span><span class="p">:</span> <span class="n">size_mode_for_insert_shape</span><span class="p">(</span><span class="n">shape</span><span class="p">)}</span>
 
 
     <span class="c1"># Dead for every tool type -- the same list the default column layout</span>
@@ -422,62 +438,84 @@
     <span class="c1"># default here; registerRules() can still override it.</span>
     <span class="n">UNUSED_COLUMNS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span><span class="n">REFERENCE_ONLY_EXTRAS</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">openVocabOptionsFor</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">row_data</span><span class="p">):</span>
-        <span class="n">tool_type</span> <span class="o">=</span> <span class="n">row_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;type&#39;</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">key</span> <span class="o">==</span> <span class="s1">&#39;insert_shape&#39;</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">openVocabOptionsFor</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">row_data</span><span class="p">):</span>
+        <span class="n">tool_type</span> <span class="o">=</span> <span class="n">row_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'type'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="o">==</span> <span class="s1">'insert_shape'</span><span class="p">:</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">insertShapeOptionsForType</span><span class="p">(</span><span class="n">tool_type</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">key</span> <span class="o">==</span> <span class="s1">&#39;holder_style&#39;</span><span class="p">:</span>
-            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">holderStyleOptionsForRow</span><span class="p">(</span><span class="n">tool_type</span><span class="p">,</span> <span class="n">row_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;insert_shape&#39;</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="o">==</span> <span class="s1">'holder_style'</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">holderStyleOptionsForRow</span><span class="p">(</span><span class="n">tool_type</span><span class="p">,</span> <span class="n">row_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'insert_shape'</span><span class="p">))</span>
         <span class="k">return</span> <span class="p">[]</span>
 
-    <span class="k">def</span> <span class="nf">insertShapeOptionsForType</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tool_type</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;insert_shape choices valid for a given tool `type`.&quot;&quot;&quot;</span>
-        <span class="n">t</span> <span class="o">=</span> <span class="p">(</span><span class="n">tool_type</span> <span class="ow">or</span> <span class="s1">&#39;&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-        <span class="k">if</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">NO_INSERT_TYPES</span><span class="p">:</span>
-            <span class="k">return</span> <span class="p">[]</span>  <span class="c1"># no insert-shape concept for drills/taps</span>
-
-        <span class="k">if</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">GROOVING_TYPES</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">insertShapeOptionsForType</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tool_type</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""insert_shape choices valid for a given tool `type`."""</span>
+        <span class="n">t</span> <span class="o">=</span> <span class="p">(</span><span class="n">tool_type</span> <span class="ow">or</span> <span class="s1">''</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">t</span> <span class="o">==</span> <span class="s1">'tap'</span><span class="p">:</span>
+            <span class="n">seed</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">TAP_INSERT_SHAPES</span><span class="p">)</span>  <span class="c1"># its style, which fills its chamfer threads</span>
+        <span class="k">elif</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">NO_INSERT_TYPES</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">[]</span>  <span class="c1"># no insert-shape concept for drills</span>
+        <span class="k">elif</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">GROOVING_TYPES</span><span class="p">:</span>
             <span class="n">seed</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">GROOVING_INSERT_SHAPES</span><span class="p">)</span>
         <span class="k">elif</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">THREADING_TYPES</span><span class="p">:</span>
             <span class="n">seed</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">THREADING_INSERT_SHAPES</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">GENERAL_INSERT_SHAPES</span><span class="p">)</span>  <span class="c1"># turning/boring/custom</span>
 
-        <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">distinctColumnValuesForType</span><span class="p">(</span><span class="s1">&#39;insert_shape&#39;</span><span class="p">,</span> <span class="n">t</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">distinctColumnValuesForType</span><span class="p">(</span><span class="s1">'insert_shape'</span><span class="p">,</span> <span class="n">t</span><span class="p">):</span>
             <span class="k">if</span> <span class="n">value</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">seed</span><span class="p">:</span>
                 <span class="n">seed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">seed</span>
 
-    <span class="k">def</span> <span class="nf">holderStyleOptionsForRow</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tool_type</span><span class="p">,</span> <span class="n">insert_shape</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;holder_style choices valid for a given tool `type`, further</span>
-<span class="sd">        narrowed by the row&#39;s already-chosen `insert_shape` for turning/</span>
-<span class="sd">        boring/custom tools. Full ISO holder codes (e.g. &quot;SCLCR&quot;) encode</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setData</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">role</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""A tap's style, picked in its Insert Shape cell, fills its Chamfer Thds.</span>
+
+<span class="sd">        Only when the style itself is the edit: deriveValuesForRow runs after</span>
+<span class="sd">        every edit in the row, which would put the style's number back over a</span>
+<span class="sd">        count typed in by hand the next time any other cell of that tap</span>
+<span class="sd">        changed. Here a hand-typed count stays until the style is picked again.</span>
+<span class="sd">        """</span>
+        <span class="n">done</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">setData</span><span class="p">(</span><span class="n">index</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">role</span><span class="p">)</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_visible_columns</span><span class="p">[</span><span class="n">index</span><span class="o">.</span><span class="n">column</span><span class="p">()]</span>
+        <span class="n">tnum</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tool_no_for_row</span><span class="p">(</span><span class="n">index</span><span class="o">.</span><span class="n">row</span><span class="p">())</span>
+        <span class="n">row_data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tool_table</span><span class="p">[</span><span class="n">tnum</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="o">==</span> <span class="s1">'insert_shape'</span> <span class="ow">and</span> <span class="nb">str</span><span class="p">(</span><span class="n">row_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'type'</span><span class="p">)</span> <span class="ow">or</span> <span class="s1">''</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s1">'tap'</span><span class="p">:</span>
+            <span class="n">chamfer</span> <span class="o">=</span> <span class="n">TAP_STYLE_CHAMFER_THREADS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">value</span> <span class="ow">or</span> <span class="s1">''</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">upper</span><span class="p">())</span>
+            <span class="k">if</span> <span class="n">chamfer</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">row_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'chamfer_threads'</span><span class="p">)</span> <span class="o">!=</span> <span class="n">chamfer</span><span class="p">:</span>
+                <span class="n">row_data</span><span class="p">[</span><span class="s1">'chamfer_threads'</span><span class="p">]</span> <span class="o">=</span> <span class="n">chamfer</span>
+                <span class="k">if</span> <span class="s1">'chamfer_threads'</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_visible_columns</span><span class="p">:</span>
+                    <span class="n">cell</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">index</span><span class="o">.</span><span class="n">row</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_visible_columns</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s1">'chamfer_threads'</span><span class="p">))</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">dataChanged</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="n">cell</span><span class="p">,</span> <span class="n">cell</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">done</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">holderStyleOptionsForRow</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tool_type</span><span class="p">,</span> <span class="n">insert_shape</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""holder_style choices valid for a given tool `type`, further</span>
+<span class="sd">        narrowed by the row's already-chosen `insert_shape` for turning/</span>
+<span class="sd">        boring/custom tools. Full ISO holder codes (e.g. "SCLCR") encode</span>
 <span class="sd">        their compatible insert shape as the 2nd character of the code --</span>
-<span class="sd">        insert_shape &#39;C&#39; pairs only with holder codes like SCLCR/SCLCL/</span>
+<span class="sd">        insert_shape 'C' pairs only with holder codes like SCLCR/SCLCL/</span>
 <span class="sd">        SCMCN, never SDJCR -- so an insert shape discriminates which holder</span>
-<span class="sd">        codes make physical sense.&quot;&quot;&quot;</span>
-        <span class="n">t</span> <span class="o">=</span> <span class="p">(</span><span class="n">tool_type</span> <span class="ow">or</span> <span class="s1">&#39;&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+<span class="sd">        codes make physical sense."""</span>
+        <span class="n">t</span> <span class="o">=</span> <span class="p">(</span><span class="n">tool_type</span> <span class="ow">or</span> <span class="s1">''</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
         <span class="k">if</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">NO_INSERT_TYPES</span><span class="p">:</span>
             <span class="k">return</span> <span class="p">[]</span>  <span class="c1"># no holder concept for drills/taps</span>
 
         <span class="k">if</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">GROOVING_TYPES</span><span class="p">:</span>
             <span class="n">seed</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">GROOVING_HOLDER_STYLES</span><span class="p">)</span>
-            <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">distinctColumnValuesForType</span><span class="p">(</span><span class="s1">&#39;holder_style&#39;</span><span class="p">,</span> <span class="n">t</span><span class="p">):</span>
+            <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">distinctColumnValuesForType</span><span class="p">(</span><span class="s1">'holder_style'</span><span class="p">,</span> <span class="n">t</span><span class="p">):</span>
                 <span class="k">if</span> <span class="n">value</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">seed</span><span class="p">:</span>
                     <span class="n">seed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">seed</span>
 
         <span class="k">if</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">THREADING_TYPES</span><span class="p">:</span>
             <span class="n">seed</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">THREADING_HOLDER_STYLES</span><span class="p">)</span>
-            <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">distinctColumnValuesForType</span><span class="p">(</span><span class="s1">&#39;holder_style&#39;</span><span class="p">,</span> <span class="n">t</span><span class="p">):</span>
+            <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">distinctColumnValuesForType</span><span class="p">(</span><span class="s1">'holder_style'</span><span class="p">,</span> <span class="n">t</span><span class="p">):</span>
                 <span class="k">if</span> <span class="n">value</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">seed</span><span class="p">:</span>
                     <span class="n">seed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">seed</span>
 
         <span class="c1"># turning / boring / custom -- one shared pool of full ISO holder</span>
         <span class="c1"># codes; narrow to ones compatible with the chosen insert shape.</span>
-        <span class="n">shape</span> <span class="o">=</span> <span class="p">(</span><span class="n">insert_shape</span> <span class="ow">or</span> <span class="s1">&#39;&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span>
-        <span class="n">all_values</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">distinctColumnValues</span><span class="p">(</span><span class="s1">&#39;holder_style&#39;</span><span class="p">)</span>
+        <span class="n">shape</span> <span class="o">=</span> <span class="p">(</span><span class="n">insert_shape</span> <span class="ow">or</span> <span class="s1">''</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span>
+        <span class="n">all_values</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">distinctColumnValues</span><span class="p">(</span><span class="s1">'holder_style'</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">shape</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
             <span class="n">matching</span> <span class="o">=</span> <span class="p">[</span><span class="n">v</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">all_values</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">2</span> <span class="ow">and</span> <span class="n">v</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="o">==</span> <span class="n">shape</span><span class="p">]</span>
             <span class="k">if</span> <span class="n">matching</span><span class="p">:</span>
@@ -487,15 +525,15 @@
 
 <div class="viewcode-block" id="LatheToolTable">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.lathe_tool_table.LatheToolTable">[docs]</a>
-<span class="k">class</span> <span class="nc">LatheToolTable</span><span class="p">(</span><span class="n">ToolTableEditor</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Lathe Tool Table</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">LatheToolTable</span><span class="p">(</span><span class="n">ToolTableEditor</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Lathe Tool Table</span>
 
 <span class="sd">    The tool table editor, ``ToolTableEditor``, with the lathe columns of the</span>
 <span class="sd">    tool database: tool type, insert shape and size, holder, hand, threading</span>
 <span class="sd">    values, spindle direction and more.</span>
 
 <span class="sd">    It needs the ``DBToolTable`` plugin serving the lathe columns, which is</span>
-<span class="sd">    its default. In the VCP&#39;s YAML config::</span>
+<span class="sd">    its default. In the VCP's YAML config::</span>
 
 <span class="sd">        data_plugins:</span>
 <span class="sd">          tooltable:</span>
@@ -503,19 +541,22 @@
 <span class="sd">            kwargs:</span>
 <span class="sd">              extras: lathe</span>
 
-<span class="sd">    If the plugin serves another machine&#39;s columns instead, the lathe columns</span>
+<span class="sd">    If the plugin serves another machine's columns instead, the lathe columns</span>
 <span class="sd">    are hidden and an error is logged. The standard and custom columns still</span>
 <span class="sd">    work.</span>
 
 <span class="sd">    * Type, Hand, Tip Type and Spindle Dir are pick-lists of the values the</span>
 <span class="sd">      database accepts.</span>
-<span class="sd">    * Insert Shape and Holder offer the choices that fit the tool&#39;s type, and</span>
+<span class="sd">    * Insert Shape and Holder offer the choices that fit the tool's type, and</span>
 <span class="sd">      accept other values too.</span>
 <span class="sd">    * Size Mode is filled in from Type and Insert Shape.</span>
+<span class="sd">    * On a tap, Insert Shape offers the tap's style (bottoming,</span>
+<span class="sd">      semi-bottoming, plug, taper, pipe); picking one fills in Chamfer Thds,</span>
+<span class="sd">      which stays editable.</span>
 <span class="sd">    * On grooving and parting tools, Insert Size shows the groove width.</span>
 <span class="sd">    * Columns nothing reads back, such as Notes and Holder OAL, are hidden by</span>
 <span class="sd">      default. Show them from the column header menu.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
 
     <span class="c1"># Machine variants subclass and point this at their model (see</span>
     <span class="c1"># mill_tool_table.MillToolTable).</span>

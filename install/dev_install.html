@@ -7,7 +7,7 @@
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Developer Install &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
 
   
@@ -241,7 +241,7 @@ git<span class="w"> </span>clone<span class="w"> </span>https://github.com/Lcvet
 </ul>
 <p>If you chose <strong>QTPYVCP</strong>, run this once so new terminals use the virtual
 environment. <strong>BOTH</strong> does it for you:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nb">echo</span><span class="w"> </span><span class="s2">&quot;source ~/dev/venv/bin/activate&quot;</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>~/.bashrc
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nb">echo</span><span class="w"> </span><span class="s2">"source ~/dev/venv/bin/activate"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>~/.bashrc
 </pre></div>
 </div>
 </section>
@@ -281,7 +281,7 @@ and rebuilds it.</p>
 <p>Delete the folders the installer created, and remove its line from
 <code class="docutils literal notranslate"><span class="pre">~/.bashrc</span></code>:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>rm<span class="w"> </span>-rf<span class="w"> </span>~/dev/venv<span class="w"> </span>~/dev/qtpyvcp<span class="w"> </span>~/dev/qtpyvcp-trixie-installer
-sed<span class="w"> </span>-i<span class="w"> </span><span class="s1">&#39;/[Dd]ev\/venv\/bin\/activate/d&#39;</span><span class="w"> </span>~/.bashrc
+sed<span class="w"> </span>-i<span class="w"> </span><span class="s1">'/[Dd]ev\/venv\/bin\/activate/d'</span><span class="w"> </span>~/.bashrc
 </pre></div>
 </div>
 <p>On Bookworm use <code class="docutils literal notranslate"><span class="pre">qtpyvcp-bookworm-installer</span></code> in the first line. If you also

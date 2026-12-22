@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>qtpyvcp.widgets.input_widgets.setting_slider &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
 
   
@@ -115,80 +115,405 @@
            <div itemprop="articleBody">
              
   <h1>Source code for qtpyvcp.widgets.input_widgets.setting_slider</h1><div class="highlight"><pre>
-<span></span><span class="kn">import</span> <span class="nn">os</span>
-<span class="kn">import</span> <span class="nn">re</span>
-<span class="kn">from</span> <span class="nn">PySide6.QtCore</span> <span class="kn">import</span> <span class="n">Property</span><span class="p">,</span> <span class="n">QLocale</span><span class="p">,</span> <span class="n">Slot</span>
-<span class="kn">from</span> <span class="nn">PySide6.QtWidgets</span> <span class="kn">import</span> <span class="n">QLineEdit</span><span class="p">,</span> <span class="n">QSlider</span><span class="p">,</span> <span class="n">QSpinBox</span><span class="p">,</span> <span class="n">QDoubleSpinBox</span><span class="p">,</span> <span class="n">QCheckBox</span><span class="p">,</span> <span class="n">QComboBox</span><span class="p">,</span> <span class="n">QPushButton</span>
-<span class="kn">from</span> <span class="nn">PySide6.QtGui</span> <span class="kn">import</span> <span class="n">QIntValidator</span><span class="p">,</span> <span class="n">QDoubleValidator</span>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtCore</span><span class="w"> </span><span class="kn">import</span> <span class="n">Property</span><span class="p">,</span> <span class="n">QRegularExpression</span><span class="p">,</span> <span class="n">Qt</span><span class="p">,</span> <span class="n">Slot</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtWidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">QLineEdit</span><span class="p">,</span> <span class="n">QSlider</span><span class="p">,</span> <span class="n">QSpinBox</span><span class="p">,</span> <span class="n">QDoubleSpinBox</span><span class="p">,</span> <span class="n">QCheckBox</span><span class="p">,</span> <span class="n">QComboBox</span><span class="p">,</span> <span class="n">QPushButton</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtGui</span><span class="w"> </span><span class="kn">import</span> <span class="n">QRegularExpressionValidator</span>
 
-<span class="kn">from</span> <span class="nn">qtpyvcp</span> <span class="kn">import</span> <span class="n">SETTINGS</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.widgets</span> <span class="kn">import</span> <span class="n">VCPWidget</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities.qt_safety</span> <span class="kn">import</span> <span class="n">safe_qt_callback</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities.misc</span> <span class="kn">import</span> <span class="n">cnc_float</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">SETTINGS</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">VCPWidget</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities.qt_safety</span><span class="w"> </span><span class="kn">import</span> <span class="n">safe_qt_callback</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities.misc</span><span class="w"> </span><span class="kn">import</span> <span class="n">cnc_float</span><span class="p">,</span> <span class="n">cnc_eval</span><span class="p">,</span> <span class="n">CNC_UNITS_IN_METRES</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets.input_widgets.entry_units</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">SHOWN_FIGURES</span><span class="p">,</span> <span class="n">STORED_FIGURES</span><span class="p">,</span> <span class="n">entry_base_unit</span><span class="p">,</span> <span class="n">entry_pattern</span><span class="p">,</span> <span class="n">round_figures</span><span class="p">,</span> <span class="n">round_whole</span><span class="p">,</span>
+    <span class="n">set_entry_state</span><span class="p">,</span> <span class="n">to_unit_system</span><span class="p">)</span>
 
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities</span> <span class="kn">import</span> <span class="n">logger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">logger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets.base_widgets.base_widget</span><span class="w"> </span><span class="kn">import</span> <span class="n">reset_to</span>
 
-<span class="n">IN_DESIGNER</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s1">&#39;DESIGNER&#39;</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+<span class="n">IN_DESIGNER</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s1">'DESIGNER'</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
 <span class="n">LOG</span> <span class="o">=</span> <span class="n">logger</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
 
 <div class="viewcode-block" id="VCPAbstractSettingsWidget">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPAbstractSettingsWidget">[docs]</a>
-<span class="k">class</span> <span class="nc">VCPAbstractSettingsWidget</span><span class="p">(</span><span class="n">VCPWidget</span><span class="p">):</span>
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span><span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">VCPAbstractSettingsWidget</span><span class="p">(</span><span class="n">VCPWidget</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span><span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">VCPAbstractSettingsWidget</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span> <span class="o">=</span> <span class="s1">''</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">settingName</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'settingName'</span><span class="p">,</span> <span class="s1">''</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">settingName</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span>
 
     <span class="nd">@settingName</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">settingName</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">settingName</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span> <span class="o">=</span> <span class="n">name</span></div>
 
 
 
+<span class="k">class</span><span class="w"> </span><span class="nc">_EntryCheckRefused</span><span class="p">(</span><span class="ne">ValueError</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""A typed number the field's entry check refused (setEntryCheck)."""</span>
+
+
 <div class="viewcode-block" id="VCPSettingsLineEdit">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsLineEdit">[docs]</a>
-<span class="k">class</span> <span class="nc">VCPSettingsLineEdit</span><span class="p">(</span><span class="n">QLineEdit</span><span class="p">,</span> <span class="n">VCPAbstractSettingsWidget</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Settings LineEdit&quot;&quot;&quot;</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">VCPSettingsLineEdit</span><span class="p">(</span><span class="n">QLineEdit</span><span class="p">,</span> <span class="n">VCPAbstractSettingsWidget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Settings LineEdit"""</span>
 
-    <span class="n">DEFAULT_RULE_PROPERTY</span> <span class="o">=</span> <span class="s1">&#39;Enable&#39;</span>
+    <span class="n">DEFAULT_RULE_PROPERTY</span> <span class="o">=</span> <span class="s1">'Enable'</span>
     <span class="n">RULE_PROPERTIES</span> <span class="o">=</span> <span class="n">VCPAbstractSettingsWidget</span><span class="o">.</span><span class="n">RULE_PROPERTIES</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
     <span class="n">RULE_PROPERTIES</span><span class="o">.</span><span class="n">update</span><span class="p">({</span>
-        <span class="s1">&#39;Text&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;setText&#39;</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span>
-        <span class="s1">&#39;Value&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;setValue&#39;</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span>
+        <span class="s1">'Text'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'setText'</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span>
+        <span class="s1">'Value'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'setValue'</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span>
     <span class="p">})</span>
 
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">VCPSettingsLineEdit</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">parent</span><span class="o">=</span><span class="n">parent</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_setting_type_mode</span> <span class="o">=</span> <span class="s1">&#39;auto&#39;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span> <span class="o">=</span> <span class="s1">''</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_setting_type_mode</span> <span class="o">=</span> <span class="s1">'auto'</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_tmp_value</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_high_precision_storage</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_internal_value</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_display_decimals</span> <span class="o">=</span> <span class="mi">4</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_units_in_mm</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_units_ft_m</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="c1"># The text this field last showed for its stored value. Finishing an</span>
+        <span class="c1"># edit with the text unchanged means nothing was typed.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_shown_text</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="c1"># An extra rule a typed number must pass, set from code (setEntryCheck),</span>
+        <span class="c1"># and the tooltip the field had before it showed why one was refused</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_entry_check</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_tooltip_before_refusal</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="c1"># Which unit system the field is SHOWN in, when that differs from the</span>
+        <span class="c1"># INI units it is stored in (see setDisplayUnitsSource); None: the INI</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_display_units_source</span> <span class="o">=</span> <span class="kc">None</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">returnPressed</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">onReturnPressed</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">textEdited</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_onEntryEdited</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">_normalize_setting_type_mode</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">mode</span><span class="p">):</span>
-        <span class="n">mode</span> <span class="o">=</span> <span class="p">(</span><span class="n">mode</span> <span class="ow">or</span> <span class="s1">&#39;auto&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-        <span class="k">if</span> <span class="n">mode</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">&#39;auto&#39;</span><span class="p">,</span> <span class="s1">&#39;float&#39;</span><span class="p">,</span> <span class="s1">&#39;int&#39;</span><span class="p">,</span> <span class="s1">&#39;text&#39;</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'unitsInMm'</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">unitsInMm</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Tick to hold the value in mm on a metric machine, in on an inch</span>
+<span class="sd">        one. The field then also accepts a number typed with a unit and</span>
+<span class="sd">        converts it: 1.5in shows as 38.1 on a metric machine. Exclusive with</span>
+<span class="sd">        unitsFtM: ticking one clears the other. Leave both clear for a</span>
+<span class="sd">        number that is not a length, such as an RPM or an angle."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_units_in_mm</span>
+
+    <span class="nd">@unitsInMm</span><span class="o">.</span><span class="n">setter</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">unitsInMm</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">on</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_units_in_mm</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">on</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_units_in_mm</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_units_ft_m</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_refresh_entry_validator</span><span class="p">()</span>
+
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'unitsFtM'</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">unitsFtM</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Tick to hold the value in m on a metric machine, ft on an inch</span>
+<span class="sd">        one. The field then also accepts a number typed with a unit and</span>
+<span class="sd">        converts it: 3000mm shows as 3 on a metric machine. Exclusive with</span>
+<span class="sd">        unitsInMm: ticking one clears the other."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_units_ft_m</span>
+
+    <span class="nd">@unitsFtM</span><span class="o">.</span><span class="n">setter</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">unitsFtM</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">on</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_units_ft_m</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">on</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_units_ft_m</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_units_in_mm</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_refresh_entry_validator</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_unit_scale</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_units_in_mm</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s1">'in_mm'</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_units_ft_m</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s1">'ft_m'</span>
+        <span class="k">return</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_has_units</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Any number setting can take a unit once a units box is ticked. A</span>
+<span class="sd">        whole-number one rounds the converted value -- see _whole_number."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_effective_value_type</span><span class="p">()</span> <span class="ow">in</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_whole_number</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">numeric</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""The value a whole-number setting stores for numeric, or None to</span>
+<span class="sd">        refuse it.</span>
+
+<span class="sd">        With a units box ticked (a surface speed) it rounds: 600ft is 182.88</span>
+<span class="sd">        m/min, stored as 183. With none (a tool number, a pass count) a</span>
+<span class="sd">        fraction is refused, so 7/2 can never quietly become tool 3 or 4.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">numeric</span> <span class="o">==</span> <span class="nb">int</span><span class="p">(</span><span class="n">numeric</span><span class="p">):</span>
+            <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">numeric</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_unit_scale</span><span class="p">()</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">round_whole</span><span class="p">(</span><span class="n">numeric</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_is_number_entry</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_effective_value_type</span><span class="p">()</span> <span class="ow">in</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_current_value</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""The stored value an entry like +5 or /2 works on: the full value,</span>
+<span class="sd">        never the rounded display, so repeated edits don't creep."""</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_high_precision_storage</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_internal_value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_internal_value</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="o">.</span><span class="n">getValue</span><span class="p">())</span>
+        <span class="k">except</span> <span class="p">(</span><span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+            <span class="k">return</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_entry_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""The value a typed number entry stores (in stored units), or</span>
+<span class="sd">        ValueError if it can't be accepted. The entry is read in the units</span>
+<span class="sd">        the field is shown in, and works on the current value shown in them."""</span>
+        <span class="n">factor</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_display_factor</span><span class="p">()</span>
+        <span class="n">current</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_current_value</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">current</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">current</span> <span class="o">*=</span> <span class="n">factor</span>
+        <span class="c1"># Converted afterwards: rounded once, in the stored units, so the</span>
+        <span class="c1"># rounding does not stack (50 mm / 2 shown in inches is still 25)</span>
+        <span class="n">numeric</span> <span class="o">=</span> <span class="n">cnc_eval</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_entry_base_unit</span><span class="p">(),</span> <span class="n">current</span><span class="p">,</span> <span class="n">rounded</span><span class="o">=</span><span class="p">(</span><span class="n">factor</span> <span class="o">==</span> <span class="mf">1.0</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">factor</span> <span class="o">!=</span> <span class="mf">1.0</span><span class="p">:</span>
+            <span class="n">numeric</span> <span class="o">=</span> <span class="n">round_figures</span><span class="p">(</span><span class="n">numeric</span> <span class="o">/</span> <span class="n">factor</span><span class="p">,</span> <span class="n">STORED_FIGURES</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_effective_value_type</span><span class="p">()</span> <span class="ow">is</span> <span class="nb">int</span><span class="p">:</span>
+            <span class="n">whole</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_whole_number</span><span class="p">(</span><span class="n">numeric</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">whole</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">text</span><span class="si">}</span><span class="s2">' is not a whole number"</span><span class="p">)</span>
+            <span class="n">numeric</span> <span class="o">=</span> <span class="n">whole</span>
+        <span class="c1"># Outside the setting's min_value / max_value: refused like any other</span>
+        <span class="c1"># entry that can't be accepted, never clamped -- a clamp would store</span>
+        <span class="c1"># a number nobody typed</span>
+        <span class="n">low</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="p">,</span> <span class="s1">'min_value'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">high</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="p">,</span> <span class="s1">'max_value'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">low</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">numeric</span> <span class="o">&lt;</span> <span class="n">low</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">text</span><span class="si">}</span><span class="s2">' is below the minimum </span><span class="si">{</span><span class="n">low</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">high</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">numeric</span> <span class="o">&gt;</span> <span class="n">high</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">text</span><span class="si">}</span><span class="s2">' is above the maximum </span><span class="si">{</span><span class="n">high</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_entry_check</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">problem</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_entry_check</span><span class="p">(</span><span class="n">numeric</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">problem</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="n">_EntryCheckRefused</span><span class="p">(</span><span class="n">problem</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">numeric</span>
+
+<div class="viewcode-block" id="VCPSettingsLineEdit.setEntryCheck">
+<a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsLineEdit.setEntryCheck">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setEntryCheck</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">check</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""An extra rule a typed number must pass, set from code -- one that</span>
+<span class="sd">        depends on something else, such as another setting. check(value) gets</span>
+<span class="sd">        the value as it would be stored and returns None when it may be, or</span>
+<span class="sd">        what is wrong in words. A refused entry is treated like any other that</span>
+<span class="sd">        can't be accepted: marked while typing, Enter refused, dropped on</span>
+<span class="sd">        click-away -- and the words are the field's tooltip while it is marked.</span>
+<span class="sd">        None removes the rule. The stored value is checked too, here and</span>
+<span class="sd">        whenever it is written (see refreshEntryCheck)."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_entry_check</span> <span class="o">=</span> <span class="n">check</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">refreshEntryCheck</span><span class="p">()</span></div>
+
+
+<div class="viewcode-block" id="VCPSettingsLineEdit.refreshEntryCheck">
+<a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsLineEdit.refreshEntryCheck">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">refreshEntryCheck</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Check the STORED value against the entry check and show the result:</span>
+<span class="sd">        a value written from code -- a loaded operation, a preset, startup --</span>
+<span class="sd">        that the rule refuses is marked like a refused entry (red, the words as</span>
+<span class="sd">        tooltip); one it accepts is unmarked. Call it when something the rule</span>
+<span class="sd">        depends on changes. Left alone while the field is being typed in."""</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_entry_check</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">hasFocus</span><span class="p">():</span>
+            <span class="k">return</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="o">.</span><span class="n">getValue</span><span class="p">()</span>
+        <span class="n">problem</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_entry_check</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="n">set_entry_state</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">'error'</span> <span class="k">if</span> <span class="n">problem</span> <span class="k">else</span> <span class="s1">''</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_show_refusal</span><span class="p">(</span><span class="n">problem</span><span class="p">)</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_show_refusal</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">problem</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""The entry check's words as the tooltip while refused; the field's</span>
+<span class="sd">        own tooltip back otherwise."""</span>
+        <span class="k">if</span> <span class="n">problem</span><span class="p">:</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tooltip_before_refusal</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_tooltip_before_refusal</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">toolTip</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">setToolTip</span><span class="p">(</span><span class="n">problem</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tooltip_before_refusal</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">setToolTip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_tooltip_before_refusal</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_tooltip_before_refusal</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_entry_check_problem</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""The entry check's words when it refuses the typed text, else None."""</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_entry_check</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">text</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_entry_value</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+        <span class="k">except</span> <span class="n">_EntryCheckRefused</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span>
+        <span class="k">except</span> <span class="p">(</span><span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_entry_acceptable</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">text</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+            <span class="c1"># Cleared: finishing shows the stored value again</span>
+            <span class="k">return</span> <span class="kc">True</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_entry_value</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+        <span class="k">except</span> <span class="p">(</span><span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="k">return</span> <span class="kc">True</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_onEntryEdited</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Show while typing whether Enter would accept the entry."""</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_number_entry</span><span class="p">():</span>
+            <span class="n">set_entry_state</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">'editing'</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_entry_acceptable</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="k">else</span> <span class="s1">'error'</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_show_refusal</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_entry_check_problem</span><span class="p">(</span><span class="n">text</span><span class="p">))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">keyPressEvent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_number_entry</span><span class="p">():</span>
+            <span class="k">if</span> <span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">key</span><span class="p">()</span> <span class="ow">in</span> <span class="p">(</span><span class="n">Qt</span><span class="o">.</span><span class="n">Key_Return</span><span class="p">,</span> <span class="n">Qt</span><span class="o">.</span><span class="n">Key_Enter</span><span class="p">)</span>
+                    <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_entry_acceptable</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="p">())):</span>
+                <span class="c1"># Refused: the entry stays, selected and marked, until it is</span>
+                <span class="c1"># fixed, cleared or dropped with Esc</span>
+                <span class="n">set_entry_state</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">'error'</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">selectAll</span><span class="p">()</span>
+                <span class="n">event</span><span class="o">.</span><span class="n">accept</span><span class="p">()</span>
+                <span class="k">return</span>
+            <span class="k">if</span> <span class="n">event</span><span class="o">.</span><span class="n">key</span><span class="p">()</span> <span class="o">==</span> <span class="n">Qt</span><span class="o">.</span><span class="n">Key_Escape</span><span class="p">:</span>
+                <span class="c1"># Drop the entry and show the stored value again</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">setDisplayValue</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="o">.</span><span class="n">getValue</span><span class="p">())</span>
+                <span class="n">set_entry_state</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_show_refusal</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
+                <span class="n">event</span><span class="o">.</span><span class="n">accept</span><span class="p">()</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">clearFocus</span><span class="p">()</span>
+                <span class="k">return</span>
+        <span class="nb">super</span><span class="p">(</span><span class="n">VCPSettingsLineEdit</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">keyPressEvent</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
+
+<div class="viewcode-block" id="VCPSettingsLineEdit.setDisplayUnitsSource">
+<a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsLineEdit.setDisplayUnitsSource">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setDisplayUnitsSource</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">source</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Show this field in another unit system than the INI units its value</span>
+<span class="sd">        is stored in.</span>
+
+<span class="sd">        source is a callable returning True for metric, False for inch, or</span>
+<span class="sd">        None if it can't tell (the field then shows the stored units and</span>
+<span class="sd">        refuses a typed unit rather than guess). A lathe page, for one, shows</span>
+<span class="sd">        its fields in the page's own INCH/MM: 2 in stored shows as 50.8000 on</span>
+<span class="sd">        a MM page. Only the display, typing and value() follow it -- the</span>
+<span class="sd">        stored value is the same physical size whatever it returns, and</span>
+<span class="sd">        setValue (rules, code) always takes stored units. After what it</span>
+<span class="sd">        returns changes, call refreshDisplay(). None: show the INI units.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_display_units_source</span> <span class="o">=</span> <span class="n">source</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_display_units_metric</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""What the display source says: True metric, False inch, None if it</span>
+<span class="sd">        can't tell or fails."""</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">metric</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_display_units_source</span><span class="p">()</span>
+        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+            <span class="n">LOG</span><span class="o">.</span><span class="n">exception</span><span class="p">(</span><span class="s2">"Display units source for '</span><span class="si">%s</span><span class="s2">' failed"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span><span class="p">)</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">metric</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">bool</span><span class="p">(</span><span class="n">metric</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_stored_base_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""The unit the value is stored in: the INI units."""</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_has_units</span><span class="p">():</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="n">entry_base_unit</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_unit_scale</span><span class="p">())</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_entry_base_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""The unit the field is shown and typed in."""</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_has_units</span><span class="p">():</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_display_units_source</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stored_base_unit</span><span class="p">()</span>
+        <span class="n">metric</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_display_units_metric</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">metric</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># Can't tell which system the field is shown in: plain numbers only</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="n">entry_base_unit</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_unit_scale</span><span class="p">(),</span> <span class="n">metric</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_display_factor</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Stored value x this = shown value. 1.0 when they are the same unit."""</span>
+        <span class="n">stored</span><span class="p">,</span> <span class="n">shown</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stored_base_unit</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_entry_base_unit</span><span class="p">()</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">stored</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">shown</span> <span class="ow">or</span> <span class="n">stored</span> <span class="o">==</span> <span class="n">shown</span><span class="p">:</span>
+            <span class="k">return</span> <span class="mf">1.0</span>
+        <span class="k">return</span> <span class="n">CNC_UNITS_IN_METRES</span><span class="p">[</span><span class="n">stored</span><span class="p">]</span> <span class="o">/</span> <span class="n">CNC_UNITS_IN_METRES</span><span class="p">[</span><span class="n">shown</span><span class="p">]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_to_display_number</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">stored</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""A stored number in the units the field is shown in."""</span>
+        <span class="n">factor</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_display_factor</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">factor</span> <span class="o">==</span> <span class="mf">1.0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">stored</span>
+        <span class="n">shown</span> <span class="o">=</span> <span class="n">round_figures</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">stored</span><span class="p">)</span> <span class="o">*</span> <span class="n">factor</span><span class="p">,</span> <span class="n">SHOWN_FIGURES</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_effective_value_type</span><span class="p">()</span> <span class="ow">is</span> <span class="nb">int</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">round_whole</span><span class="p">(</span><span class="n">shown</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">shown</span>
+
+<div class="viewcode-block" id="VCPSettingsLineEdit.storedValue">
+<a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsLineEdit.storedValue">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">storedValue</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""The value as stored, in the INI units, at full precision."""</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_high_precision_storage</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_internal_value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_internal_value</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="o">.</span><span class="n">getValue</span><span class="p">()</span></div>
+
+
+<div class="viewcode-block" id="VCPSettingsLineEdit.toStoredUnits">
+<a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsLineEdit.toStoredUnits">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">toStoredUnits</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">metric</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""value, given in metric (True) or inch (False) units of this field's</span>
+<span class="sd">        kind, in the units the field stores -- for code that writes values</span>
+<span class="sd">        that arrive in some other system, such as a loaded operation."""</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_has_units</span><span class="p">():</span>
+            <span class="k">return</span> <span class="n">value</span>
+        <span class="n">converted</span> <span class="o">=</span> <span class="n">to_unit_system</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_unit_scale</span><span class="p">(),</span> <span class="nb">bool</span><span class="p">(</span><span class="n">metric</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">converted</span> <span class="ow">is</span> <span class="n">value</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">value</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_effective_value_type</span><span class="p">()</span> <span class="ow">is</span> <span class="nb">int</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">round_whole</span><span class="p">(</span><span class="n">converted</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">converted</span></div>
+
+
+<div class="viewcode-block" id="VCPSettingsLineEdit.refreshDisplay">
+<a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsLineEdit.refreshDisplay">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">refreshDisplay</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Show the stored value again, in the current display units. Call</span>
+<span class="sd">        after what the display source returns has changed. An unfinished</span>
+<span class="sd">        entry is dropped: it was typed in the old units."""</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="n">set_entry_state</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">setDisplayValue</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">storedValue</span><span class="p">())</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_refresh_entry_validator</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Number fields accept arithmetic, and unit letters if a units box</span>
+<span class="sd">        is ticked. Only once bound: before that the setting type is unknown."""</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_effective_value_type</span><span class="p">()</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">):</span>
+            <span class="k">return</span>
+        <span class="n">scale</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_unit_scale</span><span class="p">()</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_has_units</span><span class="p">()</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">setValidator</span><span class="p">(</span><span class="n">QRegularExpressionValidator</span><span class="p">(</span>
+            <span class="n">QRegularExpression</span><span class="p">(</span><span class="n">entry_pattern</span><span class="p">(</span><span class="n">scale</span><span class="p">)),</span> <span class="bp">self</span><span class="p">))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_normalize_setting_type_mode</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">mode</span><span class="p">):</span>
+        <span class="n">mode</span> <span class="o">=</span> <span class="p">(</span><span class="n">mode</span> <span class="ow">or</span> <span class="s1">'auto'</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">mode</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'auto'</span><span class="p">,</span> <span class="s1">'float'</span><span class="p">,</span> <span class="s1">'int'</span><span class="p">,</span> <span class="s1">'text'</span><span class="p">):</span>
             <span class="k">return</span> <span class="n">mode</span>
-        <span class="n">LOG</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">&quot;Invalid settingTypeMode &#39;</span><span class="si">%s</span><span class="s2">&#39;; using &#39;auto&#39;&quot;</span><span class="p">,</span> <span class="n">mode</span><span class="p">)</span>
-        <span class="k">return</span> <span class="s1">&#39;auto&#39;</span>
+        <span class="n">LOG</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Invalid settingTypeMode '</span><span class="si">%s</span><span class="s2">'; using 'auto'"</span><span class="p">,</span> <span class="n">mode</span><span class="p">)</span>
+        <span class="k">return</span> <span class="s1">'auto'</span>
 
-    <span class="k">def</span> <span class="nf">_mode_value_type</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting_type_mode</span> <span class="o">==</span> <span class="s1">&#39;float&#39;</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_mode_value_type</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting_type_mode</span> <span class="o">==</span> <span class="s1">'float'</span><span class="p">:</span>
             <span class="k">return</span> <span class="nb">float</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting_type_mode</span> <span class="o">==</span> <span class="s1">&#39;int&#39;</span><span class="p">:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting_type_mode</span> <span class="o">==</span> <span class="s1">'int'</span><span class="p">:</span>
             <span class="k">return</span> <span class="nb">int</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting_type_mode</span> <span class="o">==</span> <span class="s1">&#39;text&#39;</span><span class="p">:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting_type_mode</span> <span class="o">==</span> <span class="s1">'text'</span><span class="p">:</span>
             <span class="k">return</span> <span class="nb">str</span>
         <span class="k">return</span> <span class="kc">None</span>
 
-    <span class="k">def</span> <span class="nf">_effective_value_type</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_effective_value_type</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">mode_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mode_value_type</span><span class="p">()</span>
 
         <span class="n">setting_type</span> <span class="o">=</span> <span class="kc">None</span>
@@ -201,7 +526,7 @@
         <span class="k">if</span> <span class="n">setting_type</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">mode_type</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">mode_type</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">setting_type</span><span class="p">:</span>
                 <span class="n">LOG</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
-                    <span class="s2">&quot;settingTypeMode &#39;</span><span class="si">%s</span><span class="s2">&#39; conflicts with setting &#39;</span><span class="si">%s</span><span class="s2">&#39; type &#39;</span><span class="si">%s</span><span class="s2">&#39;; using setting type&quot;</span><span class="p">,</span>
+                    <span class="s2">"settingTypeMode '</span><span class="si">%s</span><span class="s2">' conflicts with setting '</span><span class="si">%s</span><span class="s2">' type '</span><span class="si">%s</span><span class="s2">'; using setting type"</span><span class="p">,</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">_setting_type_mode</span><span class="p">,</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span><span class="p">,</span>
                     <span class="n">setting_type</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span>
@@ -214,54 +539,57 @@
         <span class="c1"># In auto mode without a bound setting, treat 0 decimals as integer mode.</span>
         <span class="k">return</span> <span class="nb">int</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_display_decimals</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="nb">float</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">settingTypeMode</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Type hint for Designer/runtime behavior: auto, float, int, or text.&quot;&quot;&quot;</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'settingTypeMode'</span><span class="p">,</span> <span class="s1">'auto'</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">settingTypeMode</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Type hint for Designer/runtime behavior: auto, float, int, or text."""</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting_type_mode</span>
 
     <span class="nd">@settingTypeMode</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">settingTypeMode</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">mode</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">settingTypeMode</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">mode</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_setting_type_mode</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_normalize_setting_type_mode</span><span class="p">(</span><span class="n">mode</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">setDisplayValue</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="o">.</span><span class="n">getValue</span><span class="p">())</span>
 
-    <span class="k">def</span> <span class="nf">_format_numeric_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">numeric</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Format numeric values from displayDecimals only (single source of truth).&quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">numeric</span><span class="si">:</span><span class="s2">.</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_display_decimals</span><span class="si">}</span><span class="s2">f</span><span class="si">}</span><span class="s2">&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_format_numeric_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">numeric</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Format numeric values from displayDecimals only (single source of truth)."""</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">numeric</span><span class="si">:</span><span class="s2">.</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_display_decimals</span><span class="si">}</span><span class="s2">f</span><span class="si">}</span><span class="s2">"</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">highPrecisionStorage</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Keep full float precision internally while formatting display text.&quot;&quot;&quot;</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'highPrecisionStorage'</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">highPrecisionStorage</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Keep full float precision internally while formatting display text."""</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_high_precision_storage</span>
 
     <span class="nd">@highPrecisionStorage</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">highPrecisionStorage</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">enabled</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">highPrecisionStorage</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">enabled</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_high_precision_storage</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">enabled</span><span class="p">)</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">displayDecimals</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Number of decimals shown for float settings.&quot;&quot;&quot;</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'displayDecimals'</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">displayDecimals</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Number of decimals shown for float settings."""</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_display_decimals</span>
 
     <span class="nd">@displayDecimals</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">displayDecimals</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">decimals</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">displayDecimals</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">decimals</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_display_decimals</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">decimals</span><span class="p">))</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">setDisplayValue</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="o">.</span><span class="n">getValue</span><span class="p">())</span>
 
 <div class="viewcode-block" id="VCPSettingsLineEdit.value">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsLineEdit.value">[docs]</a>
-    <span class="k">def</span> <span class="nf">value</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the current value normalized to the setting type.&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">value</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Return the current value normalized to the setting type, in the</span>
+<span class="sd">        units the field is shown in -- the INI units unless a display units</span>
+<span class="sd">        source says otherwise (see setDisplayUnitsSource)."""</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="o">.</span><span class="n">value_type</span> <span class="ow">in</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">):</span>
                 <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_high_precision_storage</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_internal_value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_internal_value</span>
-
-                <span class="k">try</span><span class="p">:</span>
-                    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="o">.</span><span class="n">normalizeValue</span><span class="p">(</span><span class="n">cnc_float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="p">()))</span>
-                <span class="k">except</span> <span class="p">(</span><span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
-                    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="o">.</span><span class="n">getValue</span><span class="p">()</span>
+                    <span class="n">stored</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_internal_value</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">try</span><span class="p">:</span>
+                        <span class="n">stored</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="o">.</span><span class="n">normalizeValue</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_entry_value</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="p">()))</span>
+                    <span class="k">except</span> <span class="p">(</span><span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+                        <span class="n">stored</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="o">.</span><span class="n">getValue</span><span class="p">()</span>
+                <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_to_display_number</span><span class="p">(</span><span class="n">stored</span><span class="p">)</span>
 
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="p">()</span>
 
@@ -275,7 +603,7 @@
                 <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="p">()</span></div>
 
 
-    <span class="k">def</span> <span class="nf">formatValue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">formatValue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
         <span class="n">value_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_effective_value_type</span><span class="p">()</span>
 
         <span class="k">if</span> <span class="n">value_type</span> <span class="ow">is</span> <span class="nb">int</span><span class="p">:</span>
@@ -290,7 +618,7 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">setValue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setValue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">value_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_effective_value_type</span><span class="p">()</span>
 
@@ -312,19 +640,19 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_tmp_value</span> <span class="o">=</span> <span class="n">text</span>
 
-    <span class="k">def</span> <span class="nf">onReturnPressed</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">onReturnPressed</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">clearFocus</span><span class="p">()</span>
 
 <div class="viewcode-block" id="VCPSettingsLineEdit.clearValue">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsLineEdit.clearValue">[docs]</a>
     <span class="nd">@Slot</span><span class="p">()</span>
-    <span class="k">def</span> <span class="nf">clearValue</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Clear field while committing the new value through setting channels.</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">clearValue</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Clear field while committing the new value through setting channels.</span>
 
 <span class="sd">        This is intended for Qt Designer signal-slot connections that need a</span>
 <span class="sd">        no-argument slot. For numeric settings, it writes zero (instead of an</span>
 <span class="sd">        empty string) so downstream consumers do not keep stale values.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
             <span class="k">return</span>
@@ -335,59 +663,64 @@
         <span class="k">elif</span> <span class="n">value_type</span> <span class="ow">is</span> <span class="nb">float</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">setValue</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">setValue</span><span class="p">(</span><span class="s2">&quot;&quot;</span><span class="p">)</span></div>
+            <span class="bp">self</span><span class="o">.</span><span class="n">setValue</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span></div>
 
 
-    <span class="k">def</span> <span class="nf">setDisplayValue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+<div class="viewcode-block" id="VCPSettingsLineEdit.setDisplayValue">
+<a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsLineEdit.setDisplayValue">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setDisplayValue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Show a STORED value, in the units the field is shown in."""</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">blockSignals</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
         <span class="k">try</span><span class="p">:</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_has_units</span><span class="p">()</span> <span class="ow">and</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">value</span> <span class="o">!=</span> <span class="s1">''</span><span class="p">:</span>
+                <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_to_display_number</span><span class="p">(</span><span class="n">cnc_float</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">formatValue</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
         <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
             <span class="c1"># Keep widget usable if a user enters an invalid format string.</span>
-            <span class="n">LOG</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">&quot;VCPSettingsLineEdit setDisplayValue fallback due to format error: </span><span class="si">%s</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">blockSignals</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+            <span class="n">LOG</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"VCPSettingsLineEdit setDisplayValue fallback due to format error: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">""</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_shown_text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">blockSignals</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span></div>
+
 
 <div class="viewcode-block" id="VCPSettingsLineEdit.onSettingChanged">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsLineEdit.onSettingChanged">[docs]</a>
-    <span class="k">def</span> <span class="nf">onSettingChanged</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Apply an external setting change to the widget.</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">onSettingChanged</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Apply an external setting change to the widget.</span>
 
 <span class="sd">        Refreshes the high-precision internal cache BEFORE updating the display</span>
 <span class="sd">        -- setSetting()-driven restores (e.g. loading a stored operation back</span>
 <span class="sd">        into a page) must be reflected by value(), not just by the visible</span>
 <span class="sd">        text, otherwise value() keeps returning whatever was last typed into</span>
 <span class="sd">        the field even though the field displays the restored number.</span>
-<span class="sd">        normalizeValue() is lossless for in-range floats, so the setting&#39;s</span>
+<span class="sd">        normalizeValue() is lossless for in-range floats, so the setting's</span>
 <span class="sd">        value is safe to adopt as the new full-precision cache.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_high_precision_storage</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_effective_value_type</span><span class="p">()</span> <span class="ow">is</span> <span class="nb">float</span><span class="p">:</span>
             <span class="k">try</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_internal_value</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
             <span class="k">except</span> <span class="p">(</span><span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
                 <span class="k">pass</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">setDisplayValue</span><span class="p">(</span><span class="n">value</span><span class="p">)</span></div>
+        <span class="bp">self</span><span class="o">.</span><span class="n">setDisplayValue</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">refreshEntryCheck</span><span class="p">()</span></div>
 
 
 <div class="viewcode-block" id="VCPSettingsLineEdit.initialize">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsLineEdit.initialize">[docs]</a>
-    <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="o">=</span> <span class="n">SETTINGS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
 
             <span class="n">val</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="o">.</span><span class="n">getValue</span><span class="p">()</span>
             <span class="n">value_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_effective_value_type</span><span class="p">()</span>
 
-            <span class="n">validator</span> <span class="o">=</span> <span class="kc">None</span>
-            <span class="k">if</span> <span class="n">value_type</span> <span class="ow">is</span> <span class="nb">int</span><span class="p">:</span>
-                <span class="n">validator</span> <span class="o">=</span> <span class="n">QIntValidator</span><span class="p">()</span>
-            <span class="k">elif</span> <span class="n">value_type</span> <span class="ow">is</span> <span class="nb">float</span><span class="p">:</span>
-                <span class="n">validator</span> <span class="o">=</span> <span class="n">QDoubleValidator</span><span class="p">()</span>
-                <span class="c1"># CNC parsing should always use decimal point regardless of OS locale.</span>
-                <span class="n">validator</span><span class="o">.</span><span class="n">setLocale</span><span class="p">(</span><span class="n">QLocale</span><span class="o">.</span><span class="n">c</span><span class="p">())</span>
-                <span class="n">validator</span><span class="o">.</span><span class="n">setDecimals</span><span class="p">(</span><span class="mi">6</span><span class="p">)</span>
-
-            <span class="bp">self</span><span class="o">.</span><span class="n">setValidator</span><span class="p">(</span><span class="n">validator</span><span class="p">)</span>
+            <span class="c1"># Number fields also take arithmetic -- 1.4*25.4, 3/4, (50-12)/2 --</span>
+            <span class="c1"># and, with a units box ticked, a unit (38mm, 600ft),</span>
+            <span class="c1"># all worked out when editing finishes and the answer shown in</span>
+            <span class="c1"># its place (see onEditingFinished). The validator only limits</span>
+            <span class="c1"># which keys can be typed; cnc_eval decides what is a valid entry.</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">setValidator</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_refresh_entry_validator</span><span class="p">()</span>
 
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tmp_value</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">setValue</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_tmp_value</span><span class="p">)</span>
@@ -399,15 +732,34 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">editingFinished</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">onEditingFinished</span><span class="p">)</span></div>
 
 
-    <span class="k">def</span> <span class="nf">onEditingFinished</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">onEditingFinished</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span>
 
         <span class="n">value_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_effective_value_type</span><span class="p">()</span>
 
         <span class="k">if</span> <span class="n">value_type</span> <span class="ow">in</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">):</span>
+            <span class="n">set_entry_state</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_show_refusal</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
+
+            <span class="c1"># Nothing typed: the text is still what the field was showing.</span>
+            <span class="c1"># Storing it would replace the stored value with its rounded</span>
+            <span class="c1"># display -- 1/3 would become 0.3333 just by clicking in and out.</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="p">()</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">_shown_text</span><span class="p">:</span>
+                <span class="k">return</span>
+
+            <span class="c1"># Clearing a number field changes nothing: the stored value is</span>
+            <span class="c1"># shown again. Qt used to refuse to finish editing on an empty</span>
+            <span class="c1"># field, so nothing was written; this keeps that, rather than</span>
+            <span class="c1"># letting an empty field be read as 0.</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="p">()</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">setDisplayValue</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="o">.</span><span class="n">getValue</span><span class="p">())</span>
+                <span class="k">return</span>
+
+            <span class="c1"># An entry that can't be accepted is dropped when the field loses</span>
+            <span class="c1"># focus (Enter never gets here with one -- see keyPressEvent)</span>
             <span class="k">try</span><span class="p">:</span>
-                <span class="n">numeric</span> <span class="o">=</span> <span class="n">cnc_float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="p">())</span>
+                <span class="n">numeric</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_entry_value</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="p">())</span>
             <span class="k">except</span> <span class="p">(</span><span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">setDisplayValue</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="o">.</span><span class="n">getValue</span><span class="p">())</span>
                 <span class="k">return</span>
@@ -429,37 +781,37 @@
 
 <div class="viewcode-block" id="VCPSettingsSlider">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsSlider">[docs]</a>
-<span class="k">class</span> <span class="nc">VCPSettingsSlider</span><span class="p">(</span><span class="n">QSlider</span><span class="p">,</span> <span class="n">VCPAbstractSettingsWidget</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Settings Slider</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">VCPSettingsSlider</span><span class="p">(</span><span class="n">QSlider</span><span class="p">,</span> <span class="n">VCPAbstractSettingsWidget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Settings Slider</span>
 
 <span class="sd">       Set action options like::</span>
 
 <span class="sd">           machine.jog.linear-speed</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
 
-    <span class="n">DEFAULT_RULE_PROPERTY</span> <span class="o">=</span> <span class="s1">&#39;Enable&#39;</span>
+    <span class="n">DEFAULT_RULE_PROPERTY</span> <span class="o">=</span> <span class="s1">'Enable'</span>
     <span class="n">RULE_PROPERTIES</span> <span class="o">=</span> <span class="n">VCPAbstractSettingsWidget</span><span class="o">.</span><span class="n">RULE_PROPERTIES</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
     <span class="n">RULE_PROPERTIES</span><span class="o">.</span><span class="n">update</span><span class="p">({</span>
-        <span class="s1">&#39;Value&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;setValue&#39;</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span>
+        <span class="s1">'Value'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'setValue'</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span>
     <span class="p">})</span>
 
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">VCPSettingsSlider</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">parent</span><span class="o">=</span><span class="n">parent</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span> <span class="o">=</span> <span class="s1">''</span>
 
-    <span class="k">def</span> <span class="nf">setDisplayValue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setDisplayValue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">blockSignals</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setValue</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">blockSignals</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">mouseDoubleClickEvent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">mouseDoubleClickEvent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setValue</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="VCPSettingsSlider.initialize">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsSlider.initialize">[docs]</a>
-    <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="o">=</span> <span class="n">SETTINGS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="o">.</span><span class="n">max_value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -476,26 +828,26 @@
 
 <div class="viewcode-block" id="VCPSettingsSpinBox">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsSpinBox">[docs]</a>
-<span class="k">class</span> <span class="nc">VCPSettingsSpinBox</span><span class="p">(</span><span class="n">QSpinBox</span><span class="p">,</span> <span class="n">VCPAbstractSettingsWidget</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Settings SpinBox&quot;&quot;&quot;</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">VCPSettingsSpinBox</span><span class="p">(</span><span class="n">QSpinBox</span><span class="p">,</span> <span class="n">VCPAbstractSettingsWidget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Settings SpinBox"""</span>
 
-    <span class="n">DEFAULT_RULE_PROPERTY</span> <span class="o">=</span> <span class="s1">&#39;Enable&#39;</span>
+    <span class="n">DEFAULT_RULE_PROPERTY</span> <span class="o">=</span> <span class="s1">'Enable'</span>
     <span class="n">RULE_PROPERTIES</span> <span class="o">=</span> <span class="n">VCPAbstractSettingsWidget</span><span class="o">.</span><span class="n">RULE_PROPERTIES</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
     <span class="n">RULE_PROPERTIES</span><span class="o">.</span><span class="n">update</span><span class="p">({</span>
-        <span class="s1">&#39;Value&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;setValue&#39;</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span>
+        <span class="s1">'Value'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'setValue'</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span>
     <span class="p">})</span>
 
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">VCPSettingsSpinBox</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">parent</span><span class="o">=</span><span class="n">parent</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">setDisplayValue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setDisplayValue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">blockSignals</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setValue</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">blockSignals</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
 
 <div class="viewcode-block" id="VCPSettingsSpinBox.initialize">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsSpinBox.initialize">[docs]</a>
-    <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="o">=</span> <span class="n">SETTINGS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="o">.</span><span class="n">max_value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -512,29 +864,29 @@
 
 <div class="viewcode-block" id="VCPSettingsDoubleSpinBox">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsDoubleSpinBox">[docs]</a>
-<span class="k">class</span> <span class="nc">VCPSettingsDoubleSpinBox</span><span class="p">(</span><span class="n">QDoubleSpinBox</span><span class="p">,</span> <span class="n">VCPAbstractSettingsWidget</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Settings DoubleSpinBox&quot;&quot;&quot;</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">VCPSettingsDoubleSpinBox</span><span class="p">(</span><span class="n">QDoubleSpinBox</span><span class="p">,</span> <span class="n">VCPAbstractSettingsWidget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Settings DoubleSpinBox"""</span>
 
-    <span class="n">DEFAULT_RULE_PROPERTY</span> <span class="o">=</span> <span class="s1">&#39;Enable&#39;</span>
+    <span class="n">DEFAULT_RULE_PROPERTY</span> <span class="o">=</span> <span class="s1">'Enable'</span>
     <span class="n">RULE_PROPERTIES</span> <span class="o">=</span> <span class="n">VCPAbstractSettingsWidget</span><span class="o">.</span><span class="n">RULE_PROPERTIES</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
     <span class="n">RULE_PROPERTIES</span><span class="o">.</span><span class="n">update</span><span class="p">({</span>
-        <span class="s1">&#39;Value&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;setValue&#39;</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span>
+        <span class="s1">'Value'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'setValue'</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span>
     <span class="p">})</span>
 
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">VCPSettingsDoubleSpinBox</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">parent</span><span class="o">=</span><span class="n">parent</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">setDisplayValue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setDisplayValue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">blockSignals</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setValue</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">blockSignals</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">editingEnded</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">editingEnded</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="o">.</span><span class="n">setValue</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">())</span>
 
 <div class="viewcode-block" id="VCPSettingsDoubleSpinBox.initialize">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsDoubleSpinBox.initialize">[docs]</a>
-    <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="o">=</span> <span class="n">SETTINGS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="o">.</span><span class="n">max_value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -552,26 +904,26 @@
 
 <div class="viewcode-block" id="VCPSettingsCheckBox">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsCheckBox">[docs]</a>
-<span class="k">class</span> <span class="nc">VCPSettingsCheckBox</span><span class="p">(</span><span class="n">QCheckBox</span><span class="p">,</span> <span class="n">VCPAbstractSettingsWidget</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Settings CheckBox&quot;&quot;&quot;</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">VCPSettingsCheckBox</span><span class="p">(</span><span class="n">QCheckBox</span><span class="p">,</span> <span class="n">VCPAbstractSettingsWidget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Settings CheckBox"""</span>
 
-    <span class="n">DEFAULT_RULE_PROPERTY</span> <span class="o">=</span> <span class="s1">&#39;Enable&#39;</span>
+    <span class="n">DEFAULT_RULE_PROPERTY</span> <span class="o">=</span> <span class="s1">'Enable'</span>
     <span class="n">RULE_PROPERTIES</span> <span class="o">=</span> <span class="n">VCPAbstractSettingsWidget</span><span class="o">.</span><span class="n">RULE_PROPERTIES</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
     <span class="n">RULE_PROPERTIES</span><span class="o">.</span><span class="n">update</span><span class="p">({</span>
-        <span class="s1">&#39;Checked&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;setChecked&#39;</span><span class="p">,</span> <span class="nb">bool</span><span class="p">],</span>
+        <span class="s1">'Checked'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'setChecked'</span><span class="p">,</span> <span class="nb">bool</span><span class="p">],</span>
     <span class="p">})</span>
 
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">VCPSettingsCheckBox</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">parent</span><span class="o">=</span><span class="n">parent</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">setDisplayChecked</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">checked</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setDisplayChecked</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">checked</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">blockSignals</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setChecked</span><span class="p">(</span><span class="n">checked</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">blockSignals</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
 
 <div class="viewcode-block" id="VCPSettingsCheckBox.initialize">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsCheckBox.initialize">[docs]</a>
-    <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="o">=</span> <span class="n">SETTINGS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
 
@@ -588,33 +940,33 @@
 
 <div class="viewcode-block" id="VCPSettingsPushButton">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsPushButton">[docs]</a>
-<span class="k">class</span> <span class="nc">VCPSettingsPushButton</span><span class="p">(</span><span class="n">QPushButton</span><span class="p">,</span> <span class="n">VCPAbstractSettingsWidget</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Settings PushButton with configurable output type and fail-fast validation&quot;&quot;&quot;</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">VCPSettingsPushButton</span><span class="p">(</span><span class="n">QPushButton</span><span class="p">,</span> <span class="n">VCPAbstractSettingsWidget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Settings PushButton with configurable output type and fail-fast validation"""</span>
 
-    <span class="n">DEFAULT_RULE_PROPERTY</span> <span class="o">=</span> <span class="s1">&#39;Enable&#39;</span>
+    <span class="n">DEFAULT_RULE_PROPERTY</span> <span class="o">=</span> <span class="s1">'Enable'</span>
     <span class="n">RULE_PROPERTIES</span> <span class="o">=</span> <span class="n">VCPAbstractSettingsWidget</span><span class="o">.</span><span class="n">RULE_PROPERTIES</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
     <span class="n">RULE_PROPERTIES</span><span class="o">.</span><span class="n">update</span><span class="p">({</span>
-        <span class="s1">&#39;Text&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;setText&#39;</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span>
-        <span class="s1">&#39;Checked&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;setChecked&#39;</span><span class="p">,</span> <span class="nb">bool</span><span class="p">],</span>
+        <span class="s1">'Text'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'setText'</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span>
+        <span class="s1">'Checked'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'setChecked'</span><span class="p">,</span> <span class="nb">bool</span><span class="p">],</span>
     <span class="p">})</span>
 
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">VCPSettingsPushButton</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">parent</span><span class="o">=</span><span class="n">parent</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setCheckable</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setEnabled</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
         <span class="c1"># Property to control output type</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_output_as_int</span> <span class="o">=</span> <span class="kc">False</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">outputAsInt</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;If True, value() returns 0/1 integers. If False (default), returns True/False booleans.&quot;&quot;&quot;</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'outputAsInt'</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">outputAsInt</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""If True, value() returns 0/1 integers. If False (default), returns True/False booleans."""</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_output_as_int</span>
 
     <span class="nd">@outputAsInt</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">outputAsInt</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">use_int</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">outputAsInt</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">use_int</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_output_as_int</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">use_int</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">setDisplayChecked</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">checked</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setDisplayChecked</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">checked</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">blockSignals</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setChecked</span><span class="p">(</span><span class="n">checked</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">blockSignals</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
@@ -622,8 +974,8 @@
     <span class="c1"># Provide value() method with configurable output type</span>
 <div class="viewcode-block" id="VCPSettingsPushButton.value">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsPushButton.value">[docs]</a>
-    <span class="k">def</span> <span class="nf">value</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the current checked state as boolean or integer based on outputAsInt property&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">value</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Return the current checked state as boolean or integer based on outputAsInt property"""</span>
         <span class="n">checked_state</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">isChecked</span><span class="p">()</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_output_as_int</span><span class="p">:</span>
             <span class="k">return</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">checked_state</span> <span class="k">else</span> <span class="mi">0</span>  <span class="c1"># Return integer 0/1</span>
@@ -634,8 +986,8 @@
     <span class="c1"># Provide setValue() method that handles both int and bool inputs</span>
 <div class="viewcode-block" id="VCPSettingsPushButton.setValue">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsPushButton.setValue">[docs]</a>
-    <span class="k">def</span> <span class="nf">setValue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Set the checked state from a boolean, integer, or compatible value with fail-fast validation&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setValue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Set the checked state from a boolean, integer, or compatible value with fail-fast validation"""</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bool</span><span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">setChecked</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
         <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">)):</span>
@@ -644,9 +996,9 @@
         <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
             <span class="c1"># Handle string representations of both boolean and integer values</span>
             <span class="n">value_lower</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-            <span class="k">if</span> <span class="n">value_lower</span> <span class="ow">in</span> <span class="p">[</span><span class="s1">&#39;true&#39;</span><span class="p">,</span> <span class="s1">&#39;1&#39;</span><span class="p">,</span> <span class="s1">&#39;yes&#39;</span><span class="p">,</span> <span class="s1">&#39;on&#39;</span><span class="p">]:</span>
+            <span class="k">if</span> <span class="n">value_lower</span> <span class="ow">in</span> <span class="p">[</span><span class="s1">'true'</span><span class="p">,</span> <span class="s1">'1'</span><span class="p">,</span> <span class="s1">'yes'</span><span class="p">,</span> <span class="s1">'on'</span><span class="p">]:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">setChecked</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
-            <span class="k">elif</span> <span class="n">value_lower</span> <span class="ow">in</span> <span class="p">[</span><span class="s1">&#39;false&#39;</span><span class="p">,</span> <span class="s1">&#39;0&#39;</span><span class="p">,</span> <span class="s1">&#39;no&#39;</span><span class="p">,</span> <span class="s1">&#39;off&#39;</span><span class="p">]:</span>
+            <span class="k">elif</span> <span class="n">value_lower</span> <span class="ow">in</span> <span class="p">[</span><span class="s1">'false'</span><span class="p">,</span> <span class="s1">'0'</span><span class="p">,</span> <span class="s1">'no'</span><span class="p">,</span> <span class="s1">'off'</span><span class="p">]:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">setChecked</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="c1"># Fail fast: string must be convertible to integer</span>
@@ -659,10 +1011,10 @@
     <span class="c1"># Override text() to return numeric value as string when outputAsInt is enabled</span>
 <div class="viewcode-block" id="VCPSettingsPushButton.text">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsPushButton.text">[docs]</a>
-    <span class="k">def</span> <span class="nf">text</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return string representation of value for parameter collection&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">text</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Return string representation of value for parameter collection"""</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_output_as_int</span><span class="p">:</span>
-            <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">())</span>  <span class="c1"># Returns &quot;0&quot; or &quot;1&quot;</span>
+            <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">())</span>  <span class="c1"># Returns "0" or "1"</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="c1"># Return the actual button text for normal buttons</span>
             <span class="k">return</span> <span class="nb">super</span><span class="p">(</span><span class="n">VCPSettingsPushButton</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">text</span><span class="p">()</span></div>
@@ -671,22 +1023,22 @@
     <span class="c1"># Settings persistence with proper type handling</span>
 <div class="viewcode-block" id="VCPSettingsPushButton.getSettingsValue">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsPushButton.getSettingsValue">[docs]</a>
-    <span class="k">def</span> <span class="nf">getSettingsValue</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Get value for settings persistence using configured output type&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">getSettingsValue</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Get value for settings persistence using configured output type"""</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">()</span>  <span class="c1"># Uses the configurable output type</span></div>
 
 
 <div class="viewcode-block" id="VCPSettingsPushButton.setSettingsValue">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsPushButton.setSettingsValue">[docs]</a>
-    <span class="k">def</span> <span class="nf">setSettingsValue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Set value from settings persistence&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setSettingsValue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Set value from settings persistence"""</span>
         <span class="c1"># Use the setValue method which handles all input types</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setValue</span><span class="p">(</span><span class="n">value</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="VCPSettingsPushButton.initialize">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsPushButton.initialize">[docs]</a>
-    <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="o">=</span> <span class="n">SETTINGS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">setEnabled</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
@@ -698,9 +1050,9 @@
             <span class="c1"># Emit the value in the configured output type</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">toggled</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">())</span>
 
-            <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span><span class="p">)</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">&#39;backplot.&#39;</span><span class="p">):</span>
+            <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span><span class="p">)</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'backplot.'</span><span class="p">):</span>
                 <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
-                    <span class="s2">&quot;[vtk-diag] button </span><span class="si">%r</span><span class="s2"> bound to </span><span class="si">%s</span><span class="s2">, initial value </span><span class="si">%r</span><span class="s2">&quot;</span><span class="p">,</span>
+                    <span class="s2">"[vtk-diag] button </span><span class="si">%r</span><span class="s2"> bound to </span><span class="si">%s</span><span class="s2">, initial value </span><span class="si">%r</span><span class="s2">"</span><span class="p">,</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">objectName</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span>
                 <span class="p">)</span>
 
@@ -711,15 +1063,15 @@
 
 
     <span class="c1"># Wrapper method to emit the correct value type to settings</span>
-    <span class="k">def</span> <span class="nf">_onToggled</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">checked</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Internal method to emit the correct value type based on outputAsInt property&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_onToggled</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">checked</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Internal method to emit the correct value type based on outputAsInt property"""</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">value_to_store</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">()</span>  <span class="c1"># Uses the configurable output type</span>
             <span class="c1"># Temporary diagnostics for the backplot display-option buttons.</span>
             <span class="c1"># Proves the click reached the setting layer. Remove when resolved.</span>
-            <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span><span class="p">)</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">&#39;backplot.&#39;</span><span class="p">):</span>
+            <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span><span class="p">)</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'backplot.'</span><span class="p">):</span>
                 <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
-                    <span class="s2">&quot;[vtk-diag] button </span><span class="si">%r</span><span class="s2"> toggled -&gt; </span><span class="si">%s</span><span class="s2"> = </span><span class="si">%r</span><span class="s2"> (checked=</span><span class="si">%r</span><span class="s2">)&quot;</span><span class="p">,</span>
+                    <span class="s2">"[vtk-diag] button </span><span class="si">%r</span><span class="s2"> toggled -&gt; </span><span class="si">%s</span><span class="s2"> = </span><span class="si">%r</span><span class="s2"> (checked=</span><span class="si">%r</span><span class="s2">)"</span><span class="p">,</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">objectName</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span><span class="p">,</span> <span class="n">value_to_store</span><span class="p">,</span> <span class="n">checked</span><span class="p">,</span>
                 <span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="o">.</span><span class="n">setValue</span><span class="p">(</span><span class="n">value_to_store</span><span class="p">)</span></div>
@@ -728,27 +1080,27 @@
 
 <div class="viewcode-block" id="VCPSettingsComboBox">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsComboBox">[docs]</a>
-<span class="k">class</span> <span class="nc">VCPSettingsComboBox</span><span class="p">(</span><span class="n">QComboBox</span><span class="p">,</span> <span class="n">VCPAbstractSettingsWidget</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Settings ComboBox&quot;&quot;&quot;</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">VCPSettingsComboBox</span><span class="p">(</span><span class="n">QComboBox</span><span class="p">,</span> <span class="n">VCPAbstractSettingsWidget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Settings ComboBox"""</span>
 
-    <span class="n">DEFAULT_RULE_PROPERTY</span> <span class="o">=</span> <span class="s1">&#39;Enable&#39;</span>
+    <span class="n">DEFAULT_RULE_PROPERTY</span> <span class="o">=</span> <span class="s1">'Enable'</span>
 
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">VCPSettingsComboBox</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">parent</span><span class="o">=</span><span class="n">parent</span><span class="p">)</span>
         <span class="c1"># Backward-compatible default: persist index unless explicitly disabled.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_store_index</span> <span class="o">=</span> <span class="kc">True</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">storeIndex</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'storeIndex'</span><span class="p">,</span> <span class="kc">True</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">storeIndex</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_store_index</span>
 
     <span class="nd">@storeIndex</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">storeIndex</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">storeIndex</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_store_index</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">_stores_index</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return True when this combo should persist index values.&quot;&quot;&quot;</span>
-        <span class="n">prop</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">property</span><span class="p">(</span><span class="s1">&#39;storeIndex&#39;</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_stores_index</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Return True when this combo should persist index values."""</span>
+        <span class="n">prop</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">property</span><span class="p">(</span><span class="s1">'storeIndex'</span><span class="p">)</span>
         <span class="c1"># Backward compatibility: if property is absent, keep legacy index behavior.</span>
         <span class="k">if</span> <span class="n">prop</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">wants_index</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_store_index</span><span class="p">)</span>
@@ -759,9 +1111,9 @@
         <span class="c1"># Some .ui loaders can return dynamic properties as strings.</span>
         <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">prop</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
             <span class="n">normalized</span> <span class="o">=</span> <span class="n">prop</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-            <span class="k">if</span> <span class="n">normalized</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">&#39;false&#39;</span><span class="p">,</span> <span class="s1">&#39;0&#39;</span><span class="p">,</span> <span class="s1">&#39;no&#39;</span><span class="p">,</span> <span class="s1">&#39;off&#39;</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">normalized</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'false'</span><span class="p">,</span> <span class="s1">'0'</span><span class="p">,</span> <span class="s1">'no'</span><span class="p">,</span> <span class="s1">'off'</span><span class="p">):</span>
                 <span class="n">wants_index</span> <span class="o">=</span> <span class="kc">False</span>
-            <span class="k">elif</span> <span class="n">normalized</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">&#39;true&#39;</span><span class="p">,</span> <span class="s1">&#39;1&#39;</span><span class="p">,</span> <span class="s1">&#39;yes&#39;</span><span class="p">,</span> <span class="s1">&#39;on&#39;</span><span class="p">):</span>
+            <span class="k">elif</span> <span class="n">normalized</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'true'</span><span class="p">,</span> <span class="s1">'1'</span><span class="p">,</span> <span class="s1">'yes'</span><span class="p">,</span> <span class="s1">'on'</span><span class="p">):</span>
                 <span class="n">wants_index</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">wants_index</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">prop</span><span class="p">)</span>
@@ -780,8 +1132,8 @@
 
         <span class="k">return</span> <span class="kc">True</span>
 
-    <span class="k">def</span> <span class="nf">_item_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return item text converted to the underlying setting value type.&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_item_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Return item text converted to the underlying setting value type."""</span>
         <span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">itemText</span><span class="p">(</span><span class="n">index</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">text</span>
@@ -791,11 +1143,11 @@
             <span class="k">try</span><span class="p">:</span>
                 <span class="k">return</span> <span class="n">value_type</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
             <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-                <span class="c1"># Labels like &quot;2x&quot; or &quot;0.5x&quot; carry the actual numeric value</span>
+                <span class="c1"># Labels like "2x" or "0.5x" carry the actual numeric value</span>
                 <span class="c1"># plus a unit/multiplier suffix - extract it directly rather</span>
                 <span class="c1"># than falling back to interpolation, which only works when</span>
-                <span class="c1"># combo values are evenly spaced (e.g. &quot;1x/2x/4x/8x/...&quot;).</span>
-                <span class="n">match</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">r</span><span class="s1">&#39;^\s*([-+]?\d*\.?\d+)&#39;</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+                <span class="c1"># combo values are evenly spaced (e.g. "1x/2x/4x/8x/...").</span>
+                <span class="n">match</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">r</span><span class="s1">'^\s*([-+]?\d*\.?\d+)'</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
                 <span class="k">if</span> <span class="n">match</span><span class="p">:</span>
                     <span class="k">try</span><span class="p">:</span>
                         <span class="k">return</span> <span class="n">value_type</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)))</span>
@@ -810,12 +1162,12 @@
                 <span class="k">return</span> <span class="n">text</span>
         <span class="k">return</span> <span class="n">text</span>
 
-    <span class="k">def</span> <span class="nf">_infer_numeric_value_from_index</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Infer numeric setting value from combo index using setting range.</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_infer_numeric_value_from_index</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Infer numeric setting value from combo index using setting range.</span>
 
 <span class="sd">        This supports legacy configs where int/float settings use semantic</span>
 <span class="sd">        combo labels without enum options.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">None</span>
 
@@ -823,8 +1175,8 @@
         <span class="k">if</span> <span class="n">value_type</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">):</span>
             <span class="k">return</span> <span class="kc">None</span>
 
-        <span class="n">min_value</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="p">,</span> <span class="s1">&#39;min_value&#39;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-        <span class="n">max_value</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="p">,</span> <span class="s1">&#39;max_value&#39;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">min_value</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="p">,</span> <span class="s1">'min_value'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">max_value</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="p">,</span> <span class="s1">'max_value'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="n">min_value</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">max_value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">None</span>
@@ -848,41 +1200,41 @@
 
         <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">candidate</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">_set_display_from_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Select combobox entry matching a persisted setting value.</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_set_display_from_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Select combobox entry matching a persisted setting value.</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            str: &#39;value&#39; when matched by value/text,</span>
-<span class="sd">                 &#39;index&#39; when matched using legacy index fallback,</span>
-<span class="sd">                 &#39;&#39; when no match was found.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">            str: 'value' when matched by value/text,</span>
+<span class="sd">                 'index' when matched using legacy index fallback,</span>
+<span class="sd">                 '' when no match was found.</span>
+<span class="sd">        """</span>
         <span class="c1"># First try exact typed/text matching against combo item values.</span>
         <span class="k">for</span> <span class="n">idx</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">count</span><span class="p">()):</span>
             <span class="n">item_value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_item_value</span><span class="p">(</span><span class="n">idx</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">item_value</span> <span class="o">==</span> <span class="n">value</span> <span class="ow">or</span> <span class="nb">str</span><span class="p">(</span><span class="n">item_value</span><span class="p">)</span> <span class="o">==</span> <span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">setDisplayIndex</span><span class="p">(</span><span class="n">idx</span><span class="p">)</span>
-                <span class="k">return</span> <span class="s1">&#39;value&#39;</span>
+                <span class="k">return</span> <span class="s1">'value'</span>
 
         <span class="c1"># Backward compatibility: if value looks like an index, accept it.</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">and</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">value</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">count</span><span class="p">():</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">setDisplayIndex</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-            <span class="k">return</span> <span class="s1">&#39;index&#39;</span>
+            <span class="k">return</span> <span class="s1">'index'</span>
 
-        <span class="k">return</span> <span class="s1">&#39;&#39;</span>
+        <span class="k">return</span> <span class="s1">''</span>
 
-    <span class="k">def</span> <span class="nf">_store_selected_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Persist selected value (not index) when storeIndex is disabled.&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_store_selected_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Persist selected value (not index) when storeIndex is disabled."""</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">index</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
             <span class="k">return</span>
         <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_item_value</span><span class="p">(</span><span class="n">index</span><span class="p">)</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="o">.</span><span class="n">setValue</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
         <span class="k">except</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">):</span>
-            <span class="n">LOG</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">&quot;Could not store combo value </span><span class="si">%r</span><span class="s2"> for setting </span><span class="si">%r</span><span class="s2">&quot;</span><span class="p">,</span>
-                        <span class="n">value</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="p">,</span> <span class="s1">&#39;name&#39;</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
+            <span class="n">LOG</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Could not store combo value </span><span class="si">%r</span><span class="s2"> for setting </span><span class="si">%r</span><span class="s2">"</span><span class="p">,</span>
+                        <span class="n">value</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="p">,</span> <span class="s1">'name'</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
 
-    <span class="k">def</span> <span class="nf">_apply_setting_update_store_index</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Update display for store-index mode from either index or item value.&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_apply_setting_update_store_index</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Update display for store-index mode from either index or item value."""</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">count</span><span class="p">()</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
             <span class="k">return</span>
 
@@ -892,8 +1244,8 @@
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_set_display_from_value</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">_resolve_display_after_items_inserted</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Ensure a valid selection after dynamic item population.&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_resolve_display_after_items_inserted</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Ensure a valid selection after dynamic item population."""</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">count</span><span class="p">()</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
             <span class="k">return</span>
 
@@ -902,12 +1254,12 @@
 
         <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="o">.</span><span class="n">getValue</span><span class="p">()</span>
         <span class="n">match_mode</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_set_display_from_value</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">match_mode</span> <span class="o">==</span> <span class="s1">&#39;&#39;</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">match_mode</span> <span class="o">==</span> <span class="s1">''</span><span class="p">:</span>
             <span class="n">default_match</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_set_display_from_value</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="o">.</span><span class="n">default_value</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">default_match</span> <span class="o">==</span> <span class="s1">&#39;&#39;</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">default_match</span> <span class="o">==</span> <span class="s1">''</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">setDisplayIndex</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">setDisplayIndex</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setDisplayIndex</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">blockSignals</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">count</span><span class="p">()</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
@@ -926,7 +1278,7 @@
 
 <div class="viewcode-block" id="VCPSettingsComboBox.initialize">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.setting_slider.VCPSettingsComboBox.initialize">[docs]</a>
-    <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="o">=</span> <span class="n">SETTINGS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
 
@@ -949,24 +1301,24 @@
             <span class="c1"># their selection when items are inserted to avoid a blank state.</span>
             <span class="n">model</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="p">()</span>
             <span class="n">needs_late_population_watch</span> <span class="o">=</span> <span class="p">(</span><span class="ow">not</span> <span class="n">had_items_before</span><span class="p">)</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">count</span><span class="p">()</span> <span class="o">==</span> <span class="mi">0</span>
-            <span class="k">if</span> <span class="n">needs_late_population_watch</span> <span class="ow">and</span> <span class="n">model</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">&#39;_rows_inserted_connected&#39;</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">needs_late_population_watch</span> <span class="ow">and</span> <span class="n">model</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">'_rows_inserted_connected'</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
                 <span class="n">model</span><span class="o">.</span><span class="n">rowsInserted</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span>
                     <span class="n">safe_qt_callback</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolve_display_after_items_inserted</span><span class="p">)</span>
                 <span class="p">)</span>
-                <span class="nb">setattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">&#39;_rows_inserted_connected&#39;</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+                <span class="nb">setattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">'_rows_inserted_connected'</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
 
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stores_index</span><span class="p">():</span>
                 <span class="c1"># Prefer index when valid; otherwise support value-based fallback.</span>
-                <span class="n">match_mode</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span>
+                <span class="n">match_mode</span> <span class="o">=</span> <span class="s1">''</span>
                 <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">and</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">value</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">count</span><span class="p">():</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">setDisplayIndex</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-                    <span class="n">match_mode</span> <span class="o">=</span> <span class="s1">&#39;index&#39;</span>
+                    <span class="n">match_mode</span> <span class="o">=</span> <span class="s1">'index'</span>
                 <span class="k">else</span><span class="p">:</span>
                     <span class="n">match_mode</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_set_display_from_value</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
-                <span class="k">if</span> <span class="n">match_mode</span> <span class="o">==</span> <span class="s1">&#39;&#39;</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">match_mode</span> <span class="o">==</span> <span class="s1">''</span><span class="p">:</span>
                     <span class="n">default_match</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_set_display_from_value</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="o">.</span><span class="n">default_value</span><span class="p">)</span>
-                    <span class="k">if</span> <span class="n">default_match</span> <span class="o">==</span> <span class="s1">&#39;&#39;</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">default_match</span> <span class="o">==</span> <span class="s1">''</span><span class="p">:</span>
                         <span class="bp">self</span><span class="o">.</span><span class="n">setDisplayIndex</span><span class="p">(</span><span class="mi">0</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">count</span><span class="p">()</span> <span class="k">else</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
 
                 <span class="bp">self</span><span class="o">.</span><span class="n">currentIndexChanged</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">currentIndex</span><span class="p">())</span>
@@ -977,29 +1329,29 @@
                 <span class="n">match_mode</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_set_display_from_value</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
                 <span class="c1"># Migrate legacy index-based persisted values to real item values.</span>
-                <span class="k">if</span> <span class="n">match_mode</span> <span class="o">==</span> <span class="s1">&#39;index&#39;</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">match_mode</span> <span class="o">==</span> <span class="s1">'index'</span><span class="p">:</span>
                     <span class="n">migrated_value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_item_value</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">currentIndex</span><span class="p">())</span>
                     <span class="k">try</span><span class="p">:</span>
                         <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="o">.</span><span class="n">setValue</span><span class="p">(</span><span class="n">migrated_value</span><span class="p">)</span>
                     <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
                         <span class="n">LOG</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
-                            <span class="s2">&quot;Failed to migrate legacy index value &#39;</span><span class="si">%s</span><span class="s2">&#39; for setting &#39;</span><span class="si">%s</span><span class="s2">&#39;: </span><span class="si">%s</span><span class="s2">&quot;</span><span class="p">,</span>
+                            <span class="s2">"Failed to migrate legacy index value '</span><span class="si">%s</span><span class="s2">' for setting '</span><span class="si">%s</span><span class="s2">': </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
                             <span class="n">value</span><span class="p">,</span>
                             <span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span><span class="p">,</span>
                             <span class="n">e</span><span class="p">,</span>
                         <span class="p">)</span>
 
                 <span class="c1"># If persisted data is invalid, fall back to default setting value.</span>
-                <span class="k">elif</span> <span class="n">match_mode</span> <span class="o">==</span> <span class="s1">&#39;&#39;</span><span class="p">:</span>
+                <span class="k">elif</span> <span class="n">match_mode</span> <span class="o">==</span> <span class="s1">''</span><span class="p">:</span>
                     <span class="n">default_match</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_set_display_from_value</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="o">.</span><span class="n">default_value</span><span class="p">)</span>
-                    <span class="k">if</span> <span class="n">default_match</span> <span class="o">==</span> <span class="s1">&#39;&#39;</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">default_match</span> <span class="o">==</span> <span class="s1">''</span><span class="p">:</span>
                         <span class="bp">self</span><span class="o">.</span><span class="n">setDisplayIndex</span><span class="p">(</span><span class="mi">0</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">count</span><span class="p">()</span> <span class="k">else</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
                     <span class="k">try</span><span class="p">:</span>
                         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">currentIndex</span><span class="p">()</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">:</span>
                             <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="o">.</span><span class="n">setValue</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_item_value</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">currentIndex</span><span class="p">()))</span>
                     <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
                         <span class="n">LOG</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
-                            <span class="s2">&quot;Failed to restore default for setting &#39;</span><span class="si">%s</span><span class="s2">&#39;: </span><span class="si">%s</span><span class="s2">&quot;</span><span class="p">,</span>
+                            <span class="s2">"Failed to restore default for setting '</span><span class="si">%s</span><span class="s2">': </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
                             <span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span><span class="p">,</span>
                             <span class="n">e</span><span class="p">,</span>
                         <span class="p">)</span>

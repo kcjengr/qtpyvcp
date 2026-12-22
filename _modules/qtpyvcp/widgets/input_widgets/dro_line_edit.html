@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>qtpyvcp.widgets.input_widgets.dro_line_edit &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
 
   
@@ -115,51 +115,124 @@
            <div itemprop="articleBody">
              
   <h1>Source code for qtpyvcp.widgets.input_widgets.dro_line_edit</h1><div class="highlight"><pre>
-<span></span><span class="sd">&quot;&quot;&quot;</span>
+<span></span><span class="sd">"""</span>
 <span class="sd">DROLineEdit</span>
 <span class="sd">-----------</span>
 
-<span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">"""</span>
 
-<span class="kn">import</span> <span class="nn">os</span>
-<span class="kn">from</span> <span class="nn">PySide6.QtCore</span> <span class="kn">import</span> <span class="n">Qt</span><span class="p">,</span> <span class="n">Property</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.widgets.base_widgets.eval_line_edit</span> <span class="kn">import</span> <span class="n">EvalLineEdit</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtCore</span><span class="w"> </span><span class="kn">import</span> <span class="n">Qt</span><span class="p">,</span> <span class="n">Property</span><span class="p">,</span> <span class="n">QRegularExpression</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtGui</span><span class="w"> </span><span class="kn">import</span> <span class="n">QRegularExpressionValidator</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtWidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">QLineEdit</span>
 
-<span class="kn">from</span> <span class="nn">qtpyvcp.widgets.base_widgets.dro_base_widget</span> <span class="kn">import</span> <span class="n">DROBaseWidget</span><span class="p">,</span> <span class="n">Axis</span><span class="p">,</span> <span class="n">LatheMode</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.actions.machine_actions</span> <span class="kn">import</span> <span class="n">issue_mdi</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets.base_widgets.dro_base_widget</span><span class="w"> </span><span class="kn">import</span> <span class="n">DROBaseWidget</span><span class="p">,</span> <span class="n">Axis</span><span class="p">,</span> <span class="n">LatheMode</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.actions.machine_actions</span><span class="w"> </span><span class="kn">import</span> <span class="n">issue_mdi</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities.misc</span><span class="w"> </span><span class="kn">import</span> <span class="n">cnc_eval</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets.input_widgets.entry_units</span><span class="w"> </span><span class="kn">import</span> <span class="n">entry_pattern</span><span class="p">,</span> <span class="n">set_entry_state</span>
 
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities</span> <span class="kn">import</span> <span class="n">logger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">logger</span>
 <span class="n">LOG</span> <span class="o">=</span> <span class="n">logger</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
 
-<span class="n">IN_DESIGNER</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s1">&#39;DESIGNER&#39;</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+<span class="n">IN_DESIGNER</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s1">'DESIGNER'</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
 
 <div class="viewcode-block" id="DROLineEdit">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.dro_line_edit.DROLineEdit">[docs]</a>
-<span class="k">class</span> <span class="nc">DROLineEdit</span><span class="p">(</span><span class="n">EvalLineEdit</span><span class="p">,</span> <span class="n">DROBaseWidget</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;DROLineEdit</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">DROLineEdit</span><span class="p">(</span><span class="n">QLineEdit</span><span class="p">,</span> <span class="n">DROBaseWidget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""DROLineEdit</span>
 
 <span class="sd">    DRO that supports typing in desired position to set work coordinate offset.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
 
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="sd">    An entry follows the same rules as the number fields (cnc_eval): math,</span>
+<span class="sd">    fractions, mixed numbers and power (``^`` or ``**``), and on a linear</span>
+<span class="sd">    axis a unit -- ``25mm``, ``1in``, ``3/4"`` -- converted into the units</span>
+<span class="sd">    the DRO shows, the active G20/G21. An angular axis (A, B, C) is in</span>
+<span class="sd">    degrees and takes no unit. An entry can also work on the current</span>
+<span class="sd">    position: ``+5`` adds, ``-=5`` subtracts, ``*2``, ``/2``, ``^2``, and</span>
+<span class="sd">    ``-`` alone flips the sign, all on the actual position, never the</span>
+<span class="sd">    rounded display.</span>
+
+<span class="sd">    Enter sets the work offset (G10 L20) so the DRO reads the entry. An entry</span>
+<span class="sd">    that can't be accepted stays, marked (``entryState``, see entry_units),</span>
+<span class="sd">    until it is fixed or dropped with Esc. Leaving the field without Enter</span>
+<span class="sd">    always puts the position back: an offset is only ever set by Enter.</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">DROLineEdit</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span>
-        <span class="c1"># Ensure DROBaseWidget initialises (EvalLineEdit.__init__ doesn&#39;t chain)</span>
+        <span class="c1"># Makes sure DROBaseWidget initialises if the cooperative chain does</span>
+        <span class="c1"># not reach it; its own guard stops it running twice</span>
         <span class="n">DROBaseWidget</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">returnPressed</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">onReturnPressed</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">editingFinished</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">onEditingFinished</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">textEdited</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">setCurrentPos</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">textEdited</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_onEntryEdited</span><span class="p">)</span>
 
         <span class="c1">#  issue_mdi.bindOk(widget=self)</span>
         <span class="k">if</span> <span class="n">IN_DESIGNER</span><span class="p">:</span>
             <span class="k">return</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">last_commanded_pos</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">status</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">position</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_anum</span><span class="p">]</span>
 
-    <span class="k">def</span> <span class="nf">onReturnPressed</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_entry_base_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""The unit an entry is in: the units the DRO shows, the active</span>
+<span class="sd">        G20/G21. None on an angular axis -- degrees, which take no unit."""</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_angular_axis</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="s1">'in'</span> <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">status</span><span class="o">.</span><span class="n">program_units</span><span class="p">)</span> <span class="o">==</span> <span class="s1">'in'</span> <span class="k">else</span> <span class="s1">'mm'</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_shows_diameter</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_lathe</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_anum</span> <span class="o">==</span> <span class="n">Axis</span><span class="o">.</span><span class="n">X</span> <span class="ow">and</span> <span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_lathe_mode</span> <span class="o">==</span> <span class="n">LatheMode</span><span class="o">.</span><span class="n">Diameter</span>
+            <span class="ow">or</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_lathe_mode</span> <span class="o">==</span> <span class="n">LatheMode</span><span class="o">.</span><span class="n">Auto</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_g7_active</span><span class="p">))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_current_position</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""The position the DRO shows, unrounded: what +5 or /2 works on."""</span>
+        <span class="n">pos</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">pos</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ref_typ</span><span class="o">.</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">getValue</span><span class="p">()[</span><span class="bp">self</span><span class="o">.</span><span class="n">_anum</span><span class="p">]</span>
+        <span class="k">return</span> <span class="n">pos</span> <span class="o">*</span> <span class="mi">2</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_shows_diameter</span><span class="p">()</span> <span class="k">else</span> <span class="n">pos</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_entry_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""What an entry works out to, in the DRO's own terms (a diameter</span>
+<span class="sd">        where it shows one), or ValueError if it can't be accepted."""</span>
+        <span class="k">return</span> <span class="n">cnc_eval</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_entry_base_unit</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_current_position</span><span class="p">())</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_entry_acceptable</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">text</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+            <span class="c1"># Cleared: Enter sets nothing and shows the position again</span>
+            <span class="k">return</span> <span class="kc">True</span>
         <span class="k">try</span><span class="p">:</span>
-            <span class="n">val</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="p">()</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">&#39;mm&#39;</span><span class="p">,</span> <span class="s1">&#39;&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">&#39;in&#39;</span><span class="p">,</span> <span class="s1">&#39;&#39;</span><span class="p">))</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_entry_value</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="k">return</span> <span class="kc">True</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_onEntryEdited</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Show while typing whether Enter would accept the entry."""</span>
+        <span class="n">set_entry_state</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">'editing'</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_entry_acceptable</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="k">else</span> <span class="s1">'error'</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">focusInEvent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
+        <span class="c1"># The keys a DRO takes: math, and unit letters only on a linear axis.</span>
+        <span class="c1"># Set here rather than once, as the axis is set after construction.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">setValidator</span><span class="p">(</span><span class="n">QRegularExpressionValidator</span><span class="p">(</span><span class="n">QRegularExpression</span><span class="p">(</span>
+            <span class="n">entry_pattern</span><span class="p">(</span><span class="kc">None</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_angular_axis</span> <span class="k">else</span> <span class="s1">'in_mm'</span><span class="p">)),</span> <span class="bp">self</span><span class="p">))</span>
+        <span class="nb">super</span><span class="p">(</span><span class="n">DROLineEdit</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">focusInEvent</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">onReturnPressed</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">set_entry_state</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="p">()</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+            <span class="c1"># Cleared: nothing to set</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">blockSignals</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">clearFocus</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">blockSignals</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+            <span class="nb">super</span><span class="p">(</span><span class="n">DROLineEdit</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">updateValue</span><span class="p">()</span>
+            <span class="k">return</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">val</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_entry_value</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="p">())</span>
+            <span class="c1"># Show the worked-out value, not what was typed (3/4" -&gt; 19.050);</span>
+            <span class="c1"># this also ends the edit, so the display follows the position</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_fmt</span> <span class="o">%</span> <span class="n">val</span><span class="p">)</span>
             <span class="n">g5x_index</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">status</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">g5x_index</span>
-            <span class="n">axis</span> <span class="o">=</span> <span class="s1">&#39;XYZABCUVW&#39;</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_anum</span><span class="p">]</span>
+            <span class="n">axis</span> <span class="o">=</span> <span class="s1">'XYZABCUVW'</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_anum</span><span class="p">]</span>
 
             <span class="n">entered</span> <span class="o">=</span> <span class="n">val</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_lathe</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_anum</span> <span class="o">==</span> <span class="n">Axis</span><span class="o">.</span><span class="n">X</span><span class="p">:</span>
@@ -168,22 +241,22 @@
                 <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lathe_mode</span> <span class="o">==</span> <span class="n">LatheMode</span><span class="o">.</span><span class="n">Radius</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_g7_active</span><span class="p">:</span>
                     <span class="n">val</span> <span class="o">=</span> <span class="n">val</span> <span class="o">*</span> <span class="mi">2</span>
 
-            <span class="n">cmd</span> <span class="o">=</span> <span class="s1">&#39;G10 L20 P</span><span class="si">{0:d}</span><span class="s1"> </span><span class="si">{1}{2:.12f}</span><span class="s1">&#39;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">g5x_index</span><span class="p">,</span> <span class="n">axis</span><span class="p">,</span> <span class="n">val</span><span class="p">)</span>
+            <span class="n">cmd</span> <span class="o">=</span> <span class="s1">'G10 L20 P</span><span class="si">{0:d}</span><span class="s1"> </span><span class="si">{1}{2:.12f}</span><span class="s1">'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">g5x_index</span><span class="p">,</span> <span class="n">axis</span><span class="p">,</span> <span class="n">val</span><span class="p">)</span>
 
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_lathe</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_anum</span> <span class="o">==</span> <span class="n">Axis</span><span class="o">.</span><span class="n">X</span><span class="p">:</span>
                 <span class="c1"># The most useful record when a user reports the X DRO halving</span>
                 <span class="c1"># what they typed. Logged loudly on mismatch so it is findable</span>
                 <span class="c1"># in a screen grab of a DEBUG-level terminal.</span>
                 <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">latheG7Mismatch</span><span class="p">():</span>
-                    <span class="n">LOG</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">&quot;bgred&lt;==== LATHE-DRO G7 MISMATCH ====&gt;&quot;</span><span class="p">)</span>
-                    <span class="n">LOG</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">&quot;bgred&lt;LATHE-DRO&gt; typed=</span><span class="si">%s</span><span class="s2"> sent=</span><span class="si">%s</span><span class="s2"> cmd=</span><span class="si">%r</span><span class="s2">&quot;</span><span class="p">,</span>
+                    <span class="n">LOG</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"bgred&lt;==== LATHE-DRO G7 MISMATCH ====&gt;"</span><span class="p">)</span>
+                    <span class="n">LOG</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"bgred&lt;LATHE-DRO&gt; typed=</span><span class="si">%s</span><span class="s2"> sent=</span><span class="si">%s</span><span class="s2"> cmd=</span><span class="si">%r</span><span class="s2">"</span><span class="p">,</span>
                                 <span class="n">entered</span><span class="p">,</span> <span class="n">val</span><span class="p">,</span> <span class="n">cmd</span><span class="p">)</span>
-                    <span class="n">LOG</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">&quot;bgred&lt;LATHE-DRO&gt; </span><span class="si">%s</span><span class="s2">&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">latheStateSummary</span><span class="p">())</span>
-                    <span class="n">LOG</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">&quot;bgred&lt;LATHE-DRO&gt; DRO will display radius while &quot;</span>
-                                <span class="s2">&quot;the machine is in diameter mode; the stored &quot;</span>
-                                <span class="s2">&quot;offset is correct&quot;</span><span class="p">)</span>
+                    <span class="n">LOG</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"bgred&lt;LATHE-DRO&gt; </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">latheStateSummary</span><span class="p">())</span>
+                    <span class="n">LOG</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"bgred&lt;LATHE-DRO&gt; DRO will display radius while "</span>
+                                <span class="s2">"the machine is in diameter mode; the stored "</span>
+                                <span class="s2">"offset is correct"</span><span class="p">)</span>
                 <span class="k">else</span><span class="p">:</span>
-                    <span class="n">LOG</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;cyan&lt;LATHE-DRO entry&gt; typed=</span><span class="si">%s</span><span class="s2"> sent=</span><span class="si">%s</span><span class="s2"> cmd=</span><span class="si">%r</span><span class="s2">  </span><span class="si">%s</span><span class="s2">&quot;</span><span class="p">,</span>
+                    <span class="n">LOG</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"cyan&lt;LATHE-DRO entry&gt; typed=</span><span class="si">%s</span><span class="s2"> sent=</span><span class="si">%s</span><span class="s2"> cmd=</span><span class="si">%r</span><span class="s2">  </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
                              <span class="n">entered</span><span class="p">,</span> <span class="n">val</span><span class="p">,</span> <span class="n">cmd</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">latheStateSummary</span><span class="p">())</span>
 
             <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">_anum</span> <span class="o">==</span> <span class="n">Axis</span><span class="o">.</span><span class="n">X</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">latheUndeclaredG7</span><span class="p">():</span>
@@ -194,18 +267,15 @@
 
             <span class="n">issue_mdi</span><span class="p">(</span><span class="n">cmd</span><span class="p">)</span>
         <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-            <span class="n">LOG</span><span class="o">.</span><span class="n">exception</span><span class="p">(</span><span class="s2">&quot;Error setting work coordinate offset.&quot;</span><span class="p">)</span>
+            <span class="n">LOG</span><span class="o">.</span><span class="n">exception</span><span class="p">(</span><span class="s2">"Error setting work coordinate offset."</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">blockSignals</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">clearFocus</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">blockSignals</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">onEditingFinished</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">updateValue</span><span class="p">()</span>
-
 <div class="viewcode-block" id="DROLineEdit.updateValue">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.dro_line_edit.DROLineEdit.updateValue">[docs]</a>
-    <span class="k">def</span> <span class="nf">updateValue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pos</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">updateValue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pos</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">pos</span><span class="o">.</span><span class="n">report_actual_pos</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">isModified</span><span class="p">():</span>
             <span class="c1"># Only update if commanded position changes when user is editing.</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">last_commanded_pos</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">status</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">position</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_anum</span><span class="p">]:</span>
@@ -214,13 +284,26 @@
         <span class="nb">super</span><span class="p">(</span><span class="n">DROLineEdit</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">updateValue</span><span class="p">(</span><span class="n">pos</span><span class="p">)</span></div>
 
 
-    <span class="k">def</span> <span class="nf">setCurrentPos</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setCurrentPos</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="c1"># Run once user starts editing field.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">isEdited</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">last_commanded_pos</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">status</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">position</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_anum</span><span class="p">]</span>
     
-    <span class="k">def</span> <span class="nf">keyPressEvent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">e</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">onEditingFinished</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">set_entry_state</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">updateValue</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">keyPressEvent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">e</span><span class="p">):</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">e</span><span class="o">.</span><span class="n">key</span><span class="p">()</span> <span class="ow">in</span> <span class="p">(</span><span class="n">Qt</span><span class="o">.</span><span class="n">Key_Return</span><span class="p">,</span> <span class="n">Qt</span><span class="o">.</span><span class="n">Key_Enter</span><span class="p">)</span>
+                <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_entry_acceptable</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="p">())):</span>
+            <span class="c1"># Refused: nothing is set; the entry stays, selected and marked,</span>
+            <span class="c1"># until it is fixed, cleared or dropped with Esc</span>
+            <span class="n">set_entry_state</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">'error'</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">selectAll</span><span class="p">()</span>
+            <span class="n">e</span><span class="o">.</span><span class="n">accept</span><span class="p">()</span>
+            <span class="k">return</span>
         <span class="k">if</span> <span class="n">e</span><span class="o">.</span><span class="n">key</span><span class="p">()</span> <span class="o">==</span> <span class="n">Qt</span><span class="o">.</span><span class="n">Key_Escape</span><span class="p">:</span>
+            <span class="n">set_entry_state</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
             <span class="nb">super</span><span class="p">(</span><span class="n">DROLineEdit</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">updateValue</span><span class="p">()</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="nb">super</span><span class="p">(</span><span class="n">DROLineEdit</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">keyPressEvent</span><span class="p">(</span><span class="n">e</span><span class="p">)</span></div>

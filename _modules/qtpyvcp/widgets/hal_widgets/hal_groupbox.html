@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>qtpyvcp.widgets.hal_widgets.hal_groupbox &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
 
   
@@ -116,16 +116,16 @@
              
   <h1>Source code for qtpyvcp.widgets.hal_widgets.hal_groupbox</h1><div class="highlight"><pre>
 <span></span>
-<span class="kn">from</span> <span class="nn">PySide6.QtWidgets</span> <span class="kn">import</span> <span class="n">QGroupBox</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtWidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">QGroupBox</span>
 
-<span class="kn">from</span> <span class="nn">qtpyvcp</span> <span class="kn">import</span> <span class="n">hal</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.widgets</span> <span class="kn">import</span> <span class="n">HALWidget</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">hal</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">HALWidget</span>
 
 
 <div class="viewcode-block" id="HalGroupBox">
 <a class="viewcode-back" href="../../../../widgets/hal/index.html#qtpyvcp.widgets.hal_widgets.hal_groupbox.HalGroupBox">[docs]</a>
-<span class="k">class</span> <span class="nc">HalGroupBox</span><span class="p">(</span><span class="n">QGroupBox</span><span class="p">,</span> <span class="n">HALWidget</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;HAL GroupBox</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">HalGroupBox</span><span class="p">(</span><span class="n">QGroupBox</span><span class="p">,</span> <span class="n">HALWidget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""HAL GroupBox</span>
 
 <span class="sd">    GroupBox that can be enabled/disabled via HAL pins.</span>
 
@@ -134,14 +134,14 @@
 <span class="sd">        ========================= ===== =========</span>
 <span class="sd">        HAL Pin Name              Type  Direction</span>
 <span class="sd">        ========================= ===== =========</span>
-<span class="sd">        qtpyvcp.group-box.enable   bit   in</span>
-<span class="sd">        qtpyvcp.group-box.visible  bit   in</span>
-<span class="sd">        qtpyvcp.group-box.check    bit   in</span>
-<span class="sd">        qtpyvcp.group-box.checked  bit   out</span>
+<span class="sd">        qtpyvcp.group-box.enable   bool in</span>
+<span class="sd">        qtpyvcp.group-box.visible  bool in</span>
+<span class="sd">        qtpyvcp.group-box.check    bool in</span>
+<span class="sd">        qtpyvcp.group-box.checked  bool out</span>
 <span class="sd">        ========================= ===== =========</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
 
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">HalGroupBox</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_enable_pin</span> <span class="o">=</span> <span class="kc">None</span>
@@ -151,34 +151,34 @@
 
         <span class="bp">self</span><span class="o">.</span><span class="n">toggled</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">onCheckedStateChanged</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">onCheckedStateChanged</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">checked</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">onCheckedStateChanged</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">checked</span><span class="p">):</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_checked_pin</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_checked_pin</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="n">checked</span>
 
 <div class="viewcode-block" id="HalGroupBox.initialize">
 <a class="viewcode-back" href="../../../../widgets/hal/index.html#qtpyvcp.widgets.hal_widgets.hal_groupbox.HalGroupBox.initialize">[docs]</a>
-    <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">comp</span> <span class="o">=</span> <span class="n">hal</span><span class="o">.</span><span class="n">getComponent</span><span class="p">()</span>
         <span class="n">obj_name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">getPinBaseName</span><span class="p">()</span>
 
         <span class="c1"># add group-box.enable HAL pin</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_enable_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">&quot;.enable&quot;</span><span class="p">,</span> <span class="s2">&quot;bit&quot;</span><span class="p">,</span> <span class="s2">&quot;in&quot;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_enable_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">".enable"</span><span class="p">,</span> <span class="s2">"bool"</span><span class="p">,</span> <span class="s2">"in"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_enable_pin</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">isEnabled</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_enable_pin</span><span class="o">.</span><span class="n">valueChanged</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">setEnabled</span><span class="p">)</span>
 
         <span class="c1"># add group-box.visible HAL pin</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_visible_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">&quot;.visible&quot;</span><span class="p">,</span> <span class="s2">&quot;bit&quot;</span><span class="p">,</span> <span class="s2">&quot;in&quot;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_visible_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">".visible"</span><span class="p">,</span> <span class="s2">"bool"</span><span class="p">,</span> <span class="s2">"in"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_visible_pin</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">isVisible</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_visible_pin</span><span class="o">.</span><span class="n">valueChanged</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">setVisible</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">isCheckable</span><span class="p">():</span>
             <span class="c1"># add group-box.check HAL pin</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_check_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">&quot;.check&quot;</span><span class="p">,</span> <span class="s2">&quot;bit&quot;</span><span class="p">,</span> <span class="s2">&quot;in&quot;</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_check_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">".check"</span><span class="p">,</span> <span class="s2">"bool"</span><span class="p">,</span> <span class="s2">"in"</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_check_pin</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">isChecked</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_check_pin</span><span class="o">.</span><span class="n">valueChanged</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">setChecked</span><span class="p">)</span>
 
             <span class="c1"># add group-box.checked HAL pin</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_checked_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">&quot;.checked&quot;</span><span class="p">,</span> <span class="s2">&quot;bit&quot;</span><span class="p">,</span> <span class="s2">&quot;out&quot;</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_checked_pin</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="n">obj_name</span> <span class="o">+</span> <span class="s2">".checked"</span><span class="p">,</span> <span class="s2">"bool"</span><span class="p">,</span> <span class="s2">"out"</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_checked_pin</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">isChecked</span><span class="p">()</span></div>
 </div>
 

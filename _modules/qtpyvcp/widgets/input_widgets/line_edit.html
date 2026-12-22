@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>qtpyvcp.widgets.input_widgets.line_edit &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../../../_static/css/theme.css?v=9edc463e" />
 
   
@@ -115,37 +115,37 @@
            <div itemprop="articleBody">
              
   <h1>Source code for qtpyvcp.widgets.input_widgets.line_edit</h1><div class="highlight"><pre>
-<span></span><span class="sd">&quot;&quot;&quot;</span>
+<span></span><span class="sd">"""</span>
 <span class="sd">Line Edit</span>
 <span class="sd">---------</span>
-<span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">"""</span>
 
-<span class="kn">from</span> <span class="nn">PySide6.QtCore</span> <span class="kn">import</span> <span class="n">Property</span>
-<span class="kn">from</span> <span class="nn">PySide6.QtWidgets</span> <span class="kn">import</span> <span class="n">QLineEdit</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtCore</span><span class="w"> </span><span class="kn">import</span> <span class="n">Property</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtWidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">QLineEdit</span>
 
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities.logger</span> <span class="kn">import</span> <span class="n">getLogger</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities.misc</span> <span class="kn">import</span> <span class="n">cnc_float</span>
-<span class="kn">from</span> <span class="nn">qtpyvcp.widgets.base_widgets.base_widget</span> <span class="kn">import</span> <span class="n">CMDWidget</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities.logger</span><span class="w"> </span><span class="kn">import</span> <span class="n">getLogger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities.misc</span><span class="w"> </span><span class="kn">import</span> <span class="n">cnc_float</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets.base_widgets.base_widget</span><span class="w"> </span><span class="kn">import</span> <span class="n">CMDWidget</span><span class="p">,</span> <span class="n">reset_to</span>
 
 <span class="n">LOG</span> <span class="o">=</span> <span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="VCPLineEdit">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.line_edit.VCPLineEdit">[docs]</a>
-<span class="k">class</span> <span class="nc">VCPLineEdit</span><span class="p">(</span><span class="n">QLineEdit</span><span class="p">,</span> <span class="n">CMDWidget</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;VCP Entry Widget&quot;&quot;&quot;</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">VCPLineEdit</span><span class="p">(</span><span class="n">QLineEdit</span><span class="p">,</span> <span class="n">CMDWidget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""VCP Entry Widget"""</span>
 
-    <span class="n">DEFAULT_RULE_PROPERTY</span> <span class="o">=</span> <span class="s2">&quot;Text&quot;</span>
+    <span class="n">DEFAULT_RULE_PROPERTY</span> <span class="o">=</span> <span class="s2">"Text"</span>
     <span class="n">RULE_PROPERTIES</span> <span class="o">=</span> <span class="n">CMDWidget</span><span class="o">.</span><span class="n">RULE_PROPERTIES</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
     <span class="n">RULE_PROPERTIES</span><span class="o">.</span><span class="n">update</span><span class="p">({</span>
-        <span class="s1">&#39;Text&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;setText&#39;</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span>
-        <span class="s1">&#39;Value&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;setValue&#39;</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span>
+        <span class="s1">'Text'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'setText'</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span>
+        <span class="s1">'Value'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'setValue'</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span>
     <span class="p">})</span>
 
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">VCPLineEdit</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">_action_name</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_action_name</span> <span class="o">=</span> <span class="s1">''</span>
         
         <span class="c1"># High-precision storage properties</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_high_precision_storage</span> <span class="o">=</span> <span class="kc">False</span>
@@ -155,32 +155,32 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">returnPressed</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">onReturnPressed</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">textChanged</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_text_changed</span><span class="p">)</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">highPrecisionStorage</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Enable high precision internal storage while displaying formatted values&quot;&quot;&quot;</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'highPrecisionStorage'</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">highPrecisionStorage</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Enable high precision internal storage while displaying formatted values"""</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_high_precision_storage</span>
 
     <span class="nd">@highPrecisionStorage</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">highPrecisionStorage</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">enabled</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">highPrecisionStorage</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">enabled</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_high_precision_storage</span> <span class="o">=</span> <span class="n">enabled</span>
         <span class="k">if</span> <span class="n">enabled</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_internal_value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_internal_value</span> <span class="o">=</span> <span class="mf">0.0</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">displayDecimals</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Number of decimal places to display when high precision storage is enabled&quot;&quot;&quot;</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'displayDecimals'</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">displayDecimals</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Number of decimal places to display when high precision storage is enabled"""</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_display_decimals</span>
 
     <span class="nd">@displayDecimals</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">displayDecimals</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">decimals</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">displayDecimals</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">decimals</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_display_decimals</span> <span class="o">=</span> <span class="n">decimals</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_high_precision_storage</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_internal_value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_update_display</span><span class="p">()</span>
 
 <div class="viewcode-block" id="VCPLineEdit.setValue">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.line_edit.VCPLineEdit.setValue">[docs]</a>
-    <span class="k">def</span> <span class="nf">setValue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Set the value - high precision if enabled, otherwise as text&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setValue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Set the value - high precision if enabled, otherwise as text"""</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="n">numeric_value</span> <span class="o">=</span> <span class="n">cnc_float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_high_precision_storage</span><span class="p">:</span>
@@ -198,8 +198,8 @@
 
 <div class="viewcode-block" id="VCPLineEdit.value">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.line_edit.VCPLineEdit.value">[docs]</a>
-    <span class="k">def</span> <span class="nf">value</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the stored value - high precision if enabled, otherwise current text value&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">value</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Return the stored value - high precision if enabled, otherwise current text value"""</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_high_precision_storage</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_internal_value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_internal_value</span>
         <span class="k">else</span><span class="p">:</span>
@@ -209,23 +209,23 @@
                 <span class="k">return</span> <span class="mf">0.0</span></div>
 
 
-    <span class="k">def</span> <span class="nf">_update_display</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Update the displayed text with formatted precision&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_update_display</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Update the displayed text with formatted precision"""</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_high_precision_storage</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_internal_value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span>
         
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_internal_value</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="n">format_str</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="se">{{</span><span class="s2">:.</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_display_decimals</span><span class="si">}</span><span class="s2">f</span><span class="se">}}</span><span class="s2">&quot;</span>
+            <span class="n">format_str</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="se">{{</span><span class="s2">:.</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_display_decimals</span><span class="si">}</span><span class="s2">f</span><span class="se">}}</span><span class="s2">"</span>
             <span class="n">display_text</span> <span class="o">=</span> <span class="n">format_str</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_internal_value</span><span class="p">)</span>
             <span class="c1"># Block signals to prevent recursive calls</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">blockSignals</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="n">display_text</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">blockSignals</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">_on_text_changed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Update internal value when user types (only if high precision storage is enabled)&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_on_text_changed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Update internal value when user types (only if high precision storage is enabled)"""</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_high_precision_storage</span><span class="p">:</span>
             <span class="k">try</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_internal_value</span> <span class="o">=</span> <span class="n">cnc_float</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="k">if</span> <span class="n">text</span> <span class="k">else</span> <span class="mf">0.0</span>
@@ -233,34 +233,34 @@
                 <span class="c1"># Keep previous internal value if user enters invalid text</span>
                 <span class="k">pass</span>
 
-    <span class="k">def</span> <span class="nf">onReturnPressed</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">onReturnPressed</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">clearFocus</span><span class="p">()</span>
-        <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">&quot;Action entry activated with text: </span><span class="si">%s</span><span class="s2">&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="p">())</span>
+        <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Action entry activated with text: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="p">())</span>
 
-    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
-    <span class="k">def</span> <span class="nf">actionName</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;The name of the action the entry should trigger.</span>
+    <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'actionName'</span><span class="p">,</span> <span class="s1">''</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">actionName</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""The name of the action the entry should trigger.</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            str : The action name.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_action_name</span>
 
     <span class="nd">@actionName</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">actionName</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">action_name</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">actionName</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">action_name</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_action_name</span> <span class="o">=</span> <span class="n">action_name</span>
         <span class="c1"># ToDo: activate action on enter</span>
         <span class="c1"># bindWidget(self, action_name)</span>
 
 <div class="viewcode-block" id="VCPLineEdit.initialize">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.line_edit.VCPLineEdit.initialize">[docs]</a>
-    <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">pass</span></div>
 
 
 <div class="viewcode-block" id="VCPLineEdit.terminate">
 <a class="viewcode-back" href="../../../../widgets/input/index.html#qtpyvcp.widgets.input_widgets.line_edit.VCPLineEdit.terminate">[docs]</a>
-    <span class="k">def</span> <span class="nf">terminate</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">terminate</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">pass</span></div>
 </div>
 

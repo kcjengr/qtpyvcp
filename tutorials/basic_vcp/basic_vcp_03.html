@@ -7,7 +7,7 @@
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Machine Controls &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
 
   
@@ -151,7 +151,7 @@ put the following.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">ActionButton</span> <span class="p">{</span>
 <span class="nb">min</span><span class="o">-</span><span class="n">height</span><span class="p">:</span> <span class="mi">50</span><span class="n">px</span><span class="p">;</span>
 <span class="nb">min</span><span class="o">-</span><span class="n">width</span><span class="p">:</span> <span class="mi">50</span><span class="n">px</span><span class="p">;</span>
-<span class="n">font</span><span class="p">:</span> <span class="mi">14</span><span class="n">pt</span> <span class="s2">&quot;DejaVu Sans&quot;</span><span class="p">;</span>
+<span class="n">font</span><span class="p">:</span> <span class="mi">14</span><span class="n">pt</span> <span class="s2">"DejaVu Sans"</span><span class="p">;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -178,7 +178,7 @@ false type and that is what we want for this.</p>
 </pre></div>
 </div>
 <p>The expression to change the text of the button is:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="s1">&#39;Homed&#39;</span> <span class="k">if</span> <span class="n">ch</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">else</span> <span class="s1">&#39;Home</span><span class="se">\n</span><span class="s1">All&#39;</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="s1">'Homed'</span> <span class="k">if</span> <span class="n">ch</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">else</span> <span class="s1">'Home</span><span class="se">\n</span><span class="s1">All'</span>
 </pre></div>
 </div>
 <p>Notice that ‘Home\nAll’ has a new line character <cite>\n</cite> in it.</p>
@@ -186,7 +186,7 @@ false type and that is what we want for this.</p>
 </a>
 <p>The second rule will have the same channel but the property will be for the
 <cite>Style Sheet</cite> with the following expression:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="s1">&#39;background-color:rgb(138, 226, 52)&#39;</span> <span class="k">if</span> <span class="n">ch</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="k">else</span> <span class="s1">&#39;&#39;</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="s1">'background-color:rgb(138, 226, 52)'</span> <span class="k">if</span> <span class="n">ch</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="k">else</span> <span class="s1">''</span>
 </pre></div>
 </div>
 <a class="reference internal image-reference" href="../../_images/vcp1-designer-10.png"><img alt="../../_images/vcp1-designer-10.png" class="align-center" height="257" src="../../_images/vcp1-designer-10.png" width="437" />
@@ -199,7 +199,7 @@ false type and that is what we want for this.</p>
 style.qss file. For example the style for the E Stop button is applied with the
 following. Notice that the type of widget is an `ActionButton</cite> and the specfic
 button has the <cite>actionName</cite> machine.estop.toggle. and the state is <cite>checked</cite>.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">ActionButton</span><span class="p">[</span><span class="n">actionName</span><span class="o">=</span><span class="s2">&quot;machine.estop.toggle&quot;</span><span class="p">]:</span><span class="n">checked</span><span class="p">{</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">ActionButton</span><span class="p">[</span><span class="n">actionName</span><span class="o">=</span><span class="s2">"machine.estop.toggle"</span><span class="p">]:</span><span class="n">checked</span><span class="p">{</span>
     <span class="n">background</span><span class="p">:</span> <span class="n">rgb</span><span class="p">(</span><span class="mi">239</span><span class="p">,</span> <span class="mi">41</span><span class="p">,</span> <span class="mi">41</span><span class="p">);</span>
 <span class="p">}</span>
 </pre></div>

@@ -6,7 +6,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>qtpyvcp.hal &mdash; QtPyVCP 0.0.0</title>
-      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=fa44fd50" />
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
 
   
@@ -115,7 +115,7 @@
            <div itemprop="articleBody">
              
   <h1>Source code for qtpyvcp.hal</h1><div class="highlight"><pre>
-<span></span><span class="sd">&quot;&quot;&quot;</span>
+<span></span><span class="sd">"""</span>
 <span class="sd">HAL Interface</span>
 <span class="sd">-------------</span>
 
@@ -129,26 +129,26 @@
 <span class="sd">    from qtpyvcp import hal</span>
 
 <span class="sd">    # create a new component and add some pins</span>
-<span class="sd">    comp = hal.getComponent(&quot;loop-back&quot;)</span>
-<span class="sd">    comp.addPin(&quot;in&quot;, &quot;float&quot;, &quot;in&quot;)</span>
-<span class="sd">    comp.addPin(&quot;out&quot;, &quot;float&quot;, &quot;out&quot;)</span>
+<span class="sd">    comp = hal.getComponent("loop-back")</span>
+<span class="sd">    comp.addPin("in", "float", "in")</span>
+<span class="sd">    comp.addPin("out", "float", "out")</span>
 
-<span class="sd">    # mark the component as &#39;ready&#39;</span>
+<span class="sd">    # mark the component as 'ready'</span>
 <span class="sd">    comp.ready()</span>
 
 <span class="sd">    # define a function to call when the input pin changes</span>
 <span class="sd">    def onInChanged(new_value):</span>
 <span class="sd">        # loop the out pin to the in pin value</span>
-<span class="sd">        comp.getPin(&#39;out&#39;).value = new_value</span>
+<span class="sd">        comp.getPin('out').value = new_value</span>
 
 <span class="sd">    # connect the listener to the input pin</span>
-<span class="sd">    comp.addListener(&#39;in&#39;, onInChanged)</span>
+<span class="sd">    comp.addListener('in', onInChanged)</span>
 
-<span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">"""</span>
 
-<span class="kn">from</span> <span class="nn">qtpyvcp.utilities.logger</span> <span class="kn">import</span> <span class="n">getLogger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities.logger</span><span class="w"> </span><span class="kn">import</span> <span class="n">getLogger</span>
 
-<span class="kn">from</span> <span class="nn">.hal_qlib</span> <span class="kn">import</span> <span class="n">QComponent</span><span class="p">,</span> <span class="n">QPin</span><span class="p">,</span> <span class="n">QParam</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.hal_qlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">QComponent</span><span class="p">,</span> <span class="n">QPin</span><span class="p">,</span> <span class="n">QParam</span>
 
 <span class="n">COMPONENTS</span> <span class="o">=</span> <span class="p">{}</span>
 <span class="n">LOG</span> <span class="o">=</span> <span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
@@ -156,8 +156,8 @@
 
 <div class="viewcode-block" id="component">
 <a class="viewcode-back" href="../../hal.html#qtpyvcp.hal.component">[docs]</a>
-<span class="k">def</span> <span class="nf">component</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Initializes a new HAL component and registers it.&quot;&quot;&quot;</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">component</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Initializes a new HAL component and registers it."""</span>
     <span class="n">comp</span> <span class="o">=</span> <span class="n">QComponent</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
     <span class="n">COMPONENTS</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">comp</span>
     <span class="k">return</span> <span class="n">comp</span></div>
@@ -166,50 +166,50 @@
 
 <div class="viewcode-block" id="getComponent">
 <a class="viewcode-back" href="../../hal.html#qtpyvcp.hal.getComponent">[docs]</a>
-<span class="k">def</span> <span class="nf">getComponent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">&#39;qtpyvcp&#39;</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Get HAL component.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">getComponent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'qtpyvcp'</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Get HAL component.</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        name (str) : The name of the component to get. Defaults to `qtpyvcp`.</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        QComponent : An existing or new HAL component.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
 
     <span class="k">try</span><span class="p">:</span>
         <span class="n">comp</span> <span class="o">=</span> <span class="n">COMPONENTS</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
-        <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">&quot;Using existing HAL component: </span><span class="si">%s</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+        <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Using existing HAL component: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
     <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
-        <span class="n">LOG</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;Creating new HAL component: </span><span class="si">%s</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+        <span class="n">LOG</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"Creating new HAL component: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
         <span class="n">comp</span> <span class="o">=</span> <span class="n">component</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
 
     <span class="k">return</span> <span class="n">comp</span></div>
 
 
 
-<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
 
-    <span class="kn">from</span> <span class="nn">PySide6.QtWidgets</span> <span class="kn">import</span> <span class="n">QApplication</span>
-    <span class="kn">from</span> <span class="nn">qtpyvcp</span> <span class="kn">import</span> <span class="n">hal</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtWidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">QApplication</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">hal</span>
 
     <span class="n">app</span> <span class="o">=</span> <span class="n">QApplication</span><span class="p">([])</span>
 
     <span class="c1"># create a new component and add some pins</span>
-    <span class="n">comp</span> <span class="o">=</span> <span class="n">hal</span><span class="o">.</span><span class="n">getComponent</span><span class="p">(</span><span class="s2">&quot;loop-back&quot;</span><span class="p">)</span>
-    <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="s2">&quot;in&quot;</span><span class="p">,</span> <span class="s2">&quot;float&quot;</span><span class="p">,</span> <span class="s2">&quot;in&quot;</span><span class="p">)</span>
-    <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="s2">&quot;out&quot;</span><span class="p">,</span> <span class="s2">&quot;float&quot;</span><span class="p">,</span> <span class="s2">&quot;out&quot;</span><span class="p">)</span>
+    <span class="n">comp</span> <span class="o">=</span> <span class="n">hal</span><span class="o">.</span><span class="n">getComponent</span><span class="p">(</span><span class="s2">"loop-back"</span><span class="p">)</span>
+    <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="s2">"in"</span><span class="p">,</span> <span class="s2">"float"</span><span class="p">,</span> <span class="s2">"in"</span><span class="p">)</span>
+    <span class="n">comp</span><span class="o">.</span><span class="n">addPin</span><span class="p">(</span><span class="s2">"out"</span><span class="p">,</span> <span class="s2">"float"</span><span class="p">,</span> <span class="s2">"out"</span><span class="p">)</span>
 
-    <span class="c1"># mark the component as &#39;ready&#39;</span>
+    <span class="c1"># mark the component as 'ready'</span>
     <span class="n">comp</span><span class="o">.</span><span class="n">ready</span><span class="p">()</span>
 
     <span class="c1"># define a function to call when the input pin changes</span>
-    <span class="k">def</span> <span class="nf">onInChanged</span><span class="p">(</span><span class="n">new_value</span><span class="p">):</span>
-        <span class="nb">print</span><span class="p">((</span><span class="s2">&quot;loop-back.in pin changed:&quot;</span><span class="p">,</span> <span class="n">new_value</span><span class="p">))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">onInChanged</span><span class="p">(</span><span class="n">new_value</span><span class="p">):</span>
+        <span class="nb">print</span><span class="p">((</span><span class="s2">"loop-back.in pin changed:"</span><span class="p">,</span> <span class="n">new_value</span><span class="p">))</span>
         <span class="c1"># loop the out pin to the in pin value</span>
-        <span class="n">comp</span><span class="o">.</span><span class="n">getPin</span><span class="p">(</span><span class="s1">&#39;out&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="n">new_value</span>
+        <span class="n">comp</span><span class="o">.</span><span class="n">getPin</span><span class="p">(</span><span class="s1">'out'</span><span class="p">)</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="n">new_value</span>
 
     <span class="c1"># connect the listener to the input pin</span>
-    <span class="n">comp</span><span class="o">.</span><span class="n">addListener</span><span class="p">(</span><span class="s1">&#39;in&#39;</span><span class="p">,</span> <span class="n">onInChanged</span><span class="p">)</span>
+    <span class="n">comp</span><span class="o">.</span><span class="n">addListener</span><span class="p">(</span><span class="s1">'in'</span><span class="p">,</span> <span class="n">onInChanged</span><span class="p">)</span>
 
     <span class="n">app</span><span class="o">.</span><span class="n">exec</span><span class="p">()</span>
 </pre></div>
