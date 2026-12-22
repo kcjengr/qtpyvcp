@@ -16,6 +16,7 @@ from qtpyvcp.utilities import logger
 
 from .canon import DEFAULT_ROLE_COLORS
 from .geometry import BackplotGeometry, OffsetTransition, PathGeometry
+from .tool_compat import canon_tool, tool_entry_from_stat
 
 LOG = logger.getLogger(__name__)
 
@@ -34,7 +35,8 @@ def build_native_geometry(filename, datasource, *, path_colors, unitcode, initco
         return None
 
     try:
-        canon = native.NativeCanon(_native_colors(path_colors))
+        canon = native.NativeCanon(_native_colors(path_colors),
+                                   _native_tool_table(datasource))
     except Exception:
         LOG.exception("failed to construct native canon")
         return None
@@ -92,6 +94,26 @@ def build_native_geometry(filename, datasource, *, path_colors, unitcode, initco
                 os.unlink(temp_parameter_file + suffix)
             except OSError:
                 pass
+
+
+def _native_tool_table(datasource):
+    """Build the ``{toolno: tool_entry}`` map expected by ``NativeCanon``.
+
+    Entries are converted with the same compatibility helpers as the Python
+    canon so the native bridge answers ``get_tool()`` in the running
+    LinuxCNC's expected shape.
+    """
+    try:
+        raw_table = datasource.getToolTable()
+    except Exception:
+        raw_table = []
+    tools = {}
+    for index, raw in enumerate(raw_table or ()):
+        entry = tool_entry_from_stat(raw, index=index)
+        if entry.id == -1:
+            continue
+        tools[int(entry.id)] = canon_tool(entry)
+    return tools
 
 
 def _native_colors(colors):

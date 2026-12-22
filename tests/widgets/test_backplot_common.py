@@ -23,6 +23,10 @@ from qtpyvcp.widgets.display_widgets.backplot_common.loader import (
     _unitcode,
     load_geometry,
 )
+from qtpyvcp.widgets.display_widgets.backplot_common.tool_compat import (
+    ToolEntry,
+    has_named_tool_api,
+)
 
 
 class FakeStat:
@@ -84,7 +88,7 @@ class FakeDatasource:
         return 7
 
     def getToolTable(self):
-        return []
+        return self._status.stat.tool_table
 
 
 def make_canon(metric=False):
@@ -264,6 +268,74 @@ def test_offset_transition_when_wcs_changes():
     assert len(geometry.offset_transitions) == 1
     assert geometry.offset_transitions[0].from_wcs == 0
     assert geometry.offset_transitions[0].to_wcs == 1
+
+
+# -- tool table / get_tool() compatibility --------------------------------
+
+def _named_tool(**overrides):
+    """Mimic a new-style linuxcnc stat.tool_table entry."""
+    values = ToolEntry._field_defaults | overrides
+    return SimpleNamespace(**values)
+
+
+@pytest.mark.parametrize("prefer_native", [True, False])
+def test_tool_change_parses_with_tool_table(tmp_path, prefer_native):
+    datasource = FakeDatasource(metric=True)
+    datasource.config_dir = str(tmp_path)
+    datasource._status.stat.tool_table = [
+        _named_tool(id=-1),
+        _named_tool(id=1, pocketno=1, diameter=6.0),
+    ]
+    filename = tmp_path / "toolchange.ngc"
+    filename.write_text(
+        "G21 G90\n"
+        "G0 X0 Y0 Z0\n"
+        "M6 T1\n"
+        "G43 H1\n"
+        "G0 X0 Y0 Z0\n"
+        "G1 X10 Y0 Z0 F100\n"
+        "G1 X10 Y10 Z0 F100\n"
+        "M2\n",
+        encoding="utf-8",
+    )
+
+    geometry = load_geometry(str(filename), datasource, prefer_native=prefer_native)
+
+    assert geometry is not None
+    assert geometry.paths[0].segment_count > 0
+
+
+def test_stat_canon_get_tool_uses_tool_number_not_table_index():
+    from qtpyvcp.widgets.display_widgets.backplot_common.base_canon import StatCanon
+
+    stat = FakeStat()
+    stat.tool_table = [
+        _named_tool(id=-1),
+        _named_tool(id=5, pocketno=1, zoffset=12.0),
+    ]
+    canon = StatCanon(stat=stat)
+
+    tool5 = canon.get_tool(5)
+    assert tool5.id == 5
+    assert tool5.zoffset == pytest.approx(12.0)
+    assert canon.get_tool(1).id == -1
+
+    if has_named_tool_api():
+        assert tool5.pocketno == 1
+
+
+def test_stat_canon_set_tool_table_entry_accepts_keywords():
+    from qtpyvcp.widgets.display_widgets.backplot_common.base_canon import StatCanon
+
+    stat = FakeStat()
+    stat.tool_table = [_named_tool(id=-1), _named_tool(id=1, pocketno=1)]
+    canon = StatCanon(stat=stat)
+
+    canon.set_tool_table_entry(1, zoffset=25.0, diameter=8.0)
+
+    tool = canon.get_tool(1)
+    assert tool.zoffset == pytest.approx(25.0)
+    assert tool.diameter == pytest.approx(8.0)
 
 
 # -- geometry containers ---------------------------------------------------

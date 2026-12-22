@@ -22,6 +22,12 @@ import math
 from PySide6.QtCore import Signal, QObject
 
 from qtpyvcp.utilities import logger
+from .tool_compat import (
+    ToolEntry,
+    canon_tool,
+    default_tool_for_canon,
+    tool_entry_from_stat,
+)
 LOG = logger.getLogger(__name__)
 
 class BaseCanon(QObject):
@@ -228,7 +234,7 @@ class BaseCanon(QObject):
         self.path_initialized = False
 
     def get_tool(self, pocket):
-        return -1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0
+        return default_tool_for_canon()
 
     def straight_traverse(self, x, y, z, a, b, c, u, v, w):
         if self.suppress > 0:
@@ -359,22 +365,41 @@ class StatCanon(BaseCanon):
         self.stat = stat or linuxcnc.stat()
         self.stat.poll()
 
-        self.tools = list(self.stat.tool_table)
+        # Tool table keyed by tool number (not table index); entries without
+        # a tool number (id == -1) are placeholders and skipped.
+        self.tools = {}
+        for index, raw in enumerate(self.stat.tool_table):
+            entry = tool_entry_from_stat(raw, index=index)
+            if entry.id != -1:
+                self.tools[int(entry.id)] = entry
+        self.spindle_tool = getattr(self.stat, 'tool_in_spindle', 0) or 0
 
-    def change_tool(self, pocket):
-        if self.random:
-            self.tools[0] = self.tools[pocket]
-            self.tools[pocket] = self.tools[0]
-        elif pocket == 0:
-            self.tools[0] = (-1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-                             0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0)
-        else:
-            self.tools[0] = self.tools[pocket]
+    def change_tool(self, toolno):
+        toolno = int(toolno)
+        new = self.tools.get(toolno)
+        if self.random and new is not None and toolno != self.spindle_tool:
+            old = self.tools.get(self.spindle_tool)
+            if old is not None:
+                self.tools[old.id] = old._replace(pocketno=new.pocketno)
+            self.tools[toolno] = new._replace(pocketno=0)
+        self.spindle_tool = toolno
 
-    def get_tool(self, pocket):
-        if pocket >= 0 and pocket < len(self.tools):
-            return tuple(self.tools[pocket])
-        return -1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0
+    def set_tool_number(self, toolno):
+        """M61: record the spindle tool without changing the tool table."""
+        self.spindle_tool = int(toolno)
+
+    def set_tool_table_entry(self, toolno, **values):
+        """Apply a G10 tool-table edit for later get_tool() lookups."""
+        toolno = int(toolno)
+        tool = self.tools.get(toolno, ToolEntry(id=toolno))
+        self.tools[toolno] = tool._replace(**values)
+
+    def get_tool(self, toolno):
+        try:
+            toolno = int(toolno)
+        except (TypeError, ValueError):
+            return canon_tool(ToolEntry())
+        return canon_tool(self.tools.get(toolno, ToolEntry()))
 
     def get_external_angular_units(self):
         return self.stat.angular_units or 1.0
