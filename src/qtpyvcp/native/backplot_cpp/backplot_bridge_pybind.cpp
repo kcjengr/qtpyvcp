@@ -682,7 +682,7 @@ static py::array_t<std::uint8_t> make_colors_array(const std::vector<std::uint8_
 }
 
 static py::array_t<int> make_line_numbers_array(const std::vector<int> &line_numbers) {
-    py::array_t<int> arr({static_cast<ssize_t>(line_numbers.size())});
+    py::array_t<int> arr(static_cast<ssize_t>(line_numbers.size()));
     auto *dst = static_cast<int *>(arr.mutable_data());
     std::copy(line_numbers.begin(), line_numbers.end(), dst);
     return arr;
