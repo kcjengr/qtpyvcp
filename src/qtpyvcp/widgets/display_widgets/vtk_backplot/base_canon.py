@@ -24,6 +24,110 @@ from PySide6.QtCore import Signal, QObject
 from qtpyvcp.utilities import logger
 LOG = logger.getLogger(__name__)
 
+# Tool table entry field names, matching rs274.interpret.Tool and the newer
+# LinuxCNC stat.tool_table layout.  Offsets are in machine units.
+TOOL_FIELD_NAMES = (
+    'id',
+    'xoffset', 'yoffset', 'zoffset',
+    'aoffset', 'boffset', 'coffset',
+    'uoffset', 'voffset', 'woffset',
+    'diameter', 'frontangle', 'backangle',
+    'orientation', 'pocketno',
+)
+
+# Legacy stat.tool_table entries have the same fields minus pocketno.
+_LEGACY_STAT_FIELD_NAMES = TOOL_FIELD_NAMES[:-1]
+
+# A namedtuple subclass is still a 14-item tuple for the legacy binding,
+# while also exposing the named fields to callers/tests.
+_LegacyTool = __import__('collections').namedtuple(
+    'Tool',
+    _LEGACY_STAT_FIELD_NAMES,
+    defaults=(-1,) + (0.0,) * 12 + (0,),
+)
+
+_ToolEntry = __import__('collections').namedtuple(
+    'ToolEntry',
+    TOOL_FIELD_NAMES,
+    defaults=(-1,) + (0.0,) * 12 + (0, -1),
+)
+
+try:
+    from rs274.interpret import Tool as _Rs274Tool
+except (ImportError, AttributeError):  # older LinuxCNC without named tools
+    _Rs274Tool = None
+
+
+def has_named_tool_api():
+    """Return True when the running LinuxCNC expects named tool entries."""
+    return _Rs274Tool is not None
+
+
+def tool_entry_from_stat(entry, index=-1):
+    """Normalise a ``stat.tool_table`` entry into a :class:`ToolEntry`.
+
+    Accepts new named entries (``id``/``pocketno`` attributes), old-style
+    14-tuples, new-style 15-tuples, or mappings.  *index* supplies the pocket
+    number for entries that do not carry one.
+    """
+    if isinstance(entry, _ToolEntry):
+        return entry
+
+    if hasattr(entry, 'id') and hasattr(entry, 'pocketno'):
+        return _ToolEntry(*(getattr(entry, name) for name in TOOL_FIELD_NAMES))
+
+    if isinstance(entry, dict):
+        data = dict(entry)
+        if 'id' not in data and 'toolno' in data:
+            data['id'] = data.pop('toolno')
+        if 'pocketno' not in data:
+            data['pocketno'] = index
+        defaults = _ToolEntry._field_defaults
+        return _ToolEntry(**{
+            name: data.get(name, defaults[name]) for name in TOOL_FIELD_NAMES
+        })
+
+    try:
+        seq = tuple(entry)
+    except TypeError:
+        return _ToolEntry()
+
+    if len(seq) >= 15:
+        # New stat.tool_table layout equals the rs274.interpret.Tool fields.
+        return _ToolEntry(*seq[:15])
+    if len(seq) >= 14:
+        # Old stat.tool_table layout has no pocketno; use the table index.
+        values = dict(zip(_LEGACY_STAT_FIELD_NAMES, seq[:14]))
+        values.setdefault('pocketno', index)
+        return _ToolEntry(**values)
+
+    return _ToolEntry()
+
+
+def canon_tool(tool):
+    """Return *tool* in the shape the running LinuxCNC ``gcode`` expects."""
+    if not isinstance(tool, _ToolEntry):
+        tool = tool_entry_from_stat(tool)
+
+    if _Rs274Tool is not None:
+        return _Rs274Tool(*tool)
+
+    # Legacy layout: toolno, nine offsets, diameter, angles, orientation.
+    return _LegacyTool(
+        int(tool.id),
+        tool.xoffset, tool.yoffset, tool.zoffset,
+        tool.aoffset, tool.boffset, tool.coffset,
+        tool.uoffset, tool.voffset, tool.woffset,
+        tool.diameter, tool.frontangle, tool.backangle,
+        int(tool.orientation),
+    )
+
+
+def default_tool_for_canon():
+    """Return the "not in tool table" entry for the running LinuxCNC."""
+    return canon_tool(_ToolEntry())
+
+
 class BaseCanon(QObject):
     def __init__(self):
 
@@ -228,7 +332,7 @@ class BaseCanon(QObject):
         self.path_initialized = False
 
     def get_tool(self, pocket):
-        return -1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0
+        return default_tool_for_canon()
 
     def straight_traverse(self, x, y, z, a, b, c, u, v, w):
         if self.suppress > 0:
@@ -359,22 +463,49 @@ class StatCanon(BaseCanon):
         self.stat = stat or linuxcnc.stat()
         self.stat.poll()
 
-        self.tools = list(self.stat.tool_table)
+        # Tool table keyed by tool number (not table index); entries without
+        # a tool number (id == -1) are placeholders and skipped.
+        self.tools = {}
+        for index, raw in enumerate(self.stat.tool_table):
+            entry = tool_entry_from_stat(raw, index=index)
+            if entry.id != -1:
+                self.tools[int(entry.id)] = entry
+        self.spindle_tool = getattr(self.stat, 'tool_in_spindle', 0) or 0
 
-    def change_tool(self, pocket):
-        if self.random:
-            self.tools[0] = self.tools[pocket]
-            self.tools[pocket] = self.tools[0]
-        elif pocket == 0:
-            self.tools[0] = (-1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-                             0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0)
-        else:
-            self.tools[0] = self.tools[pocket]
+    def change_tool(self, toolno):
+        toolno = int(toolno)
+        new = self.tools.get(toolno)
+        if self.random and new is not None and toolno != self.spindle_tool:
+            old = self.tools.get(self.spindle_tool)
+            if old is not None:
+                self.tools[old.id] = old._replace(pocketno=new.pocketno)
+            self.tools[toolno] = new._replace(pocketno=0)
+        self.spindle_tool = toolno
 
-    def get_tool(self, pocket):
-        if pocket >= 0 and pocket < len(self.tools):
-            return tuple(self.tools[pocket])
-        return -1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0
+    def set_tool_number(self, toolno):
+        """M61: record the spindle tool without changing the tool table."""
+        self.spindle_tool = int(toolno)
+
+    def set_tool_table_entry(self, toolno, **values):
+        """Apply a G10 tool-table edit for later get_tool() lookups."""
+        toolno = int(toolno)
+        tool = self.tools.get(toolno, _ToolEntry(id=toolno))
+        self.tools[toolno] = tool._replace(**values)
+
+    def get_tool(self, toolno):
+        try:
+            toolno = int(toolno)
+        except (TypeError, ValueError):
+            return canon_tool(_ToolEntry())
+        return canon_tool(self.tools.get(toolno, _ToolEntry()))
+
+    def get_tool_in_spindle(self):
+        """Return the spindle tool number."""
+        return int(self.spindle_tool)
+
+    def get_selected_tool(self):
+        """Return the prepped tool number (M61 pending)."""
+        return int(getattr(self.stat, 'tool_prepped', 0) or 0)
 
     def get_external_angular_units(self):
         return self.stat.angular_units or 1.0
