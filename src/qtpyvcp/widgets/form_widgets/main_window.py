@@ -8,10 +8,10 @@ import linuxcnc
 
 from PySide6.QtUiTools import QUiLoader
 from PySide6.QtGui import QKeySequence, QAction, QShortcut, QActionGroup
-from PySide6.QtCore import Qt, Slot, QTimer, QFile, QObject, QCoreApplication
+from PySide6.QtCore import Qt, Slot, QTimer, QFile, QObject, QCoreApplication, QEvent
 from PySide6.QtWidgets import QMainWindow, QApplication, QMessageBox, \
     QMenu, QMenuBar, QLineEdit, QVBoxLayout, QButtonGroup, QWidget, QGridLayout, QBoxLayout, \
-    QAbstractItemView
+    QAbstractItemView, QTabWidget, QDockWidget, QToolBar, QSplitter
 
 import qtpyvcp
 from qtpyvcp import actions
@@ -1145,6 +1145,131 @@ class VCPMainWindow(QMainWindow):
         if self._jog_active and not self.isActiveWindow():
             self.stopAllJogAxes()
             self._jog_active = False
+
+    # ------------------------------------------------------------------
+    #  UI layout locking (tab/dock/toolbar/splitter anti-drag)
+    # ------------------------------------------------------------------
+
+    def lockUiLayout(self):
+        """Lock tabs, docks, toolbars and splitters so the operator layout
+        cannot be dragged out of place or reordered.
+
+        Makes every QTabWidget non-movable and non-closable, installs an
+        event filter on each tab bar to block drag/drop gestures while
+        keeping normal tab clicks working, and prevents dock widgets,
+        toolbars and splitters from floating or collapsing.
+        Intended to be called after all user tabs, ATC widgets and DROs
+        have been loaded (from the VCP subclass __init__).
+        """
+        self._lockTabWidgets()
+        self._lockDocksAndToolbars()
+        self._lockSplitters()
+
+    def _lockTabWidgets(self):
+        """Make all QTabWidgets static and filter tab-bar drag events."""
+        for tab in self.findChildren(QTabWidget):
+            # Prevent tabs from being moved or closed by the user.
+            tab.setMovable(False)
+            try:
+                tab.setTabsClosable(False)
+            except Exception:
+                pass
+            # Install a tab-bar event filter to block drag/drop gestures.
+            bar = tab.tabBar()
+            if bar is not None:
+                bar.installEventFilter(self)
+            # Re-parent hidden native tab pages on switch (X11/XWayland fix).
+            tab.currentChanged.connect(
+                lambda _idx, t=tab: QTimer.singleShot(
+                    0, lambda: self._restoreHiddenNativeTabWindows(t))
+            )
+
+    def eventFilter(self, obj, event):
+        """Block tab-bar drag/drop gestures while allowing normal clicks."""
+        from PySide6.QtWidgets import QTabBar
+        if isinstance(obj, QTabBar):
+            et = event.type()
+            if et in (
+                QEvent.MouseButtonPress,
+                QEvent.MouseMove,
+                QEvent.MouseButtonRelease,
+                QEvent.DragEnter,
+                QEvent.DragMove,
+                QEvent.Drop,
+            ):
+                # Only block genuine drag gestures (motion with a button
+                # held down), not ordinary clicks.
+                if et == QEvent.MouseMove and not (
+                    event.buttons() & Qt.LeftButton
+                ):
+                    return False
+                return True
+        return super().eventFilter(obj, event)
+
+    def _restoreHiddenNativeTabWindows(self, tab_widget):
+        """Restore the native QWindow parent for hidden tab pages.
+
+        On X11/XWayland (notably COSMIC), switching away from a tab with a
+        native QWindow (e.g. the VTK backplot) can cause Qt's synthetic
+        X11 UnmapNotify to be picked up by the window manager, which
+        promotes the hidden page to a standalone top-level window when
+        switched back.  This re-parents the hidden native page under the
+        main window so it stays embedded on every tab switch.
+        """
+        for i in range(tab_widget.count()):
+            widget = tab_widget.widget(i)
+            if widget is None:
+                continue
+            # If the widget is visible, nothing to restore.
+            if widget.isVisible():
+                continue
+            # If the widget has a native window handle and is not parented
+            # to this window (or a child of it), restore the parent.
+            try:
+                parent = widget.parentWidget()
+                while parent is not None:
+                    if parent is self:
+                        break
+                    parent = parent.parentWidget()
+                else:
+                    # Widget has no path back to this window: reparent it.
+                    widget.setParent(self)
+                    widget.hide()
+            except Exception:
+                LOG.debug(
+                    "Unable to restore native tab window for tab %d",
+                    i,
+                    exc_info=True,
+                )
+
+    def _lockDocksAndToolbars(self):
+        """Prevent dock widgets and toolbars from floating or collapsing."""
+        for dock in self.findChildren(QDockWidget):
+            try:
+                dock.setFloating(False)
+                dock.setFeatures(
+                    dock.features() & ~QDockWidget.DockWidgetFloatable
+                )
+            except Exception:
+                pass
+        for toolbar in self.findChildren(QToolBar):
+            try:
+                toolbar.setMovable(False)
+                toolbar.setFloatable(False)
+            except Exception:
+                pass
+
+    def _lockSplitters(self):
+        """Prevent splitters from being collapsed by the user."""
+        for splitter in self.findChildren(QSplitter):
+            try:
+                # Set all stretch factors to 1 so no panel can be dragged
+                # to zero width/height.
+                count = splitter.count()
+                if count > 0:
+                    splitter.setSizes([1] * count)
+            except Exception:
+                pass
 
 # ==============================================================================
 #  menu action slots

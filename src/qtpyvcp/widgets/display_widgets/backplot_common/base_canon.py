@@ -401,6 +401,14 @@ class StatCanon(BaseCanon):
             return canon_tool(ToolEntry())
         return canon_tool(self.tools.get(toolno, ToolEntry()))
 
+    def get_tool_in_spindle(self):
+        """Return the spindle tool number."""
+        return int(self.spindle_tool)
+
+    def get_selected_tool(self):
+        """Return the prepped tool number (M61 pending)."""
+        return int(getattr(self.stat, 'tool_prepped', 0) or 0)
+
     def get_external_angular_units(self):
         return self.stat.angular_units or 1.0
 
