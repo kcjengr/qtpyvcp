@@ -159,7 +159,7 @@ jobs:
             python3-babel python3-pygments python3-packaging python3-requests \
             python3-urllib3 python3-idna python3-certifi python3-chardet \
             python3-charset-normalizer python3-brotli python3-typing-extensions
-          pip install --break-system-packages \
+          pip install --break-system-packages --ignore-installed \
             sphinx sphinx-rtd-theme sphinx-notfound-page sphinx-gitstamp
 
       - name: Checkout source
