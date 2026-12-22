@@ -1175,23 +1175,15 @@ class VCPMainWindow(QMainWindow):
     def eventFilter(self, obj, event):
         """Block tab-bar drag/drop gestures while allowing normal clicks.
 
-        Returns True (consume the event) only for genuine drag gestures:
-        drag/drop events and mouse motion with the left button held down.
-        Ordinary tab clicks (press/release without drag motion) pass through
-        so tabs remain clickable.
+        Only drag/drop events are consumed. Ordinary mouse press/release and
+        motion pass through so tabs remain clickable and switch normally.
+        Tab reordering is already prevented by ``tab.setMovable(False)``.
         """
         from PySide6.QtWidgets import QTabBar
         if isinstance(obj, QTabBar):
             et = event.type()
-            # Block drag/drop events outright.
             if et in (QEvent.DragEnter, QEvent.DragMove, QEvent.Drop):
                 return True
-            # Block mouse motion only when it is part of a drag (left button held).
-            if et == QEvent.MouseMove and (
-                event.buttons() & Qt.LeftButton
-            ):
-                return True
-            # Let MouseButtonPress / MouseButtonRelease through so tabs stay clickable.
         return super().eventFilter(obj, event)
 
     def _restoreHiddenNativeTabWindows(self, tab_widget):
