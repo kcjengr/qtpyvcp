@@ -1181,11 +1181,6 @@ class VCPMainWindow(QMainWindow):
             bar = tab.tabBar()
             if bar is not None:
                 bar.installEventFilter(self)
-            # Re-parent hidden native tab pages on switch (X11/XWayland fix).
-            tab.currentChanged.connect(
-                lambda _idx, t=tab: QTimer.singleShot(
-                    0, lambda: self._restoreHiddenNativeTabWindows(t))
-            )
 
     def eventFilter(self, obj, event):
         """Block tab-bar drag/tear-off gestures while allowing normal clicks.
@@ -1214,42 +1209,6 @@ class VCPMainWindow(QMainWindow):
             if et in (QEvent.DragEnter, QEvent.DragMove, QEvent.Drop):
                 return True
         return super().eventFilter(obj, event)
-
-    def _restoreHiddenNativeTabWindows(self, tab_widget):
-        """Restore the native QWindow parent for hidden tab pages.
-
-        On X11/XWayland (notably COSMIC), switching away from a tab with a
-        native QWindow (e.g. the VTK backplot) can cause Qt's synthetic
-        X11 UnmapNotify to be picked up by the window manager, which
-        promotes the hidden page to a standalone top-level window when
-        switched back.  This re-parents the hidden native page under the
-        main window so it stays embedded on every tab switch.
-        """
-        for i in range(tab_widget.count()):
-            widget = tab_widget.widget(i)
-            if widget is None:
-                continue
-            # If the widget is visible, nothing to restore.
-            if widget.isVisible():
-                continue
-            # If the widget has a native window handle and is not parented
-            # to this window (or a child of it), restore the parent.
-            try:
-                parent = widget.parentWidget()
-                while parent is not None:
-                    if parent is self:
-                        break
-                    parent = parent.parentWidget()
-                else:
-                    # Widget has no path back to this window: reparent it.
-                    widget.setParent(self)
-                    widget.hide()
-            except Exception:
-                LOG.debug(
-                    "Unable to restore native tab window for tab %d",
-                    i,
-                    exc_info=True,
-                )
 
     def _lockDocksAndToolbars(self):
         """Prevent dock widgets and toolbars from floating or collapsing."""
