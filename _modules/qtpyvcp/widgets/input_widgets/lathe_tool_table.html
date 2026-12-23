@@ -326,6 +326,17 @@
     <span class="c1"># only their column position moves.</span>
     <span class="n">TRAILING_CORE_COLUMNS</span> <span class="o">=</span> <span class="p">()</span>
     <span class="n">DESIGNER_STUB_COLUMNS</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'T'</span><span class="p">,</span> <span class="s1">'P'</span><span class="p">,</span> <span class="s1">'X'</span><span class="p">,</span> <span class="s1">'Z'</span><span class="p">,</span> <span class="s1">'D'</span><span class="p">,</span> <span class="s1">'I'</span><span class="p">,</span> <span class="s1">'J'</span><span class="p">,</span> <span class="s1">'Q'</span><span class="p">,</span> <span class="s1">'R'</span><span class="p">]</span>
+    <span class="c1"># The number extras that take a unit (ToolTableEditorModel.UNIT_SCALES):</span>
+    <span class="c1"># every length -- insert, holder and drill sizes, thread pitches, cuts,</span>
+    <span class="c1"># the feed per rev -- and the surface speed. The angles (point, thread)</span>
+    <span class="c1"># and the chamfer thread count take plain numbers.</span>
+    <span class="n">UNIT_SCALES</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">ToolTableEditorModel</span><span class="o">.</span><span class="n">UNIT_SCALES</span><span class="p">,</span> <span class="o">**</span><span class="p">{</span>
+        <span class="n">key</span><span class="p">:</span> <span class="s1">'in_mm'</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span>
+            <span class="s1">'insert_size'</span><span class="p">,</span> <span class="s1">'insert_thickness'</span><span class="p">,</span> <span class="s1">'holder_shank_width'</span><span class="p">,</span> <span class="s1">'holder_cut_width'</span><span class="p">,</span>
+            <span class="s1">'holder_head_length'</span><span class="p">,</span> <span class="s1">'holder_oal'</span><span class="p">,</span> <span class="s1">'groove_width'</span><span class="p">,</span> <span class="s1">'max_depth_of_cut'</span><span class="p">,</span> <span class="s1">'flute_length'</span><span class="p">,</span>
+            <span class="s1">'length_below_holder'</span><span class="p">,</span> <span class="s1">'overall_length'</span><span class="p">,</span> <span class="s1">'shaft_diameter'</span><span class="p">,</span> <span class="s1">'thread_pitch'</span><span class="p">,</span>
+            <span class="s1">'thread_pitch_min'</span><span class="p">,</span> <span class="s1">'thread_pitch_max'</span><span class="p">,</span> <span class="s1">'feed_per_rev'</span><span class="p">,</span> <span class="s1">'depth_of_cut'</span><span class="p">)},</span>
+        <span class="n">surface_speed</span><span class="o">=</span><span class="s1">'ft_m'</span><span class="p">)</span>
 
     <span class="c1"># Shading rules -- REQUIRED_BY_TYPE / USED_BY_TYPE / REQUIRED_ALWAYS</span>
     <span class="c1"># and the internal-vs-external rule-key split -- are deliberately NOT</span>
@@ -556,6 +567,10 @@
 <span class="sd">    * On grooving and parting tools, Insert Size shows the groove width.</span>
 <span class="sd">    * Columns nothing reads back, such as Notes and Holder OAL, are hidden by</span>
 <span class="sd">      default. Show them from the column header menu.</span>
+<span class="sd">    * Every length -- insert, holder and drill sizes, thread pitches, cuts,</span>
+<span class="sd">      Feed/Rev -- and Surface Speed take a number with a unit, like X, Z and</span>
+<span class="sd">      D: ``6.35mm`` or ``200m`` in an inch table. The angles and Chamfer Thds</span>
+<span class="sd">      take plain numbers.</span>
 <span class="sd">    """</span>
 
     <span class="c1"># Machine variants subclass and point this at their model (see</span>

@@ -743,7 +743,7 @@
 <span class="sd">        | syntax ``status:mcodes?string`` returns str</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">fmt</span> <span class="o">==</span> <span class="s1">'raw'</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">STAT</span><span class="o">.</span><span class="n">mcodes</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_active_mcodes</span><span class="p">()</span>
         <span class="k">return</span> <span class="n">chan</span><span class="o">.</span><span class="n">value</span>
 
     <span class="nd">@mcodes</span><span class="o">.</span><span class="n">tostring</span>
@@ -918,6 +918,18 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">saveMdiHistory</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_mdi_history_file</span><span class="p">)</span></div>
 
 
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_active_mcodes</span><span class="p">():</span>
+<span class="w">        </span><span class="sd">"""LinuxCNC's active M-codes, the spindle one from the real direction.</span>
+
+<span class="sd">        While a program runs, LinuxCNC 2.9 lists M4 for a stopped spindle and</span>
+<span class="sd">        M5 for one that turns (GM_FLAG_SPINDLE_ON is inverted there).</span>
+<span class="sd">        """</span>
+        <span class="n">mcodes</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">STAT</span><span class="o">.</span><span class="n">mcodes</span><span class="p">)</span>
+        <span class="n">direction</span> <span class="o">=</span> <span class="n">STAT</span><span class="o">.</span><span class="n">spindle</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s1">'direction'</span><span class="p">]</span>
+        <span class="n">mcodes</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="mi">3</span> <span class="k">if</span> <span class="n">direction</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="mi">4</span> <span class="k">if</span> <span class="n">direction</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="mi">5</span>
+        <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">mcodes</span><span class="p">)</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_periodic</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 
         <span class="c1"># s = time.time()</span>
@@ -943,7 +955,7 @@
 
         <span class="c1"># status updates</span>
         <span class="k">for</span> <span class="n">item</span><span class="p">,</span> <span class="n">old_val</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">old</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="n">new_val</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">STAT</span><span class="p">,</span> <span class="n">item</span><span class="p">)</span>
+            <span class="n">new_val</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_active_mcodes</span><span class="p">()</span> <span class="k">if</span> <span class="n">item</span> <span class="o">==</span> <span class="s1">'mcodes'</span> <span class="k">else</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">STAT</span><span class="p">,</span> <span class="n">item</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">new_val</span> <span class="o">!=</span> <span class="n">old_val</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">old</span><span class="p">[</span><span class="n">item</span><span class="p">]</span> <span class="o">=</span> <span class="n">new_val</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">channels</span><span class="p">[</span><span class="n">item</span><span class="p">]</span><span class="o">.</span><span class="n">setValue</span><span class="p">(</span><span class="n">new_val</span><span class="p">)</span></div>

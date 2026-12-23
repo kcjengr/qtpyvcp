@@ -274,6 +274,16 @@
     <span class="c1"># only -- these stay 'core' for grouping, only their column position</span>
     <span class="c1"># moves.</span>
     <span class="n">TRAILING_CORE_COLUMNS</span> <span class="o">=</span> <span class="p">()</span>
+    <span class="c1"># Number columns that take a unit (Chris, 2026-10-19: metric tools typed</span>
+    <span class="c1"># into an inch table): column key -&gt; entry_units scale, 'in_mm' for a</span>
+    <span class="c1"># length (or a length per rev), 'ft_m' for a surface speed. A number</span>
+    <span class="c1"># typed with a unit -- 12.7mm, 5/8", 200m -- is stored converted into the</span>
+    <span class="c1"># table's own units (unitsMetric); a bare number is already in them. A</span>
+    <span class="c1"># column not listed -- an angle, a count, a custom field -- takes plain</span>
+    <span class="c1"># numbers only. The core offsets and diameter here; a flavor adds its</span>
+    <span class="c1"># extras.</span>
+    <span class="n">UNIT_SCALES</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'X'</span><span class="p">:</span> <span class="s1">'in_mm'</span><span class="p">,</span> <span class="s1">'Y'</span><span class="p">:</span> <span class="s1">'in_mm'</span><span class="p">,</span> <span class="s1">'Z'</span><span class="p">:</span> <span class="s1">'in_mm'</span><span class="p">,</span> <span class="s1">'U'</span><span class="p">:</span> <span class="s1">'in_mm'</span><span class="p">,</span> <span class="s1">'V'</span><span class="p">:</span> <span class="s1">'in_mm'</span><span class="p">,</span> <span class="s1">'W'</span><span class="p">:</span> <span class="s1">'in_mm'</span><span class="p">,</span>
+                   <span class="s1">'D'</span><span class="p">:</span> <span class="s1">'in_mm'</span><span class="p">}</span>
     <span class="c1"># Designer-canvas placeholder columns (see _initEmptyStub) -- cosmetic</span>
     <span class="c1"># only, real columns always come from the live plugin's self.tt.columns.</span>
     <span class="n">DESIGNER_STUB_COLUMNS</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'T'</span><span class="p">,</span> <span class="s1">'X'</span><span class="p">,</span> <span class="s1">'Z'</span><span class="p">,</span> <span class="s1">'D'</span><span class="p">,</span> <span class="s1">'R'</span><span class="p">]</span>
@@ -1271,6 +1281,58 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_load_full_table</span><span class="p">()</span>
         <span class="k">return</span> <span class="kc">True</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">unitsMetric</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""True when the table's numbers are in mm, False in inches, None to</span>
+<span class="sd">        go by the machine's (INI) units. A tool database records its own</span>
+<span class="sd">        units -- the true units of the numbers it holds; a tool.tbl file is</span>
+<span class="sd">        in the machine's."""</span>
+        <span class="n">getter</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">'tt'</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s1">'getUnits'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">callable</span><span class="p">(</span><span class="n">getter</span><span class="p">):</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="n">getter</span><span class="p">()</span> <span class="o">==</span> <span class="s1">'mm'</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">unitFor</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""The unit a number column holds its values in ('mm', 'in', 'm',</span>
+<span class="sd">        'ft'), when it takes a unit (UNIT_SCALES), else None."""</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.widgets.input_widgets.entry_units</span><span class="w"> </span><span class="kn">import</span> <span class="n">entry_base_unit</span>
+        <span class="n">scale</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">UNIT_SCALES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">scale</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="n">entry_base_unit</span><span class="p">(</span><span class="n">scale</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">unitsMetric</span><span class="p">())</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">_UnitSpinBoxMixin</span><span class="p">(</span><span class="nb">object</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Lets a number cell take a unit, worked out the way the number entry</span>
+<span class="sd">    fields do (cnc_eval): ``12.7mm`` in an inch table is stored as 0.5,</span>
+<span class="sd">    ``5/8"`` in a metric one as 15.875, and plain arithmetic -- ``1/2``,</span>
+<span class="sd">    ``(50-12)/2`` -- is worked out too. A bare number is in the cell's own</span>
+<span class="sd">    unit. Text it cannot read is not taken: the cell keeps the value it had.</span>
+<span class="sd">    """</span>
+
+    <span class="n">_base_unit</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">setBaseUnit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">unit</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_base_unit</span> <span class="o">=</span> <span class="n">unit</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_evaluate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities.misc</span><span class="w"> </span><span class="kn">import</span> <span class="n">cnc_eval</span>
+        <span class="k">return</span> <span class="n">cnc_eval</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">strip</span><span class="p">(),</span> <span class="n">base_unit</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_base_unit</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">validate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">pos</span><span class="p">):</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_evaluate</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+        <span class="k">except</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">ZeroDivisionError</span><span class="p">,</span> <span class="ne">OverflowError</span><span class="p">):</span>
+            <span class="k">return</span> <span class="p">(</span><span class="n">QValidator</span><span class="o">.</span><span class="n">State</span><span class="o">.</span><span class="n">Intermediate</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">pos</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">minimum</span><span class="p">()</span> <span class="o">&lt;=</span> <span class="n">value</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">maximum</span><span class="p">():</span>
+            <span class="k">return</span> <span class="p">(</span><span class="n">QValidator</span><span class="o">.</span><span class="n">State</span><span class="o">.</span><span class="n">Intermediate</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">pos</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">QValidator</span><span class="o">.</span><span class="n">State</span><span class="o">.</span><span class="n">Acceptable</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">pos</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">valueFromText</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">round</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_evaluate</span><span class="p">(</span><span class="n">text</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">decimals</span><span class="p">())</span>
+        <span class="k">except</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">ZeroDivisionError</span><span class="p">,</span> <span class="ne">OverflowError</span><span class="p">):</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">()</span>
+
 
 <span class="k">class</span><span class="w"> </span><span class="nc">_NullableSpinBoxMixin</span><span class="p">(</span><span class="nb">object</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Lets a spin box be left blank, so a nullable column can be cleared</span>
@@ -1332,6 +1394,14 @@
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">NullableSpinBox</span><span class="p">(</span><span class="n">_NullableSpinBoxMixin</span><span class="p">,</span> <span class="n">QSpinBox</span><span class="p">):</span>
+    <span class="k">pass</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">UnitDoubleSpinBox</span><span class="p">(</span><span class="n">_UnitSpinBoxMixin</span><span class="p">,</span> <span class="n">QDoubleSpinBox</span><span class="p">):</span>
+    <span class="k">pass</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">NullableUnitDoubleSpinBox</span><span class="p">(</span><span class="n">_NullableSpinBoxMixin</span><span class="p">,</span> <span class="n">_UnitSpinBoxMixin</span><span class="p">,</span> <span class="n">QDoubleSpinBox</span><span class="p">):</span>
     <span class="k">pass</span>
 
 
@@ -1529,7 +1599,12 @@
         <span class="c1"># zero, and the yellow "required but missing" highlight is only</span>
         <span class="c1"># honest if a value can actually be taken back out. The core</span>
         <span class="c1"># letters are NOT NULL with a 0.0 default and stay plain.</span>
-        <span class="k">if</span> <span class="n">group</span> <span class="o">==</span> <span class="s1">'extras'</span><span class="p">:</span>
+        <span class="c1"># A column of lengths or surface speeds also takes a unit (UNIT_SCALES).</span>
+        <span class="n">unit</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="o">.</span><span class="n">unitFor</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">unit</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">editor</span> <span class="o">=</span> <span class="n">NullableUnitDoubleSpinBox</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span> <span class="k">if</span> <span class="n">group</span> <span class="o">==</span> <span class="s1">'extras'</span> <span class="k">else</span> <span class="n">UnitDoubleSpinBox</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span>
+            <span class="n">editor</span><span class="o">.</span><span class="n">setBaseUnit</span><span class="p">(</span><span class="n">unit</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">group</span> <span class="o">==</span> <span class="s1">'extras'</span><span class="p">:</span>
             <span class="n">editor</span> <span class="o">=</span> <span class="n">NullableDoubleSpinBox</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">editor</span> <span class="o">=</span> <span class="n">QDoubleSpinBox</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span>
@@ -1571,6 +1646,11 @@
             <span class="n">model</span><span class="o">.</span><span class="n">setData</span><span class="p">(</span><span class="n">index</span><span class="p">,</span>
                           <span class="kc">None</span> <span class="k">if</span> <span class="n">editor</span><span class="o">.</span><span class="n">isEmpty</span><span class="p">()</span> <span class="k">else</span> <span class="n">editor</span><span class="o">.</span><span class="n">value</span><span class="p">(),</span>
                           <span class="n">Qt</span><span class="o">.</span><span class="n">ItemDataRole</span><span class="o">.</span><span class="n">EditRole</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">editor</span><span class="p">,</span> <span class="n">_UnitSpinBoxMixin</span><span class="p">):</span>
+            <span class="c1"># A value typed with a unit, worked out to the cell's own</span>
+            <span class="n">editor</span><span class="o">.</span><span class="n">interpretText</span><span class="p">()</span>
+            <span class="n">model</span><span class="o">.</span><span class="n">setData</span><span class="p">(</span><span class="n">index</span><span class="p">,</span> <span class="n">editor</span><span class="o">.</span><span class="n">value</span><span class="p">(),</span> <span class="n">Qt</span><span class="o">.</span><span class="n">ItemDataRole</span><span class="o">.</span><span class="n">EditRole</span><span class="p">)</span>
             <span class="k">return</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">ToolTableEditorDelegate</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">setModelData</span><span class="p">(</span><span class="n">editor</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">index</span><span class="p">)</span>
 
@@ -1660,6 +1740,11 @@
 <span class="sd">      renumber the tool.</span>
 <span class="sd">    * The tool in the spindle is marked with ``currentToolColor`` and</span>
 <span class="sd">      ``currentToolBackground``.</span>
+<span class="sd">    * The X, Y, Z, U, V, W and D cells take a number with a unit, converted</span>
+<span class="sd">      into the table's units: ``12.7mm`` in an inch table is 0.5, ``5/8"``</span>
+<span class="sd">      in a metric one is 15.875. A fraction or a sum, such as ``1/2`` or</span>
+<span class="sd">      ``(50-12)/2``, is worked out. A number without a unit is in the</span>
+<span class="sd">      table's units.</span>
 <span class="sd">    * Every column is locked while a program is running.</span>
 <span class="sd">    """</span>
 

@@ -497,6 +497,11 @@ read that value from G-code or a widget rule.</p></li>
 renumber the tool.</p></li>
 <li><p>The tool in the spindle is marked with <code class="docutils literal notranslate"><span class="pre">currentToolColor</span></code> and
 <code class="docutils literal notranslate"><span class="pre">currentToolBackground</span></code>.</p></li>
+<li><p>The X, Y, Z, U, V, W and D cells take a number with a unit, converted
+into the table’s units: <code class="docutils literal notranslate"><span class="pre">12.7mm</span></code> in an inch table is 0.5, <code class="docutils literal notranslate"><span class="pre">5/8&quot;</span></code>
+in a metric one is 15.875. A fraction or a sum, such as <code class="docutils literal notranslate"><span class="pre">1/2</span></code> or
+<code class="docutils literal notranslate"><span class="pre">(50-12)/2</span></code>, is worked out. A number without a unit is in the
+table’s units.</p></li>
 <li><p>Every column is locked while a program is running.</p></li>
 </ul>
 </dd></dl>
@@ -532,6 +537,10 @@ which stays editable.</p></li>
 <li><p>On grooving and parting tools, Insert Size shows the groove width.</p></li>
 <li><p>Columns nothing reads back, such as Notes and Holder OAL, are hidden by
 default. Show them from the column header menu.</p></li>
+<li><p>Every length – insert, holder and drill sizes, thread pitches, cuts,
+Feed/Rev – and Surface Speed take a number with a unit, like X, Z and
+D: <code class="docutils literal notranslate"><span class="pre">6.35mm</span></code> or <code class="docutils literal notranslate"><span class="pre">200m</span></code> in an inch table. The angles and Chamfer Thds
+take plain numbers.</p></li>
 </ul>
 </dd></dl>
 
