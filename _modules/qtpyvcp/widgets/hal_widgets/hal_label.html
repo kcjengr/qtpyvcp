@@ -201,6 +201,7 @@
             <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
                 <span class="n">typ</span> <span class="o">=</span> <span class="s1">''</span>
 
+        <span class="n">typ</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'bit'</span><span class="p">:</span> <span class="s1">'bool'</span><span class="p">,</span> <span class="s1">'u32'</span><span class="p">:</span> <span class="s1">'uint'</span><span class="p">,</span> <span class="s1">'s32'</span><span class="p">:</span> <span class="s1">'sint'</span><span class="p">,</span> <span class="s1">'float'</span><span class="p">:</span> <span class="s1">'real'</span><span class="p">}</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">typ</span><span class="p">,</span> <span class="n">typ</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_typ</span> <span class="o">=</span> <span class="n">typ</span> <span class="k">if</span> <span class="n">typ</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">TYPE_MAP</span> <span class="k">else</span> <span class="s1">'real'</span>
 
         <span class="k">try</span><span class="p">:</span>
