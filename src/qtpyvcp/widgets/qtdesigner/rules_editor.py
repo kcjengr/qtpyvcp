@@ -682,6 +682,10 @@ class RulesEditor(QtWidgets.QDialog):
                 depending on the key.
         """
         idx = self.get_current_index()
+        if idx < 0:
+            # No rule selected: the form is being cleared after a delete.
+            # Index -1 would write the blank into the last rule left.
+            return
         self.rules[idx][entry] = value
 
     def del_rule(self):
