@@ -733,11 +733,15 @@ class RulesEditor(QtWidgets.QDialog):
 
     def del_channel(self):
         """Delete the selected channel at the table."""
-        items = self.tbl_channels.selectedIndexes()
-        if len(items) == 0:
+        # A whole row selected by its number gives one index per column, and
+        # the indexes come in the order they were clicked: one entry per row,
+        # taken from the bottom up so that the rows still to go do not move.
+        rows = sorted({itm.row() for itm in self.tbl_channels.selectedIndexes()},
+                      reverse=True)
+        if len(rows) == 0:
             return
 
-        c = "channel" if len(items) == 1 else "channels"
+        c = "channel" if len(rows) == 1 else "channels"
         confirm_message = "Delete the selected {}?".format(c)
         reply = QtWidgets.QMessageBox().question(self, 'Message',
                                              confirm_message,
@@ -745,9 +749,11 @@ class RulesEditor(QtWidgets.QDialog):
                                              QtWidgets.QMessageBox.StandardButton.No)
 
         if reply == QtWidgets.QMessageBox.StandardButton.Yes:
-            for itm in reversed(items):
-                row = itm.row()
+            for row in rows:
                 self.tbl_channels.removeRow(row)
+            # Renumber the rows left: their numbers are the ch[] indexes.
+            vlabel = [str(i) for i in range(self.tbl_channels.rowCount())]
+            self.tbl_channels.setVerticalHeaderLabels(vlabel)
 
         self.update_channels()
 
