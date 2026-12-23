@@ -608,7 +608,7 @@ class Status(DataPlugin):
         | syntax ``status:mcodes?string`` returns str
         """
         if fmt == 'raw':
-            return STAT.mcodes
+            return self._active_mcodes()
         return chan.value
 
     @mcodes.tostring
@@ -774,6 +774,18 @@ class Status(DataPlugin):
         # save MDI history
         self.saveMdiHistory(self._mdi_history_file)
 
+    @staticmethod
+    def _active_mcodes():
+        """LinuxCNC's active M-codes, the spindle one from the real direction.
+
+        While a program runs, LinuxCNC 2.9 lists M4 for a stopped spindle and
+        M5 for one that turns (GM_FLAG_SPINDLE_ON is inverted there).
+        """
+        mcodes = list(STAT.mcodes)
+        direction = STAT.spindle[0]['direction']
+        mcodes[2] = 3 if direction > 0 else 4 if direction < 0 else 5
+        return tuple(mcodes)
+
     def _periodic(self):
 
         # s = time.time()
@@ -799,7 +811,7 @@ class Status(DataPlugin):
 
         # status updates
         for item, old_val in self.old.items():
-            new_val = getattr(STAT, item)
+            new_val = self._active_mcodes() if item == 'mcodes' else getattr(STAT, item)
             if new_val != old_val:
                 self.old[item] = new_val
                 self.channels[item].setValue(new_val)

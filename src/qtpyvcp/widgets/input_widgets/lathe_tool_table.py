@@ -209,6 +209,17 @@ class LatheToolModel(ToolTableEditorModel):
     # only their column position moves.
     TRAILING_CORE_COLUMNS = ()
     DESIGNER_STUB_COLUMNS = ['T', 'P', 'X', 'Z', 'D', 'I', 'J', 'Q', 'R']
+    # The number extras that take a unit (ToolTableEditorModel.UNIT_SCALES):
+    # every length -- insert, holder and drill sizes, thread pitches, cuts,
+    # the feed per rev -- and the surface speed. The angles (point, thread)
+    # and the chamfer thread count take plain numbers.
+    UNIT_SCALES = dict(ToolTableEditorModel.UNIT_SCALES, **{
+        key: 'in_mm' for key in (
+            'insert_size', 'insert_thickness', 'holder_shank_width', 'holder_cut_width',
+            'holder_head_length', 'holder_oal', 'groove_width', 'max_depth_of_cut', 'flute_length',
+            'length_below_holder', 'overall_length', 'shaft_diameter', 'thread_pitch',
+            'thread_pitch_min', 'thread_pitch_max', 'feed_per_rev', 'depth_of_cut')},
+        surface_speed='ft_m')
 
     # Shading rules -- REQUIRED_BY_TYPE / USED_BY_TYPE / REQUIRED_ALWAYS
     # and the internal-vs-external rule-key split -- are deliberately NOT
@@ -437,6 +448,10 @@ class LatheToolTable(ToolTableEditor):
     * On grooving and parting tools, Insert Size shows the groove width.
     * Columns nothing reads back, such as Notes and Holder OAL, are hidden by
       default. Show them from the column header menu.
+    * Every length -- insert, holder and drill sizes, thread pitches, cuts,
+      Feed/Rev -- and Surface Speed take a number with a unit, like X, Z and
+      D: ``6.35mm`` or ``200m`` in an inch table. The angles and Chamfer Thds
+      take plain numbers.
     """
 
     # Machine variants subclass and point this at their model (see

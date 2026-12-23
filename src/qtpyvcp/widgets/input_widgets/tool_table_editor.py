@@ -157,6 +157,16 @@ class ToolTableEditorModel(QStandardItemModel):
     # only -- these stay 'core' for grouping, only their column position
     # moves.
     TRAILING_CORE_COLUMNS = ()
+    # Number columns that take a unit (Chris, 2026-10-19: metric tools typed
+    # into an inch table): column key -> entry_units scale, 'in_mm' for a
+    # length (or a length per rev), 'ft_m' for a surface speed. A number
+    # typed with a unit -- 12.7mm, 5/8", 200m -- is stored converted into the
+    # table's own units (unitsMetric); a bare number is already in them. A
+    # column not listed -- an angle, a count, a custom field -- takes plain
+    # numbers only. The core offsets and diameter here; a flavor adds its
+    # extras.
+    UNIT_SCALES = {'X': 'in_mm', 'Y': 'in_mm', 'Z': 'in_mm', 'U': 'in_mm', 'V': 'in_mm', 'W': 'in_mm',
+                   'D': 'in_mm'}
     # Designer-canvas placeholder columns (see _initEmptyStub) -- cosmetic
     # only, real columns always come from the live plugin's self.tt.columns.
     DESIGNER_STUB_COLUMNS = ['T', 'X', 'Z', 'D', 'R']
@@ -1154,6 +1164,58 @@ class ToolTableEditorModel(QStandardItemModel):
         self._load_full_table()
         return True
 
+    def unitsMetric(self):
+        """True when the table's numbers are in mm, False in inches, None to
+        go by the machine's (INI) units. A tool database records its own
+        units -- the true units of the numbers it holds; a tool.tbl file is
+        in the machine's."""
+        getter = getattr(getattr(self, 'tt', None), 'getUnits', None)
+        if not callable(getter):
+            return None
+        return getter() == 'mm'
+
+    def unitFor(self, key):
+        """The unit a number column holds its values in ('mm', 'in', 'm',
+        'ft'), when it takes a unit (UNIT_SCALES), else None."""
+        from qtpyvcp.widgets.input_widgets.entry_units import entry_base_unit
+        scale = self.UNIT_SCALES.get(key)
+        if scale is None:
+            return None
+        return entry_base_unit(scale, self.unitsMetric())
+
+
+class _UnitSpinBoxMixin(object):
+    """Lets a number cell take a unit, worked out the way the number entry
+    fields do (cnc_eval): ``12.7mm`` in an inch table is stored as 0.5,
+    ``5/8"`` in a metric one as 15.875, and plain arithmetic -- ``1/2``,
+    ``(50-12)/2`` -- is worked out too. A bare number is in the cell's own
+    unit. Text it cannot read is not taken: the cell keeps the value it had.
+    """
+
+    _base_unit = None
+
+    def setBaseUnit(self, unit):
+        self._base_unit = unit
+
+    def _evaluate(self, text):
+        from qtpyvcp.utilities.misc import cnc_eval
+        return cnc_eval(text.strip(), base_unit=self._base_unit)
+
+    def validate(self, text, pos):
+        try:
+            value = self._evaluate(text)
+        except (ValueError, ZeroDivisionError, OverflowError):
+            return (QValidator.State.Intermediate, text, pos)
+        if not self.minimum() <= value <= self.maximum():
+            return (QValidator.State.Intermediate, text, pos)
+        return (QValidator.State.Acceptable, text, pos)
+
+    def valueFromText(self, text):
+        try:
+            return round(self._evaluate(text), self.decimals())
+        except (ValueError, ZeroDivisionError, OverflowError):
+            return self.value()
+
 
 class _NullableSpinBoxMixin(object):
     """Lets a spin box be left blank, so a nullable column can be cleared
@@ -1215,6 +1277,14 @@ class NullableDoubleSpinBox(_NullableSpinBoxMixin, QDoubleSpinBox):
 
 
 class NullableSpinBox(_NullableSpinBoxMixin, QSpinBox):
+    pass
+
+
+class UnitDoubleSpinBox(_UnitSpinBoxMixin, QDoubleSpinBox):
+    pass
+
+
+class NullableUnitDoubleSpinBox(_NullableSpinBoxMixin, _UnitSpinBoxMixin, QDoubleSpinBox):
     pass
 
 
@@ -1412,7 +1482,12 @@ class ToolTableEditorDelegate(QStyledItemDelegate):
         # zero, and the yellow "required but missing" highlight is only
         # honest if a value can actually be taken back out. The core
         # letters are NOT NULL with a 0.0 default and stay plain.
-        if group == 'extras':
+        # A column of lengths or surface speeds also takes a unit (UNIT_SCALES).
+        unit = self._model.unitFor(key)
+        if unit is not None:
+            editor = NullableUnitDoubleSpinBox(parent) if group == 'extras' else UnitDoubleSpinBox(parent)
+            editor.setBaseUnit(unit)
+        elif group == 'extras':
             editor = NullableDoubleSpinBox(parent)
         else:
             editor = QDoubleSpinBox(parent)
@@ -1454,6 +1529,11 @@ class ToolTableEditorDelegate(QStyledItemDelegate):
             model.setData(index,
                           None if editor.isEmpty() else editor.value(),
                           Qt.ItemDataRole.EditRole)
+            return
+        if isinstance(editor, _UnitSpinBoxMixin):
+            # A value typed with a unit, worked out to the cell's own
+            editor.interpretText()
+            model.setData(index, editor.value(), Qt.ItemDataRole.EditRole)
             return
         super(ToolTableEditorDelegate, self).setModelData(editor, model, index)
 
@@ -1541,6 +1621,11 @@ class ToolTableEditor(QTableView):
       renumber the tool.
     * The tool in the spindle is marked with ``currentToolColor`` and
       ``currentToolBackground``.
+    * The X, Y, Z, U, V, W and D cells take a number with a unit, converted
+      into the table's units: ``12.7mm`` in an inch table is 0.5, ``5/8"``
+      in a metric one is 15.875. A fraction or a sum, such as ``1/2`` or
+      ``(50-12)/2``, is worked out. A number without a unit is in the
+      table's units.
     * Every column is locked while a program is running.
     """
 
