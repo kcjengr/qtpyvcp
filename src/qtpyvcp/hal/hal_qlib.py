@@ -13,6 +13,32 @@ LOG = getLogger(__name__)
 
 MAIN_WINDOW = qtpyvcp.WINDOWS.get("mainwindow")
 
+# ---------------------------------------------------------------------------
+# LinuxCNC HAL constant compatibility
+# ---------------------------------------------------------------------------
+# QtPyVCP was written against older hal constant names (HAL_BOOL, HAL_REAL,
+# HAL_SINT, HAL_UINT). LinuxCNC 2.9 exposes HAL_BIT, HAL_FLOAT, HAL_S32,
+# HAL_U32 instead. Resolve whichever name the installed hal module exposes so
+# this file imports on both old and new hal modules.
+def _hal_const(candidates):
+    for name in candidates:
+        if hasattr(hal, name):
+            return getattr(hal, name)
+    raise AttributeError(
+        "hal module exposes none of: %r" % (candidates,)
+    )
+
+HAL_BOOL = _hal_const(["HAL_BIT", "HAL_BOOL"])
+HAL_REAL = _hal_const(["HAL_FLOAT", "HAL_REAL"])
+HAL_SINT = _hal_const(["HAL_S32", "HAL_SINT"])
+HAL_UINT = _hal_const(["HAL_U32", "HAL_UINT"])
+HAL_IN   = _hal_const(["HAL_IN"])
+HAL_OUT  = _hal_const(["HAL_OUT"])
+HAL_IO   = _hal_const(["HAL_IO"])
+HAL_RO   = _hal_const(["HAL_RO"])
+HAL_RW   = _hal_const(["HAL_RW"])
+HAL_PORT = _hal_const(["HAL_PORT"]) if hasattr(hal, "HAL_PORT") else None
+
 
 class QPin(QObject):
     """QPin
@@ -38,7 +64,7 @@ class QPin(QObject):
         super(QPin, self).__init__(MAIN_WINDOW)
 
         self._pin = _hal.component.newpin(comp, name, typ, dir)
-        self._is_port = (hasattr(hal, 'HAL_PORT') and typ == hal.HAL_PORT)
+        self._is_port = (HAL_PORT is not None and typ == HAL_PORT)
         self._val = self._pin.get()
 
         self.startTimer(cycle_time)
@@ -125,7 +151,7 @@ class QParam(QObject):
 
     valueChanged = Signal(object)
 
-    def __init__(self, comp, name, pin_type=hal.HAL_BOOL, access_mode=hal.HAL_RW, cycle_time=100):
+    def __init__(self, comp, name, pin_type=HAL_BOOL, access_mode=HAL_RW, cycle_time=100):
         super(QParam, self).__init__(MAIN_WINDOW)
         self._param = _hal.component.newparam(comp, name, pin_type, access_mode)
         self._name = name
@@ -165,31 +191,31 @@ class QComponent(QObject):
         signal.signal(signal.SIGINT, self.signal_handler)
 
         self.type_map = {
-            'bool': hal.HAL_BOOL,
-            'bit': hal.HAL_BOOL,
-            'real': hal.HAL_REAL,
-            'float': hal.HAL_REAL,
-            'sint': hal.HAL_SINT,
-            's32': hal.HAL_SINT,
-            's64': hal.HAL_SINT,
-            'signed': hal.HAL_SINT,
-            'uint': hal.HAL_UINT,
-            'u32': hal.HAL_UINT,
-            'u64': hal.HAL_UINT,
-            'unsigned': hal.HAL_UINT,
+            'bool': HAL_BOOL,
+            'bit': HAL_BOOL,
+            'real': HAL_REAL,
+            'float': HAL_REAL,
+            'sint': HAL_SINT,
+            's32': HAL_SINT,
+            's64': HAL_SINT,
+            'signed': HAL_SINT,
+            'uint': HAL_UINT,
+            'u32': HAL_UINT,
+            'u64': HAL_UINT,
+            'unsigned': HAL_UINT,
         }
         # HAL_PORT was added in LinuxCNC master and is pin-only.
-        if hasattr(hal, 'HAL_PORT'):
-            self.type_map['port'] = hal.HAL_PORT
+        if HAL_PORT is not None:
+            self.type_map['port'] = HAL_PORT
 
         self.dir_map = {
-            'in': hal.HAL_IN,
-            'out': hal.HAL_OUT,
-            'io': hal.HAL_IO
+            'in': HAL_IN,
+            'out': HAL_OUT,
+            'io': HAL_IO
         }
         self.mode_map = {
-            'ro': hal.HAL_RO,
-            'rw': hal.HAL_RW
+            'ro': HAL_RO,
+            'rw': HAL_RW
         }
 
         self._comp = _hal.component(comp_name)

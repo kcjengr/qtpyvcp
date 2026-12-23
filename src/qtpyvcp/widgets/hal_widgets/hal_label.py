@@ -82,6 +82,7 @@ class HalLabel(QLabel, HALWidget, VCPWidget):
             except Exception:
                 typ = ''
 
+        typ = {'bit': 'bool', 'u32': 'uint', 's32': 'sint', 'float': 'real'}.get(typ, typ)
         self._typ = typ if typ in self.TYPE_MAP else 'real'
 
         try:
