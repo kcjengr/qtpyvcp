@@ -26,7 +26,11 @@ from .tool_compat import (
     ToolEntry,
     canon_tool,
     default_tool_for_canon,
+    has_named_tool_api,
+    put_in_spindle,
     tool_entry_from_stat,
+    tool_key,
+    tool_offsets_in_inches,
 )
 LOG = logger.getLogger(__name__)
 
@@ -47,7 +51,6 @@ class BaseCanon(QObject):
         self.distance_mode = None
         self.position_anchored = False
 
-        self.first_move = True
         self.in_arc = False
         self.path_initialized = False
         self.suppress = 0
@@ -61,18 +64,23 @@ class BaseCanon(QObject):
         self.min_extents_notool = [9e99, 9e99, 9e99]
         self.max_extents_notool = [-9e99, -9e99, -9e99]
 
-        # tool length offsets
-        self.tlo_x = 0.0
-        self.tlo_y = 0.0
-        self.tlo_z = 0.0
-        self.tlo_a = 0.0
-        self.tlo_b = 0.0
-        self.tlo_c = 0.0
-        self.tlo_u = 0.0
-        self.tlo_v = 0.0
-        self.tlo_w = 0.0
+        self.placed = False
+        # X, Y and Z: what the program has told about the position so far
+        self.axis_known = [False] * 3
+        self.axis_moved = [False] * 3
 
+        # tool length offsets
         self.tool_offsets = (0.0,) * 9
+        # The length of the tool in the spindle, also while G49 is active.
+        self.tip_offsets = (0.0,) * 9
+        # The offsets of the tool just changed to, as the tool table gives them.
+        self.table_offsets = (0.0,) * 9
+        self.tool_changed = False
+        # A tool change can leave the machine somewhere the parser does not know.
+        self.tool_change_moves = True
+        self.starting_tool = True
+        self.starting_tool_used = False
+        self.tool_lengths_used = False
 
         # G92/G52 offsets
         self.g92_offset_x = 0.0
@@ -100,8 +108,10 @@ class BaseCanon(QObject):
         self.rotation_xy = 0
         self.rotation_cos = 1
         self.rotation_sin = 0
+        # Rotation of the work offset, for canons that leave it out of the path
+        self.wcs_rotation = 0.0
 
-    def add_path_point(self, line_type, start_point, end_point):
+    def add_path_point(self, line_type, start_point, end_point, known_start=False):
         pass
 
     def comment(self, msg):
@@ -124,6 +134,11 @@ class BaseCanon(QObject):
         # 900 == G90 (absolute), 910 == G91 (incremental)
         self.distance_mode = getattr(st, 'distance_mode', None)
 
+        # The state shows the modes the previous block ended with.
+        if self.distance_mode == self.DISTANCE_MODE_ABSOLUTE:
+            self.axis_known = [known or moved for known, moved
+                               in zip(self.axis_known, self.axis_moved)]
+        self.axis_moved = [False] * 3
 
     def calc_extents(self):
         self.min_extents, self.max_extents, self.min_extents_notool, \
@@ -164,7 +179,52 @@ class BaseCanon(QObject):
 
         return [x, y, z, a, b, c, u, v, w]
 
+    # -- position -----------------------------------------------------------
+
+    def position_known(self):
+        return all(self.axis_known)
+
+    def move_to(self, pos):
+        """Note the new position.
+
+        An axis is known once an absolute move has taken it away from where the
+        parser starts.
+        """
+        self.axis_moved = [moved or abs(pos[i] - self.last_pos[i]) > 1e-6
+                           for i, moved in enumerate(self.axis_moved)]
+        if self.seq_num == -1:
+            # LinuxCNC's own move to the tool change height.
+            self.axis_known[2] = True
+        self.path_initialized = True
+        self.last_pos = tuple(pos)
+
+    def _turned(self, x, y, angle):
+        cosine, sine = math.cos(angle), math.sin(angle)
+        return x * cosine - y * sine, x * sine + y * cosine
+
+    def _machine_xy(self):
+        """Where the machine really stands. The rotation of a work offset can be
+        left out of the path, so it must come in when that offset changes."""
+        x, y = self._turned(self.last_pos[0] - self.g5x_offset_x,
+                            self.last_pos[1] - self.g5x_offset_y,
+                            self.wcs_rotation)
+        return x + self.g5x_offset_x, y + self.g5x_offset_y
+
+    def _set_machine_xy(self, machine):
+        x, y = self._turned(machine[0] - self.g5x_offset_x,
+                            machine[1] - self.g5x_offset_y,
+                            -self.wcs_rotation)
+        self.last_pos = (x + self.g5x_offset_x, y + self.g5x_offset_y,
+                         *self.last_pos[2:])
+
+    def moved(self, point, tool_from, tool_to):
+        """The same machine position with another tool length."""
+        delta = [a - b for a, b in zip(tool_from, tool_to)]
+        delta[0], delta[1] = self._turned(delta[0], delta[1], -self.wcs_rotation)
+        return tuple(value + change for value, change in zip(point, delta))
+
     def set_g5x_offset(self, index, x, y, z, a, b, c, u, v, w):
+        machine = self._machine_xy()
         self.g5x_offset_x = x
         self.g5x_offset_y = y
         self.g5x_offset_z = z
@@ -174,6 +234,7 @@ class BaseCanon(QObject):
         self.g5x_offset_u = u
         self.g5x_offset_v = v
         self.g5x_offset_w = w
+        self._set_machine_xy(machine)
 
     def set_g92_offset(self, x, y, z, a, b, c, u, v, w):
         self.g92_offset_x = x
@@ -192,27 +253,35 @@ class BaseCanon(QObject):
         self.rotation_cos = math.cos(theta)
         self.rotation_sin = math.sin(theta)
 
-    def tool_offset(self, xo, yo, zo, ao, bo, co, uo, vo, wo):
-        self.first_move = True
+    def tool_offset(self, *offsets):
         self.path_initialized = False
-        x, y, z, a, b, c, u, v, w = self.last_pos
+        # The machine stands still, so the program's position changes.
+        self.last_pos = self.moved(self.last_pos, self.tool_offsets, offsets)
+        self.tool_offsets = offsets
+        # Before the loader's move this is the offset already in effect.
+        self.starting_tool = self.starting_tool and not self.placed
 
-        self.last_pos = (
-            x - xo + self.tlo_x, y - yo + self.tlo_y, z - zo + self.tlo_z,
-            a - ao + self.tlo_a, b - bo + self.tlo_b, c - co + self.tlo_c,
-            u - uo + self.tlo_u, v - vo + self.tlo_v, w - wo + self.tlo_w)
+        # G49 takes the length out of the program, not off the tool.
+        if any(offsets):
+            self.tip_offsets = offsets
+            self.tool_lengths_used = True
+            self.move_approach_to_tip()
 
-        self.tlo_x = xo
-        self.tlo_y = yo
-        self.tlo_z = zo
-        self.tlo_a = ao
-        self.tlo_b = bo
-        self.tlo_c = co
-        self.tlo_u = uo
-        self.tlo_v = vo
-        self.tlo_w = wo
+    def settle_tool(self):
+        """Lines are drawn at the tip of the tool.
 
-        self.tool_offsets = xo, yo, zo, ao, bo, co, uo, vo, wo
+        The program normally applies a new tool's length (G43) before it cuts.
+        If it does not, the offset of the previous tool is still in effect and
+        the tool table tells the length. Without any offset in effect the
+        program does not use tool lengths.
+        """
+        if self.tool_changed:
+            self.tip_offsets = (self.table_offsets if any(self.tool_offsets)
+                                else self.tool_offsets)
+            self.move_approach_to_tip()
+
+    def move_approach_to_tip(self):
+        self.tool_changed = False
 
     def set_spindle_rate(self, speed):
         pass
@@ -230,66 +299,61 @@ class BaseCanon(QObject):
         pass
 
     def change_tool(self, pocket):
-        self.first_move = True
+        self.settle_tool()
+        self.tool_changed = True
+        self.starting_tool = False
         self.path_initialized = False
+        if self.tool_change_moves:
+            self.axis_known = [False] * 3
+            self.axis_moved = [False] * 3
 
     def get_tool(self, pocket):
         return default_tool_for_canon()
 
+    def _hidden(self):
+        # LinuxCNC hides its own moves to the tool change position.
+        return self.suppress > (1 if self.seq_num == -1 else 0)
+
+    def _line_to(self, line_type, pos):
+        # Without a known position the first move only tells where the next one
+        # starts.
+        known_start = self.position_known()
+        if (known_start or self.path_initialized) and not self._hidden():
+            self.add_path_point(line_type, self.last_pos, pos, known_start)
+
     def straight_traverse(self, x, y, z, a, b, c, u, v, w):
-        if self.suppress > 0:
-            return
-
         pos = self.rotate_and_translate(x, y, z, a, b, c, u, v, w)
-        if not self.path_initialized:
-            self.path_initialized = True
-            self.first_move = False
-            self.last_pos = pos
+        if not self.placed:
+            # The loader's move to where the parser starts, wherever the
+            # machine really is.
+            self.placed = True
+            self.position_anchored = False
+            self.last_pos = tuple(pos)
             return
-        if not self.first_move:
-            self.add_path_point('traverse', self.last_pos, pos)
-        else:
-            # Suppress only the first discontinuity move (e.g. after tool
-            # change/tool offset), then resume normal rapid plotting so
-            # subsequent rapids stay visually connected.
-            self.first_move = False
-
-        self.last_pos = pos
+        self._line_to('traverse', pos)
+        self.move_to(pos)
 
     def rigid_tap(self, x, y, z):
-        if self.suppress > 0:
-            return
-
+        self.settle_tool()
         pos = self.rotate_and_translate(x, y, z, 0, 0, 0, 0, 0, 0)[:3]
         pos += self.last_pos[3:]
-
-        if not self.path_initialized:
-            self.path_initialized = True
-            self.first_move = False
-            self.last_pos = pos
-            return
-
-        self.first_move = False
-
-        self.add_path_point('feed', self.last_pos, pos)
-        self.last_pos = pos
+        self._line_to('feed', pos)
+        # The tap comes back out, so the position stays the same.
+        known_start = self.position_known()
+        if (known_start or self.path_initialized) and not self._hidden():
+            self.add_path_point('feed', pos, self.last_pos, known_start)
 
     def set_plane(self, plane):
         self.plane = plane
 
     def arc_feed(self, end_x, end_y, center_x, center_y, rot, end_z, a, b, c, u, v, w):
-        if self.suppress > 0:
-            return
-
-        if not self.path_initialized:
+        self.settle_tool()
+        if not self.path_initialized and not self.position_known():
             # Initial machine position is unknown in preview; seed without
             # creating unprovable geometry.
-            self.path_initialized = True
-            self.first_move = False
-            self.last_pos = self.rotate_and_translate(end_x, end_y, end_z, a, b, c, u, v, w)
+            self.move_to(self.rotate_and_translate(end_x, end_y, end_z, a, b, c, u, v, w))
             return
 
-        self.first_move = False
         self.in_arc = True
         try:
             # this self.lo goes straight into the c code, cannot be changed
@@ -301,45 +365,35 @@ class BaseCanon(QObject):
             self.in_arc = False
 
     def straight_arcsegments(self, segs):
-        self.first_move = False
+        known_start = self.position_known()
         last_pos = self.last_pos
         for pos in segs:
-            self.add_path_point('arcfeed', last_pos, pos)
+            if not self._hidden():
+                self.add_path_point('arcfeed', last_pos, pos, known_start)
             last_pos = pos
-        self.last_pos = last_pos
+        self.move_to(last_pos)
 
     def straight_feed(self, x, y, z, a, b, c, u, v, w):
-        if self.suppress > 0:
-            return
-
+        self.settle_tool()
         pos = self.rotate_and_translate(x, y, z, a, b, c, u, v, w)
-
-        if not self.path_initialized:
-            self.path_initialized = True
-            self.first_move = False
-            self.last_pos = pos
-            return
-
-        self.first_move = False
-
-        self.add_path_point('feed', self.last_pos, pos)
-        self.last_pos = pos
+        self._line_to('feed', pos)
+        self.move_to(pos)
 
     straight_probe = straight_feed
 
     def user_defined_function(self, i, p, q):
-        if self.suppress > 0:
+        if self._hidden():
             return
 
-        self.add_path_point('user', self.last_pos, self.last_pos)
+        self.add_path_point('user', self.last_pos, self.last_pos, self.position_known())
 
     def dwell(self, arg):
         LOG.debug(f"--------- dwell: {arg}s ---------")
-        if self.suppress > 0:
+        if self._hidden():
             return
 
         self.dwell_time += arg
-        self.add_path_point('dwell', self.last_pos, self.last_pos)
+        self.add_path_point('dwell', self.last_pos, self.last_pos, self.position_known())
 
     def get_external_angular_units(self):
         return 1.0
@@ -365,17 +419,23 @@ class StatCanon(BaseCanon):
         self.stat = stat or linuxcnc.stat()
         self.stat.poll()
 
-        # Tool table keyed by tool number (not table index); entries without
-        # a tool number (id == -1) are placeholders and skipped.
+        # Tool table keyed the way LinuxCNC asks for it (see tool_key());
+        # entries without a tool number (id == -1) are placeholders and skipped.
         self.tools = {}
         for index, raw in enumerate(self.stat.tool_table):
             entry = tool_entry_from_stat(raw, index=index)
             if entry.id != -1:
-                self.tools[int(entry.id)] = entry
+                self.tools[tool_key(entry, index)] = entry
         self.spindle_tool = getattr(self.stat, 'tool_in_spindle', 0) or 0
 
     def change_tool(self, toolno):
+        super().change_tool(toolno)
         toolno = int(toolno)
+        self.table_offsets = tool_offsets_in_inches(
+            self.tools.get(toolno), self.get_external_length_units())
+        if not has_named_tool_api():
+            put_in_spindle(self.tools, toolno)
+            return
         new = self.tools.get(toolno)
         if self.random and new is not None and toolno != self.spindle_tool:
             old = self.tools.get(self.spindle_tool)

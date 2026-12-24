@@ -144,6 +144,7 @@ class LinuxCncDataSource(QObject):
             self._ini_flag("DISPLAY", "LATHE") or
             self._ini_flag("DISPLAY", "BACK_TOOL_LATHE")
         )
+        self._is_back_tool_lathe = self._ini_flag("DISPLAY", "BACK_TOOL_LATHE")
         self._is_foam = self._ini_flag("DISPLAY", "FOAM")
         self._is_jet = self._ini_flag("DISPLAY", "JET")
         self._machine_bounds = str(self._inifile.find("DISPLAY", "BOUNDARIES"))
@@ -423,6 +424,9 @@ class LinuxCncDataSource(QObject):
     def isMachineLathe(self):
         # Return True if either LATHE or BACK_TOOL_LATHE is set
         return self._is_lathe
+
+    def isBackToolLathe(self):
+        return self._is_back_tool_lathe
 
     def isMachineFoam(self):
         return self._is_foam

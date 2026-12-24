@@ -401,12 +401,40 @@ class Qt3D0Plugin(_DesignerPlugin):
         return True
 
 
+class VTKBackPlot(Qt3D0Placeholder):
+    """The same widget under its old name, for screens that still use it."""
+
+
+class VTKBackPlotPlugin(Qt3D0Plugin):
+    def objectName(self):
+        return "vtk"
+
+    def name(self):
+        return "VTKBackPlot"
+
+    def pluginClass(self):
+        if IN_DESIGNER:
+            return VTKBackPlot
+        try:
+            from .vtk_backplot.vtk_backplot import VTKBackPlot as RuntimeVTKBackPlot
+            return RuntimeVTKBackPlot
+        except Exception:
+            return VTKBackPlot
+
+    def toolTip(self):
+        return "Old name of the Qt3D0 backplot, for existing screens"
+
+
 if IN_DESIGNER:
     _Qt3D0 = Qt3D0
+    _VTKBackPlot = VTKBackPlot
 else:
     try:
         from .qtquick3d_backplot.qtquick3d_backplot import Qt3D0 as _Qt3D0
+        from .vtk_backplot.vtk_backplot import VTKBackPlot as _VTKBackPlot
     except Exception:
         _Qt3D0 = Qt3D0
+        _VTKBackPlot = VTKBackPlot
 
 Qt3D0 = _Qt3D0
+VTKBackPlot = _VTKBackPlot

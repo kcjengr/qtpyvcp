@@ -51,6 +51,37 @@ def has_named_tool_api():
     return _Rs274Tool is not None
 
 
+def tool_key(entry, row):
+    """The number the running LinuxCNC uses to ask for this tool.
+
+    Builds with named tools ask by tool number. Older ones, 2.9 included, ask
+    by the row of the tool table, which differs from the tool number as soon as
+    the table skips one. Row 0 is the tool in the spindle.
+    """
+    return int(entry.id) if has_named_tool_api() else row
+
+
+def put_in_spindle(tools, row):
+    """Follow a tool change in a table that is asked for by row."""
+    tools.pop(0, None)
+    if row in tools:
+        tools[0] = tools[row]
+
+
+def tool_offsets_in_inches(tool, length_units):
+    """A tool's nine offsets in the inches the parser hands to a canon.
+
+    *length_units* are the machine's units per millimeter. No tool has no
+    offsets.
+    """
+    if tool is None:
+        return (0.0,) * 9
+    scale = 1.0 / (25.4 * length_units)
+    offsets = tool_entry_from_stat(tool)[1:10]
+    return tuple(float(value) * (1.0 if 3 <= axis <= 5 else scale)
+                 for axis, value in enumerate(offsets))
+
+
 def make_tool(**values):
     """Build a :class:`ToolEntry` from named-field overrides."""
     unknown = set(values) - set(TOOL_FIELD_NAMES)

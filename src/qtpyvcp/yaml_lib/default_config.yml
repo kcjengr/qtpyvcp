@@ -189,7 +189,7 @@ settings:
     default_value: true
 
   backplot.show-spindle:
-    default_value: false
+    default_value: true
 
   backplot.show-machine-labels:
     default_value: false

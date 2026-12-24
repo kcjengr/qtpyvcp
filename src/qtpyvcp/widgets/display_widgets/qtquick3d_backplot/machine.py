@@ -48,6 +48,19 @@ def _world_to_scene(world):
     return _SCENE_FROM_CNC @ world @ _CNC_FROM_SCENE
 
 
+def _is_z_up(geometry):
+    """True for a model drawn with Z up, like the machine: STL files are,
+    glTF files have Y up by definition."""
+    return geometry is not None and not geometry.property("yUp")
+
+
+def _part_to_scene(part):
+    """Matrix that places a part's model, as its file has it, in the scene."""
+    if _is_z_up(part.geometry):
+        return _SCENE_FROM_CNC @ part.world
+    return _world_to_scene(part.world)
+
+
 def _vec3(value, default=(0.0, 0.0, 0.0)):
     if isinstance(value, (list, tuple)) and len(value) >= 3:
         try:
@@ -319,7 +332,16 @@ def _gltf_geometry(path):
     vertices = np.concatenate(positions)
     combined = np.concatenate(indices)
     normals = _smooth_normals(vertices.astype(np.float64), combined)
-    return _geometry_from_arrays(vertices, combined, normals=normals)
+    geometry = _geometry_from_arrays(vertices, combined, normals=normals)
+    if geometry is not None:
+        geometry.setProperty("yUp", True)
+    return geometry
+
+
+# Half a turn about X, then a quarter turn about Z in the model's own frame.
+SPINDLE_MODEL_ROTATION = np.array(((0.0, -1.0, 0.0),
+                                   (-1.0, 0.0, 0.0),
+                                   (0.0, 0.0, -1.0)))
 
 
 class _Part:
@@ -457,10 +479,10 @@ class MachinePartsModel(QAbstractListModel):
         if role == self.SourceUrlRole:
             return part.source_url
         if role == self.PosRole:
-            scene = _world_to_scene(part.world)
+            scene = _part_to_scene(part)
             return QVector3D(*map(float, scene[:3, 3]))
         if role == self.RotRole:
-            return self._world_quaternion(_world_to_scene(part.world))
+            return self._world_quaternion(_part_to_scene(part))
         if role == self.ColorRole:
             return part.color
         if role == self.VisibleRole:
@@ -610,6 +632,17 @@ class MachinePartsModel(QAbstractListModel):
         bottom = self.index(len(self._parts) - 1, 0)
         self.dataChanged.emit(top, bottom)
 
+    def add_table(self, geometry, color="#e6e6e6"):
+        """Attach the ``[VTK] TABLE`` model, which stays where it is drawn."""
+        part = _Part()
+        part.geometry = geometry
+        part.color = color
+        part.type = "table"
+        row = len(self._parts)
+        self.beginInsertRows(QModelIndex(), row, row)
+        self._parts.append(part)
+        self.endInsertRows()
+
     def set_spindle(self, geometry, color="#b0c4de"):
         """Attach the ``[VTK] SPINDLE`` model, following the tool/6th-link frame."""
         part = _Part()
@@ -656,8 +689,11 @@ class MachinePartsModel(QAbstractListModel):
         if self._spindle is None:
             return
         world = np.eye(4)
-        if self._spindle_position is not None and not self._dh_params:
-            world[:3, 3] = self._spindle_position
+        if not self._dh_params:
+            # Spindle models are drawn upside down and a quarter turn round.
+            world[:3, :3] = SPINDLE_MODEL_ROTATION
+            if self._spindle_position is not None:
+                world[:3, 3] = self._spindle_position
         self._spindle.world = world
 
     def world_bounds(self):
@@ -677,6 +713,8 @@ class MachinePartsModel(QAbstractListModel):
                                 for x in (bmin.x(), bmax.x())
                                 for y in (bmin.y(), bmax.y())
                                 for z in (bmin.z(), bmax.z())], dtype=float)
+            if not _is_z_up(geometry):
+                corners = corners @ _CNC_TO_SCENE
             world = part.world
             points = corners @ world[:3, :3].T + world[:3, 3]
             pmin, pmax = points.min(axis=0), points.max(axis=0)

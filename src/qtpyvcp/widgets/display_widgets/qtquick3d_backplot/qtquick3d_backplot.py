@@ -9,10 +9,11 @@ depend on Qt3D.
 import math
 import os
 from collections import deque
+from time import perf_counter
 
 import numpy as np
 from PySide6.QtCore import Property, QObject, QSize, Qt, QTimer, QUrl, Signal, Slot
-from PySide6.QtGui import QColor, QQuaternion, QVector3D
+from PySide6.QtGui import QColor, QGuiApplication, QQuaternion, QVector3D
 from PySide6.QtQuickWidgets import QQuickWidget
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 from shiboken6 import isValid
@@ -25,9 +26,14 @@ from qtpyvcp.widgets.base_widgets.base_widget import reset_to
 from qtpyvcp.widgets.display_widgets.backplot_common import (
     DEFAULT_ROLE_COLORS,
     load_geometry,
+    program_setup,
+    tool_offset_in_effect,
 )
 from qtpyvcp.widgets.display_widgets.backplot_common.linuxcnc_datasource import (
     LinuxCncDataSource,
+)
+from qtpyvcp.widgets.display_widgets.backplot_common.tool_compat import (
+    tool_entry_from_stat,
 )
 
 from . import machine, tool
@@ -60,12 +66,23 @@ PICK_TOLERANCE_FRACTION = 0.005
 # Cap for line highlighting, so selecting a line used many times cannot upload
 # an unbounded buffer.
 MAX_HIGHLIGHT_SEGMENTS = 20000
+# How far the highlight is lifted toward the camera, as a fraction of the scene
+# half-diagonal. It lies exactly on the path line, which would otherwise hide it.
+HIGHLIGHT_LIFT_FRACTION = 0.002
+# Shortest wait before a program is read again after an offset or tool change.
+REDRAW_DELAY_MS = 500
 # Number of work coordinate systems (G54 .. G59.3).
 NUMBER_OF_WCS = len(WCS_LABELS)
 # Work-offset origin marker size as a fraction of the scene half-diagonal.
 WCS_ORIGIN_FRACTION = 0.02
 # Cube-axis tick length as a fraction of the longest bounds span.
 TICK_FRACTION = 0.02
+# Distance from a box to the numbers beside it, as a fraction of its longest side.
+LABEL_GAP_FRACTION = 0.05
+# How far the gridlines sit behind the side they belong to, in the same measure.
+GRID_SETBACK_FRACTION = 0.0005
+# LinuxCNC reports +-1e99 for an axis whose limits are not in the INI file.
+UNLIMITED = 1e9
 # Live position sampling is independent of the (possibly slow) status plugin
 # cycle, so the trail is not limited to one segment per status poll.
 LIVE_POSITION_INTERVAL_MS = 16
@@ -78,6 +95,8 @@ VIEW_DIRECTIONS = {
     "XZ": ((0.0, 1.0, 0.0), (1.0, 0.0, 0.0)),
     "XZ2": ((0.0, -1.0, 0.0), (-1.0, 0.0, 0.0)),
 }
+FLAT_VIEWS = ("X", "Y", "Z", "Z2", "XZ", "XZ2")
+LATHE_TOOL_COLOR = "#d4ad38"
 
 
 def _unit(vector):
@@ -116,6 +135,10 @@ class QuickCameraRig:
         # machine/program bounds so inch and metric machines both get a sane
         # near/far range instead of a fixed 0.01 / 1e6 span.
         self._scene_radius = None
+        # Where the isometric view looks from.
+        self._isometric = VIEW_DIRECTIONS["P"][0]
+        # The box the view was last fitted to, until the operator zooms or pans.
+        self._fitted = None
         self._up = self._orthogonalize(
             self._up, (-self._offset).normalized())
         self._apply()
@@ -129,6 +152,11 @@ class QuickCameraRig:
             return
         self._scene_radius = radius
         self._apply()
+
+    @property
+    def offset(self):
+        """From the point looked at to the camera, in scene axes."""
+        return QVector3D(self._offset.x(), self._offset.y(), self._offset.z())
 
     @property
     def scene_radius(self):
@@ -150,6 +178,12 @@ class QuickCameraRig:
 
     def _apply(self):
         position = self._center + self._offset
+        self._place_highlight()
+        toward = self._offset.normalized()
+        # Scene X, Z and Y are the machine's X, Y and Z.
+        self.data.endOnAxis = next(
+            (axis for axis, along in enumerate(
+                (toward.x(), toward.z(), toward.y())) if abs(along) > 0.9999), -1)
         orientation = QQuaternion.fromDirection(self._offset, self._up)
         clip_near, clip_far = self._clip_planes()
         try:
@@ -175,17 +209,56 @@ class QuickCameraRig:
             # need to know that the camera moved.
             self.data.touch_camera()
 
+    def _visible_height(self):
+        """Height of the scene shown in the window, in machine units."""
+        if self._orthographic:
+            _width, height = self._viewport_size()
+            return height / max(self.data.orthoMagnification, 1e-9)
+        return 2.0 * self._offset.length() * math.tan(math.radians(self._fov / 2.0))
+
+    def _place_highlight(self):
+        toward = self._offset.normalized()
+        right = QVector3D.crossProduct(-toward, self._up).normalized()
+        try:
+            _width, height = self._viewport_size()
+        except RuntimeError:
+            return
+        pixel = self._visible_height() / max(height, 1)
+        lift = (self._scene_radius or self._offset.length()) * HIGHLIGHT_LIFT_FRACTION
+        self.data.set_highlight_offsets(
+            toward * lift, right * pixel,
+            QVector3D.crossProduct(right, -toward).normalized() * pixel)
+
+    def _refit(self):
+        """Fit again after a projection change, if the view was a plain fit."""
+        if self._fitted is not None:
+            self.fit_bounds(*self._fitted)
+
     def set_perspective(self):
+        if self._orthographic:
+            # Stand back far enough to show the same height of the scene.
+            self._offset = self._offset.normalized() * (
+                self._visible_height() * 0.5
+                / math.tan(math.radians(self._fov / 2.0)))
         self._orthographic = False
         self.data.perspective = True
+        self._refit()
         self._apply()
         # QML switches the active camera on the next event-loop turn; nudge the
         # overlay projection once more after that.
         QTimer.singleShot(0, self.data.touch_camera)
 
     def set_orthographic(self):
+        if not self._orthographic:
+            _width, height = self._viewport_size()
+            self.data.orthoMagnification = height / max(self._visible_height(), 1e-9)
+            # The distance no longer sets the size, so keep the camera outside
+            # the scene and nothing in front of it is clipped.
+            distance = max(self._offset.length(), (self._scene_radius or 0.0) * 2.5)
+            self._offset = self._offset.normalized() * distance
         self._orthographic = True
         self.data.perspective = False
+        self._refit()
         self._apply()
         QTimer.singleShot(0, self.data.touch_camera)
 
@@ -221,11 +294,29 @@ class QuickCameraRig:
             return up
         return projected.normalized()
 
+    def set_isometric_direction(self, x=0.0, y=0.0, z=0.0):
+        """Look at the isometric view from another side; 0 keeps the default."""
+        self._isometric = tuple(
+            float(value) or default for value, default
+            in zip((x, y, z), VIEW_DIRECTIONS["P"][0]))
+
     def set_view(self, name, center, distance=None):
-        direction, up = VIEW_DIRECTIONS.get(str(name or "P").upper(), VIEW_DIRECTIONS["P"])
+        self._fitted = None
+        name = str(name or "P").upper()
+        if name not in VIEW_DIRECTIONS:
+            name = "P"
+        direction, up = VIEW_DIRECTIONS[name]
+        if name == "P":
+            direction = self._isometric
         self.look_at(center, direction, up, distance)
 
-    def fit_bounds(self, bounds, aspect=1.0, padding=1.1, distance=None):
+    def fit_bounds(self, bounds, padding=1.1, view=None):
+        """Centre *bounds* and size them to the window.
+
+        *view* names one of VIEW_DIRECTIONS; without it the current angle is
+        kept. The fit uses the box as seen from that angle, so a tilted view
+        is not cut off at the edges.
+        """
         if bounds is None:
             bounds = DEFAULT_BOUNDS
         xmin, xmax, ymin, ymax, zmin, zmax = bounds
@@ -235,30 +326,52 @@ class QuickCameraRig:
         diagonal = max(float(np.linalg.norm(extent)), 1.0)
         # Add a margin so the fit/clip envelope sits just outside the bounds.
         self._scene_radius = diagonal * 0.5 * (1.0 + BOUNDS_MARGIN)
-        direction = self._offset
-        direction = np.asarray((direction.x(), -direction.z(), direction.y()))
+        if view is not None:
+            self.set_view(view, center)
+
+        toward = self._offset.normalized()
+        right = QVector3D.crossProduct(-toward, self._up).normalized()
+        true_up = QVector3D.crossProduct(right, -toward).normalized()
+        half = extent * 0.5
+        corners = map_points_to_quick3d([
+            (x * half[0], y * half[1], z * half[2])
+            for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)])
+        across, above, nearer = (
+            np.abs(corners @ np.asarray((right.x(), right.y(), right.z()))),
+            np.abs(corners @ np.asarray((true_up.x(), true_up.y(), true_up.z()))),
+            corners @ np.asarray((toward.x(), toward.y(), toward.z())))
+        # Looking straight down a single hole leaves nothing to size the view
+        # by, so never zoom in past a quarter of the longest side.
+        smallest = (float(np.max(extent)) or 1.0) * 0.125
+        across = np.maximum(across, smallest) * max(float(padding), 1.0)
+        above = np.maximum(above, smallest) * max(float(padding), 1.0)
+
+        try:
+            width, height = self._viewport_size()
+        except (TypeError, ValueError, RuntimeError, AttributeError):
+            width, height = 1, 1
+        width, height = max(width, 1), max(height, 1)
         if self._orthographic:
-            try:
-                viewport_width, viewport_height = self._viewport_size()
-            except (TypeError, ValueError, RuntimeError, AttributeError):
-                viewport_width, viewport_height = 1, 1
-            span = max(float(np.max(extent)), 1e-6) * max(float(padding), 1.0)
-            # Qt Quick 3D magnification is pixels per world unit: the visible
-            # world width is viewport_width / magnification. Pick the largest
-            # magnification that still fits `span` on the shorter viewport axis.
-            magnification = min(max(viewport_width, 1),
-                                max(viewport_height, 1)) / span
-            self.data.orthoMagnification = magnification
-            distance = distance or diagonal * 2.0
+            # Magnification is pixels per world unit.
+            self.data.orthoMagnification = min(
+                width / (2.0 * float(np.max(across))),
+                height / (2.0 * float(np.max(above))))
+            distance = diagonal * 2.0
         else:
-            distance = distance or diagonal * 0.5 / math.sin(math.radians(self._fov / 2.0)) * padding
-        direction = _unit(direction)
-        self.look_at(center, direction, (0.0, 0.0, 1.0), distance)
+            slope = math.tan(math.radians(self._fov / 2.0))
+            distance = float(max(
+                np.max(across / (slope * width / height) + nearer),
+                np.max(above / slope + nearer)))
+        self._center = map_vector_to_quick3d(center)
+        self._offset = toward * distance
+        self._fitted = (bounds, padding)
+        self._apply()
 
     def zoom(self, factor):
         factor = float(factor)
         if factor <= 0:
             return
+        self._fitted = None
         if self._orthographic:
             self.data.orthoMagnification = self.data.orthoMagnification / factor
         else:
@@ -269,6 +382,7 @@ class QuickCameraRig:
         factor = float(factor)
         if factor <= 0:
             return
+        self._fitted = None
         if self._orthographic:
             self.data.orthoMagnification *= factor
         else:
@@ -304,6 +418,7 @@ class QuickCameraRig:
         delta = right * (-float(dx_pixels) * world_height / height)
         delta += true_up * (float(dy_pixels) * world_height / height)
         self._center += delta
+        self._fitted = None
         self._apply()
 
 
@@ -313,6 +428,8 @@ class Qt3D0(QWidget, VCPWidget):
     programLineSelected = Signal(int)
     programLinesSelected = Signal(object)
 
+    DEFAULT_BACKGROUND = "#101820"
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self._designer = IN_DESIGNER
@@ -320,24 +437,48 @@ class Qt3D0(QWidget, VCPWidget):
         # Bounds must exist before any view slot runs: setViewProgram/Ortho or
         # a camera action can fire before a program has been loaded.
         self._machine_bounds = None
+        # Which side of the machine box each axis has its gridlines on.
+        self._grid_walls = None
         self._program_bounds = None
         self._last_filename = ""
+        # The offsets and tools the drawn program was read with, and the wait
+        # before it is read again when they change.
+        self._drawn_setup = None
+        self._redraw_timer = QTimer(self)
+        self._redraw_timer.setSingleShot(True)
+        self._redraw_timer.setInterval(REDRAW_DELAY_MS)
+        self._redraw_timer.timeout.connect(self._redraw_changed_program)
         self._active_view = "P"
+        # The flat view a lathe is drawn in: XZ2 for a front tool, XZ for a
+        # back tool, or whichever of the two the screen last asked for.
+        self._lathe_plan_view = "XZ2"
         self._position = (0.0, 0.0, 0.0)
         self._trail = deque(maxlen=4000)
+        self._tip_tool = None
+        self._tip_offset = (0.0,) * 9
+        self._tip_pending = False
+        self._applied_offset = None
+        self._trail_tip_offset = None
+        # Direction of the straight stretch the trail is drawing now.
+        self._trail_direction = None
         self._show_fps = False
         self._show_spindle = True
         self._show_machine = True
         self._show_machine_ticks = False
         self._show_machine_labels = False
+        self._show_program_ticks = False
+        self._show_program_labels = False
         self._show_surface = False
         self._alpha_blend = False
         self._multitool_colors = False
         self._enable_program_ticks = True
         self._running = False
+        self._is_lathe = False
+        self._is_jet = False
         self._joints = None
-        self._background_color = QColor("#101820")
-        self._background_color2 = QColor("#101820")
+        self._background_color = QColor(self.DEFAULT_BACKGROUND)
+        # The top colour of a two-colour background; None keeps it solid.
+        self._background_color2 = None
         self._nav_helper_x_axis_color = QColor(255, 60, 60)
         self._nav_helper_y_axis_color = QColor(60, 220, 60)
         self._nav_helper_z_axis_color = QColor(80, 120, 255)
@@ -348,6 +489,8 @@ class Qt3D0(QWidget, VCPWidget):
         self._active_wcs_offset = None
         self._active_rotation = 0.0
         self._g92_offset = (0.0, 0.0, 0.0)
+        # How far the drawn program must move for the G92 offset in effect.
+        self._g92_shift = (0.0, 0.0, 0.0)
         # Floating (G91-only) programs have no meaningful WCS origin; their
         # shape is anchored to the machine instead.
         self._floating_wcs = set()
@@ -416,6 +559,7 @@ class Qt3D0(QWidget, VCPWidget):
         self.plot_data.pinchRotated.connect(self._on_pinch_rotate)
         self.plot_data.viewRequested.connect(self._on_view_requested)
         self.plot_data.cameraChanged.connect(self._sync_nav_helper)
+        self.plot_data.cameraChanged.connect(self._sync_grid)
 
         self.datasource = LinuxCncDataSource()
         self.config_dir = self._resolve_config_dir()
@@ -431,6 +575,10 @@ class Qt3D0(QWidget, VCPWidget):
         self._position_timer.timeout.connect(self._poll_live_position)
         self._position_timer.start()
         self._is_lathe = self.datasource.isMachineLathe()
+        self._is_jet = self.datasource.isMachineJet()
+        if self._is_lathe and self.datasource.isBackToolLathe():
+            self._lathe_plan_view = "XZ"
+        self._read_isometric_direction()
         self._seed_g92_state()
         self._seed_wcs_state()
         self._initialize_geometry()
@@ -458,6 +606,21 @@ class Qt3D0(QWidget, VCPWidget):
             self.setViewProgram("p")
         else:
             self.setViewMachine()
+
+    def _read_isometric_direction(self):
+        """Apply [VTK] VIEW_X, VIEW_Y and VIEW_Z."""
+        ini = getattr(self.datasource, "_inifile", None)
+        if ini is None:
+            return
+        values = []
+        for option in ("VIEW_X", "VIEW_Y", "VIEW_Z"):
+            text = ini.find("VTK", option)
+            try:
+                values.append(float(text or 0.0))
+            except ValueError:
+                LOG.warning("Invalid [VTK] %s=%r, using the default", option, text)
+                values.append(0.0)
+        self.rig.set_isometric_direction(*values)
 
     def _resolve_config_dir(self):
         """Config directory used to resolve MACHINE_PARTS and model paths."""
@@ -501,46 +664,52 @@ class Qt3D0(QWidget, VCPWidget):
 
     # -- machine parts (MACHINE_PARTS) --------------------------------------
 
-    def _build_machine_parts(self):
-        ini = getattr(self.datasource, "_inifile", None)
-        if ini is None:
-            return
-        parts_file = ini.find("VTK", "MACHINE_PARTS")
-        if not parts_file:
-            return
-        # Part model paths in the YAML are relative to the config directory
-        # (MACHINE_PARTS lives under <config>/models), matching the config
-        # convention where the config dir is the working directory.
-        config_dir = self.config_dir
-        path = parts_file
-        if not os.path.isabs(path) and config_dir:
-            path = os.path.normpath(os.path.join(config_dir, path))
+    def _config_path(self, path):
+        """*path* from the INI file; a relative one starts at the config dir."""
+        if os.path.isabs(path) or not self.config_dir:
+            return path
+        return os.path.normpath(os.path.join(self.config_dir, path))
+
+    def _read_machine_parts(self, path):
+        """The parsed MACHINE_PARTS file, or None."""
+        path = self._config_path(path)
         if not os.path.isfile(path):
             LOG.warning("Quick 3D MACHINE_PARTS not found: %s", path)
-            return
+            return None
         try:
             import yaml
             with open(path, "r", encoding="utf-8") as handle:
-                data = yaml.safe_load(handle)
+                return yaml.safe_load(handle)
         except Exception:
             LOG.exception("failed to load MACHINE_PARTS for Qt Quick 3D: %s", path)
+            return None
+
+    def _build_machine_parts(self):
+        """Load the models named in [VTK]: MACHINE_PARTS, TABLE and SPINDLE."""
+        ini = getattr(self.datasource, "_inifile", None)
+        if ini is None:
             return
-
-        # The spindle comes from [VTK] SPINDLE, not the machine-parts YAML.
         spindle_file = ini.find("VTK", "SPINDLE")
-        skip_ids = ("spindle",) if spindle_file else ()
-        self.machine_parts.load(data, config_dir=config_dir, skip_ids=skip_ids)
+        parts_file = ini.find("VTK", "MACHINE_PARTS")
+        data = self._read_machine_parts(parts_file) if parts_file else None
+        if data is not None:
+            # The spindle comes from [VTK] SPINDLE, not the machine-parts YAML.
+            self.machine_parts.load(
+                data, config_dir=self.config_dir,
+                skip_ids=("spindle",) if spindle_file else ())
 
-        if spindle_file:
-            resolved = spindle_file
-            if not os.path.isabs(resolved) and config_dir:
-                resolved = os.path.normpath(os.path.join(config_dir, resolved))
-            geometry = self._load_model_geometry(resolved)
-            if geometry is not None:
-                self.machine_parts.set_spindle(geometry)
-                self.machine_parts.set_spindle_visible(self._show_spindle)
-            else:
-                LOG.warning("Quick 3D [VTK] SPINDLE unavailable: %s", resolved)
+        for option, attach in (("TABLE", self.machine_parts.add_table),
+                               ("SPINDLE", self.machine_parts.set_spindle)):
+            model_file = ini.find("VTK", option)
+            if not model_file:
+                continue
+            path = self._config_path(model_file)
+            geometry = self._load_model_geometry(path)
+            if geometry is None:
+                LOG.warning("Quick 3D [VTK] %s unavailable: %s", option, path)
+                continue
+            attach(geometry)
+        self.machine_parts.set_spindle_visible(self._show_spindle)
         self._update_clip_reference()
 
     @staticmethod
@@ -615,6 +784,9 @@ class Qt3D0(QWidget, VCPWidget):
         """
         if self._geometry is None or not self.path_groups.rows():
             return
+        # Releasing the button after turning or panning also arrives here.
+        if self.navigation.dragged or self.navigation.pan_mode:
+            return
         origin = map_point_from_quick3d((near.x(), near.y(), near.z()))
         target = map_point_from_quick3d((far.x(), far.y(), far.z()))
         direction = target - origin
@@ -652,11 +824,40 @@ class Qt3D0(QWidget, VCPWidget):
             self._update_highlight_for_lines([line_number])
             self.programLineSelected.emit(line_number)
             self.programLinesSelected.emit([line_number])
+            self._publish_selected_line(line_number)
         else:
             self._highlighted_lines = []
             self._set_highlight_segments(
                 [row.world_point(row.starts[index])],
                 [row.world_point(row.ends[index])])
+
+    def _publish_selected_line(self, line):
+        """Tell the G-code editor which line was clicked.
+
+        Shift or Ctrl adds the line to the ones already selected.
+        """
+        status = getattr(self.datasource, "_status", None)
+        if status is None or line <= 0:
+            return
+        lines = [line]
+        if QGuiApplication.keyboardModifiers() & (
+                Qt.KeyboardModifier.ShiftModifier
+                | Qt.KeyboardModifier.ControlModifier):
+            lines = sorted(set(lines + self._selected_status_lines()))
+        # The editor follows the selection only when the backplot made it.
+        status._selected_program_line_source = "backplot"
+        for name, value in (("selected_program_lines", lines),
+                            ("selected_program_line", line)):
+            set_value = getattr(getattr(status, name, None), "setValue", None)
+            if callable(set_value):
+                set_value(value)
+
+    def _selected_status_lines(self):
+        """Every selected line, from the channel that holds the whole list."""
+        status = getattr(self.datasource, "_status", None)
+        channel = getattr(status, "selected_program_lines", None)
+        return [line for line in self._normalize_lines(
+            getattr(channel, "value", None)) if line > 0]
 
     # -- active tool body ---------------------------------------------------
 
@@ -667,38 +868,22 @@ class Qt3D0(QWidget, VCPWidget):
         except (TypeError, ValueError):
             return 0
 
-    def _resolve_tool_mesh(self, tool_entry, lathe):
+    def _resolve_tool_mesh(self, tool_entry, lathe, metric=False):
         """Return ``(geometry, shape, kind)`` for an insert or per-tool model.
 
         Lathe tools prefer the DB insert silhouette, matching the tool-table
-        editor. Mill tools can supply an STL/glTF path on their table row.
+        editor, then a model, then the outline the plain tool table describes.
+        Mill tools can supply an STL/glTF path on their table row.
         ``None`` keeps the generic cylinder/cone primitive.
         """
         if lathe:
             record = tool.resolve_insert_record(
                 self.datasource, self._tool_number, tool_entry)
             if record is not None:
-                polygon = tool.insert_polygon(record, tool_entry)
-                mesh = tool.insert_mesh(polygon) if polygon else None
+                mesh = self._lathe_outline_mesh(
+                    tool.insert_polygon(record, tool_entry))
                 if mesh is not None:
-                    vertices, normals = mesh
-                    geometry = machine._geometry_from_arrays(
-                        vertices, normals=normals)
-                    if geometry is not None:
-                        geometry.setObjectName("backplot_tool_insert")
-                        xs = [point[0] for point in polygon]
-                        zs = [point[1] for point in polygon]
-                        radius = max(max(abs(value) for value in xs), 1e-3)
-                        length = max(max(zs) - min(zs), 1e-3)
-                        shape = tool.ToolShape(
-                            kind="insert", radius=radius, length=length,
-                            tool_number=self._tool_number)
-                        LOG.debug(
-                            "Qt Quick 3D lathe insert: T%s family=%s "
-                            "points=%d radius=%.4f length=%.4f",
-                            self._tool_number, record.get('type'),
-                            len(polygon), radius, length)
-                        return geometry, shape, "insert"
+                    return mesh
 
         path = tool.resolve_tool_model_path(
             self.datasource, tool_entry, self._tool_number)
@@ -712,7 +897,30 @@ class Qt3D0(QWidget, VCPWidget):
                 LOG.debug("Qt Quick 3D per-tool model: T%s %s",
                           self._tool_number, path)
                 return geometry, shape, "mesh"
+        if lathe:
+            return self._lathe_outline_mesh(tool.plain_lathe_outline(
+                tool_entry if self._tool_number > 0 else None, metric=metric))
         return None
+
+    def _lathe_outline_mesh(self, outline):
+        """``(geometry, shape, "insert")`` for a tip-relative outline."""
+        mesh = tool.insert_mesh(outline) if outline else None
+        if mesh is None:
+            return None
+        vertices, normals = mesh
+        geometry = machine._geometry_from_arrays(vertices, normals=normals)
+        if geometry is None:
+            return None
+        geometry.setObjectName("backplot_tool_insert")
+        xs = [point[0] for point in outline]
+        zs = [point[1] for point in outline]
+        shape = tool.ToolShape(
+            kind="insert", radius=max(max(abs(value) for value in xs), 1e-3),
+            length=max(max(zs) - min(zs), 1e-3),
+            tool_number=self._tool_number)
+        LOG.debug("Qt Quick 3D lathe tool: T%s points=%d radius=%.4f length=%.4f",
+                  self._tool_number, len(outline), shape.radius, shape.length)
+        return geometry, shape, "insert"
 
     def _rebuild_tool(self):
         self._tool_number = self._current_tool_number()
@@ -743,7 +951,8 @@ class Qt3D0(QWidget, VCPWidget):
             jet=_flag("isMachineJet"),
         )
         tool_entry = tool.resolve_tool_entry(tool_table, self._tool_number)
-        mesh = self._resolve_tool_mesh(tool_entry, lathe)
+        mesh = self._resolve_tool_mesh(
+            tool_entry, lathe, _flag("isMachineMetric"))
         if mesh is not None:
             geometry, shape, mesh_kind = mesh
             self.plot_data.toolMesh = geometry
@@ -754,7 +963,8 @@ class Qt3D0(QWidget, VCPWidget):
 
         self._tool_shape = shape
         self.plot_data.toolKind = shape.kind
-        self.plot_data.toolColor = "#d2d2d7"
+        self.plot_data.toolColor = (
+            LATHE_TOOL_COLOR if shape.kind == "insert" else "#d2d2d7")
         LOG.debug(
             "Qt Quick 3D tool: number=%s entries=%s kind=%s visible=%s "
             "spindle_model=%s radius=%.4f length=%.4f",
@@ -786,16 +996,68 @@ class Qt3D0(QWidget, VCPWidget):
         except (TypeError, ValueError):
             return (0.0,) * 9
 
-    def _tool_tip_position(self):
-        """Live machine position adjusted by the active G43/G43.1 offset.
-
-        LinuxCNC keeps ``stat.tool_offset`` at the offset currently in effect:
-        G43/G43.1 set it, and G49 clears it.  The trail and the cutter bit must
-        use this tip position, while the spindle model stays at the raw machine
-        position (the tool top).
-        """
+    def _head_position(self):
+        """Live machine position. A plasma, laser or waterjet head is shown at
+        the height of the active work zero, level with the path."""
         x, y, z = self._position
-        tlo = self._current_tool_offset()
+        if self._is_jet:
+            z = self._active_work_zero()[2]
+        return x, y, z
+
+    def _table_tool_offset(self, number):
+        """The offset of a tool in the tool table; zero for a tool it lacks."""
+        try:
+            table = self.datasource.getToolTable() or ()
+        except (AttributeError, RuntimeError, TypeError, ValueError):
+            table = ()
+        for row in table if number > 0 else ():
+            entry = tool_entry_from_stat(row)
+            if entry.id == number:
+                return tuple(float(value) for value in entry[1:10])
+        return (0.0,) * 9
+
+    def _tool_tip_offset(self):
+        """The length of the tool in the spindle.
+
+        G43/G43.1 apply it. LinuxCNC keeps the previous tool's offset after a
+        tool change until then, so a new tool's length comes from the tool
+        table. G49 in a program takes the length out of the program, not off the
+        tool. The path is drawn the same way.
+        """
+        running = self._is_program_running()
+        applied = self._current_tool_offset()
+        number = getattr(self._stat, "tool_in_spindle", None)
+        if number is None:
+            number = self._current_tool_number()
+        if number != self._tip_tool:
+            self._tip_pending = self._tip_tool is not None and (
+                any(self._tip_offset)
+                or running and getattr(self._geometry, "tool_lengths_used", False))
+            self._tip_tool = number
+            if self._tip_pending:
+                self._tip_offset = self._table_tool_offset(number)
+        if applied != self._applied_offset:
+            self._applied_offset = applied
+            if any(applied):
+                self._tip_pending = False
+        if any(applied):
+            if not self._tip_pending:
+                self._tip_offset = applied
+        elif not running:
+            self._tip_offset = applied
+            self._tip_pending = False
+        return self._tip_offset
+
+    def _tool_tip_position(self):
+        """Live machine position of the tool's tip.
+
+        The trail and the cutter bit must use this position, while the spindle
+        model stays at the raw machine position (the tool top).
+        """
+        x, y, z = self._head_position()
+        if self._is_jet:
+            return x, y, z
+        tlo = self._tool_tip_offset()
         return (
             x - (tlo[0] if len(tlo) > 0 else 0.0),
             y - (tlo[1] if len(tlo) > 1 else 0.0),
@@ -807,7 +1069,7 @@ class Qt3D0(QWidget, VCPWidget):
         # machine position even when no tool bit is loaded. Robot/DH assemblies
         # position the spindle from their tool frame instead.
         if hasattr(self, "machine_parts"):
-            self.machine_parts.set_spindle_position(self._position)
+            self.machine_parts.set_spindle_position(self._head_position())
 
         shape = self._tool_shape
         if not shape.visible:
@@ -820,8 +1082,7 @@ class Qt3D0(QWidget, VCPWidget):
     def _apply_plot_colors(self):
         if not hasattr(self, "plot_data"):
             return
-        self.plot_data.backgroundColor = self._background_color.name()
-        self.plot_data.backgroundColor2 = self._background_color2.name()
+        self._apply_background()
         for role in ROLE_NAMES:
             setattr(self.plot_data, role + "Color", self._role_colors[role].name())
         if hasattr(self, "path_groups"):
@@ -839,7 +1100,33 @@ class Qt3D0(QWidget, VCPWidget):
         if wcs_index in self._floating_wcs:
             anchor = self._anchor_offset or (0.0, 0.0, 0.0)
             return float(anchor[0]), float(anchor[1]), float(anchor[2]), 0.0
-        return self._wcs_offsets(wcs_index)
+        return self._with_g92(self._wcs_offsets(wcs_index), self._g92_shift)
+
+    @staticmethod
+    def _with_g92(transform, g92):
+        """Move a work offset by a G92 offset, which turns with its rotation."""
+        x, y, z, rotation = transform
+        radians = math.radians(rotation)
+        cosine, sine = math.cos(radians), math.sin(radians)
+        return (x + cosine * g92[0] - sine * g92[1],
+                y + sine * g92[0] + cosine * g92[1],
+                z + g92[2], rotation)
+
+    def _sync_g92_shift(self):
+        """Note how far G92 has moved since the drawn program was read.
+
+        A program that sets G92 itself already has it in its path, so the
+        offset is left alone while a program runs. Returns True on a change.
+        """
+        if self._is_program_running():
+            return False
+        drawn = getattr(self._geometry, "g92_offset", (0.0, 0.0, 0.0))
+        shift = tuple(self._g92_offset[index] - drawn[index]
+                      for index in range(3))
+        if shift == self._g92_shift:
+            return False
+        self._g92_shift = shift
+        return True
 
     def _rebuild_program_geometry(self):
         self._highlighted_lines = []
@@ -900,7 +1187,8 @@ class Qt3D0(QWidget, VCPWidget):
         rows = []
         for index in self._wcs_origin_indices():
             try:
-                x, y, z, rotation = self._wcs_transform(index)
+                x, y, z, rotation = self._with_g92(
+                    self._wcs_offsets(index), self._g92_offset)
             except (AttributeError, RuntimeError, TypeError, ValueError):
                 continue
             radians = math.radians(rotation)
@@ -943,6 +1231,46 @@ class Qt3D0(QWidget, VCPWidget):
         if self._highlighted_lines:
             self._update_highlight_for_lines(self._highlighted_lines)
         self._rebuild_wcs_origins()
+        self._schedule_redraw()
+
+    def _schedule_redraw(self):
+        if self._last_filename and not self._designer:
+            self._redraw_timer.start()
+
+    def _program_setup(self):
+        """What the drawn program depends on besides the program itself."""
+        starting_offset = None
+        if getattr(self._geometry, "starting_tool_used", False):
+            starting_offset = tool_offset_in_effect(self.datasource)
+        return program_setup(self.datasource), starting_offset
+
+    def _redraw_changed_program(self):
+        """Read the program again when an offset or a tool has changed.
+
+        A path follows its work offset without this, but moves to a machine
+        position (G53, G28, G30, a tool change) stay where they are and end at a
+        height that depends on the tool length.
+        """
+        if self._is_machine_busy():
+            self._redraw_timer.start()
+        elif self._program_setup() != self._drawn_setup:
+            lines = self._highlighted_lines
+            self.load_program(force=True, keep_view=True)
+            self._update_highlight_for_lines(lines)
+
+    def _is_machine_busy(self):
+        """True while a program, an MDI command or a jog is under way.
+
+        Reading a long program holds up the screen, which must not happen while
+        an axis moves: letting go of a jog button would go unnoticed.
+        """
+        try:
+            self._stat.poll()
+            return (self._stat.interp_state != linuxcnc.INTERP_IDLE
+                    or any(abs(joint["velocity"]) > 1e-6 for joint in
+                           self._stat.joint[:self._stat.joints]))
+        except (AttributeError, KeyError, TypeError, linuxcnc.error):
+            return True
 
     def _seed_g92_state(self):
         try:
@@ -997,15 +1325,14 @@ class Qt3D0(QWidget, VCPWidget):
         self._refresh_path_transforms()
 
     @staticmethod
-    def _nice_step(raw):
-        if raw <= 0:
+    def _major_step(size):
+        """Distance between the marks along an edge: 1, 2 or 5 times a power
+        of ten, about 5 to 12 of them. Gridlines, ticks and numbers share it."""
+        if size <= 0:
             return 1.0
-        exponent = math.floor(math.log10(raw))
-        base = raw / (10 ** exponent)
-        for nice in (1.0, 2.0, 5.0, 10.0):
-            if base <= nice:
-                return nice * (10 ** exponent)
-        return 10.0 * (10 ** exponent)
+        power = 10.0 ** math.floor(math.log10(size) + 1e-9)
+        count = math.floor(size / power + 0.5)
+        return power / (5.0 if count <= 2 else 2.0 if count < 5 else 1.0)
 
     @classmethod
     def _tick_values(cls, low, high, step):
@@ -1019,62 +1346,89 @@ class Qt3D0(QWidget, VCPWidget):
         return values or [low, high]
 
     @classmethod
-    def _build_cube_ticks(cls, bounds):
-        """Return ``(tick_line_points, label_rows)`` for a bounds box."""
+    def _build_cube_ticks(cls, bounds, *, sizes=False):
+        """Return ``(tick_line_points, label_rows)`` for a bounds box.
+
+        X is marked along the front, Y along the right side and Z up the left
+        corner; on a lathe, which has no Y, X is marked up the left side and Z
+        along the bottom. With *sizes* the numbers count from the low corner of the box,
+        so the last one is its size; otherwise they are machine positions.
+        """
         if bounds is None:
             return [], []
-        xmin, xmax, ymin, ymax, zmin, zmax = bounds
-        span = max(xmax - xmin, ymax - ymin, zmax - zmin, 1e-6)
-        tick = max(span * TICK_FRACTION, 1e-6)
-        points = []
+        low = [float(bounds[index]) for index in (0, 2, 4)]
+        size = [float(bounds[index + 1]) - low[index // 2]
+                for index in (0, 2, 4)]
+        span = max(*size, 1e-6)
+        tick = span * TICK_FRACTION
+        gap = span * LABEL_GAP_FRACTION
+        xmax = low[0] + size[0]
+        # Per axis: a point on its edge, which way the ticks point, and which
+        # way the numbers are moved off the box.
+        flat = size[1] <= span * 1e-6
+        edges = (((low[0], low[1], low[2]),
+                  (0, 0, 1) if flat else (0, 1, 0),
+                  (0, 0, -1) if flat else (0, -1, 0)),
+                 ((xmax, low[1], low[2]), (-1, 0, 0), (1, 0, 0)),
+                 ((low[0], low[1], low[2]), (1, 0, 0), (-1, -1, 0)))
+        points, labels = [], []
+        for axis, (corner, inward, outward) in enumerate(edges):
+            if size[axis] <= span * 1e-6:
+                continue
+            start = 0.0 if sizes else low[axis]
+            end = start + size[axis]
 
-        for value in cls._tick_values(
-                xmin, xmax, cls._nice_step(max(xmax - xmin, 1e-6) / 10.0)):
-            points.extend(((value, ymin, zmin), (value, ymin + tick, zmin)))
-        for value in cls._tick_values(
-                ymin, ymax, cls._nice_step(max(ymax - ymin, 1e-6) / 10.0)):
-            points.extend(((xmin, value, zmin), (xmin + tick, value, zmin)))
-        for value in cls._tick_values(
-                zmin, zmax, cls._nice_step(max(zmax - zmin, 1e-6) / 10.0)):
-            points.extend(((xmin, ymin, value), (xmin + tick, ymin, value)))
+            def on_edge(value, direction, distance):
+                point = list(corner)
+                point[axis] = low[axis] + value - start
+                return tuple(point[index] + direction[index] * distance
+                             for index in range(3))
 
-        labels = []
-        for axis, values, anchor in (
-            ('x', tuple(dict.fromkeys((xmin, (xmin + xmax) / 2.0, xmax))),
-             (0.0, ymin, zmin)),
-            ('y', tuple(dict.fromkeys((ymin, (ymin + ymax) / 2.0, ymax))),
-             (xmin, 0.0, zmin)),
-            ('z', tuple(dict.fromkeys((zmin, (zmin + zmax) / 2.0, zmax))),
-             (xmin, ymin, 0.0)),
-        ):
-            axis_index = 'xyz'.index(axis)
+            values = cls._tick_values(start, end, cls._major_step(size[axis]))
             for value in values:
-                position = list(anchor)
-                position[axis_index] = value
-                labels.append((f"{value:.3f}",
-                               map_vector_to_quick3d(position), -1))
+                points.extend((on_edge(value, inward, 0.0),
+                               on_edge(value, inward, tick)))
+            if sizes:
+                numbers = [(value, f"{value:.3f}")
+                           for value in (start, (start + end) / 2.0, end)]
+            else:
+                numbers = [(value, f"{value + 0.0:.6g}") for value in values]
+            for value, text in numbers:
+                labels.append((text, map_vector_to_quick3d(
+                    on_edge(value, outward, gap)), axis))
         return points, labels
 
     def _rebuild_machine_ticks(self):
-        bounds = self._machine_box_bounds()
-        points, labels = self._build_cube_ticks(bounds)
+        points, labels = self._build_cube_ticks(self._machine_bounds)
         self.plot_data.machineTicks.replace(
             map_points_to_quick3d(points) if points
             else np.zeros((0, 3), np.float32))
         self.machine_tick_labels.set_rows(labels)
 
     def _rebuild_program_ticks(self):
-        points, labels = self._build_cube_ticks(self._program_bounds)
+        points, labels = self._build_cube_ticks(self._program_bounds, sizes=True)
         self.plot_data.programTicks.replace(
             map_points_to_quick3d(points) if points
             else np.zeros((0, 3), np.float32))
         self.program_tick_labels.set_rows(labels)
+
+    def _sync_machine_bounds(self):
+        """Follow the axis limits.
+
+        They can still be zero while LinuxCNC is starting, so the size read
+        when the plot was created is checked again wherever it is used.
+        """
+        if self._machine_box_bounds() == self._machine_bounds:
+            return
+        self._rebuild_machine_bounds()
+        self._rebuild_grid()
 
     def _rebuild_machine_bounds(self):
         self._machine_bounds = self._machine_box_bounds()
         bounds = self._machine_bounds
         self.plot_data.machineBounds.replace(
             map_points_to_quick3d(_box_lines(bounds)) if bounds else np.zeros((0, 3), np.float32))
+        self._rebuild_machine_ticks()
         self._update_clip_reference()
 
     def _update_clip_reference(self):
@@ -1113,33 +1467,58 @@ class Qt3D0(QWidget, VCPWidget):
         self.plot_data.axesY.replace(map_points_to_quick3d(((0, 0, 0), (0, length, 0))))
         self.plot_data.axesZ.replace(map_points_to_quick3d(((0, 0, 0), (0, 0, length))))
 
+    def _far_walls(self):
+        """Per axis: True when the machine box's high side is the far one."""
+        offset = self.rig.offset
+        # Scene (x, z, -y) back to machine axes.
+        return offset.x() < 0.0, offset.z() > 0.0, offset.y() < 0.0
+
+    def _sync_grid(self):
+        """Move the gridlines when the view has turned past a side."""
+        if self._far_walls() != self._grid_walls:
+            self._rebuild_grid()
+
     def _rebuild_grid(self):
-        bounds = self._machine_bounds
-        if bounds is None:
-            self.plot_data.grid.replace(np.zeros((0, 3), dtype=np.float32))
-            return
-        xmin, xmax, ymin, ymax = bounds[0], bounds[1], bounds[2], bounds[3]
-        span = max(xmax - xmin, ymax - ymin, 1.0)
-        raw_step = span / 10.0
-        exponent = 10 ** math.floor(math.log10(raw_step))
-        step = next((value * exponent for value in (1, 2, 5, 10)
-                     if raw_step / exponent <= value), 10 * exponent)
+        """Draw gridlines on the three sides of the machine box behind the work."""
+        self._grid_walls = self._far_walls()
         points = []
-        x = math.ceil(xmin / step) * step
-        while x <= xmax + 1e-8:
-            points.extend(((x, ymin, 0), (x, ymax, 0)))
-            x += step
-        y = math.ceil(ymin / step) * step
-        while y <= ymax + 1e-8:
-            points.extend(((xmin, y, 0), (xmax, y, 0)))
-            y += step
-        self.plot_data.grid.replace(map_points_to_quick3d(points))
+        if self._machine_bounds is not None:
+            low = [float(self._machine_bounds[index]) for index in (0, 2, 4)]
+            high = [float(self._machine_bounds[index]) for index in (1, 3, 5)]
+            span = max(high[axis] - low[axis] for axis in range(3))
+            marks = [self._tick_values(low[axis], high[axis],
+                                       self._major_step(high[axis] - low[axis]))
+                     if high[axis] > low[axis] else [] for axis in range(3)]
+            if self.plot_data.machineBoundsVisible:
+                # The box itself already draws a line there.
+                marks = [[value for value in marks[axis]
+                          if min(value - low[axis], high[axis] - value)
+                          > span * 1e-6] for axis in range(3)]
+            for wall in range(3):
+                # A hair back, so that a lathe's path, which lies in the same
+                # plane, stays on top.
+                behind = span * GRID_SETBACK_FRACTION
+                at = (high[wall] + behind if self._grid_walls[wall]
+                      else low[wall] - behind)
+                across, along = [axis for axis in range(3) if axis != wall]
+                for axis, other in ((across, along), (along, across)):
+                    if high[other] <= low[other]:
+                        continue
+                    for value in marks[axis]:
+                        start, end = [0.0] * 3, [0.0] * 3
+                        start[wall] = end[wall] = at
+                        start[axis] = end[axis] = value
+                        start[other], end[other] = low[other], high[other]
+                        points.extend((tuple(start), tuple(end)))
+        self.plot_data.grid.replace(
+            map_points_to_quick3d(points) if points
+            else np.zeros((0, 3), dtype=np.float32))
 
     # -- LinuxCNC and program input ----------------------------------------
 
     def _wire_signals(self):
         ds = self.datasource
-        ds.programLoaded.connect(self.load_program)
+        ds.programLoaded.connect(self._on_program_loaded)
         # Live position is polled by _position_timer at a higher rate than the
         # status plugin (75 ms in some configs). Connecting positionChanged
         # here would insert stale 75 ms samples between the high-rate polls.
@@ -1220,7 +1599,12 @@ class Qt3D0(QWidget, VCPWidget):
         return normalized
 
     def _on_selected_program_line(self, line):
-        self._update_highlight_for_lines(self._normalize_lines(line))
+        # This channel holds only one line of a selection, the other channel
+        # holds all of them. It counts only when it includes this line.
+        lines = self._normalize_lines(line)
+        selected = self._selected_status_lines()
+        self._update_highlight_for_lines(
+            selected if set(lines) <= set(selected) else lines)
 
     def _on_selected_program_lines(self, lines):
         self._update_highlight_for_lines(self._normalize_lines(lines))
@@ -1244,6 +1628,8 @@ class Qt3D0(QWidget, VCPWidget):
     def _connect_settings(self):
         connectSetting("backplot.show-grid", self.showGrid)
         connectSetting("backplot.show-program-bounds", self.showProgramBounds)
+        connectSetting("backplot.show-program-labels", self.showProgramLabels)
+        connectSetting("backplot.show-program-ticks", self.showProgramTicks)
         connectSetting("backplot.show-machine-bounds", self.showMachineBounds)
         connectSetting("backplot.show-machine-ticks", self.showMachineTicks)
         connectSetting("backplot.show-machine-labels", self.showMachineLabels)
@@ -1270,7 +1656,15 @@ class Qt3D0(QWidget, VCPWidget):
     def reload_program(self, *args, **kwargs):
         self.load_program(self._last_filename, force=True)
 
-    def load_program(self, filename=None, *, force=False):
+    @Slot(str)
+    def _on_program_loaded(self, filename):
+        """Draw the program again even when its name did not change.
+
+        An edited program is announced under the same name.
+        """
+        self.load_program(filename, force=True)
+
+    def load_program(self, filename=None, *, force=False, keep_view=False):
         if self._designer:
             return
         filename = filename or self._last_filename
@@ -1279,6 +1673,9 @@ class Qt3D0(QWidget, VCPWidget):
         if not force and filename == self._last_filename and self._geometry is not None:
             return
         self._last_filename = filename
+        self._redraw_timer.stop()
+        setup = program_setup(self.datasource), tool_offset_in_effect(self.datasource)
+        started = perf_counter()
         table_rotary = any(
             self.datasource.getAxisMotionOwners().get(axis, "head") == "table"
             for axis in ("A", "B", "C"))
@@ -1286,18 +1683,33 @@ class Qt3D0(QWidget, VCPWidget):
             filename, self.datasource,
             colors={key: color.getRgb() for key, color in self._role_colors.items()},
             prefer_native=True, cpp_ok=not table_rotary)
+        # Offsets are often set one axis after the other. A program that takes
+        # long to read waits for the last of them.
+        self._redraw_timer.setInterval(
+            max(REDRAW_DELAY_MS, int((perf_counter() - started) * 1000)))
+        self._geometry = geometry
+        # What changes during the read may be missing in it.
+        self._drawn_setup = setup[0], (
+            setup[1] if getattr(geometry, "starting_tool_used", False) else None)
+        if self._program_setup() != self._drawn_setup:
+            self._schedule_redraw()
         if geometry is None:
             LOG.warning("Qt Quick 3D backplot produced no geometry for %s", filename)
+            # Never leave the previous program's path on the screen.
+            self._floating_wcs = set()
+            self._rebuild_program_geometry()
+            self.clearLivePlot()
             return
-        self._geometry = geometry
         self._floating_wcs = set(geometry.floating_wcs)
+        self._seed_g92_state()
+        self._sync_g92_shift()
         self._program_running = self._is_program_running()
         self._anchor_latched = self._program_running
         self._anchor_offset = (self._compute_anchor_offset()
                                if self._floating_wcs else None)
         self._rebuild_program_geometry()
-        if self._program_view_on_load:
-            self.setViewProgram(self._program_view_name)
+        if self._program_view_on_load and not keep_view:
+            self._show_loaded_program()
         LOG.info("Qt Quick 3D backplot loaded %s: %d WCS paths, %d segments",
                  filename, len(geometry.paths), geometry.added_segments)
 
@@ -1350,6 +1762,14 @@ class Qt3D0(QWidget, VCPWidget):
         return x, y, z, rotation
 
     def _machine_box_bounds(self):
+        """The machine box, or None when an axis has no limits to draw it by."""
+        limits = self._axis_limits()
+        if limits is None or max(map(abs, limits)) >= UNLIMITED:
+            return None
+        return limits
+
+    def _axis_limits(self):
+        """The X, Y and Z limits as LinuxCNC reports them."""
         try:
             axes = self.datasource.getAxis()
             return tuple(float(axes[index][key]) for index in range(3)
@@ -1376,6 +1796,8 @@ class Qt3D0(QWidget, VCPWidget):
             self._g92_offset = tuple(float(value) for value in values)
         if self._floating_wcs:
             self._update_floating_anchor()
+        self._sync_g92_shift()
+        self._refresh_path_transforms()
 
     def update_g5x_index(self, index):
         try:
@@ -1400,11 +1822,13 @@ class Qt3D0(QWidget, VCPWidget):
         except (TypeError, ValueError):
             self._tool_number = 0
         self._rebuild_tool()
+        self._schedule_redraw()
 
     @Slot(object)
     def update_tool_table(self, *_args):
         """Rebuild the tool body when the tool table or TLO changes."""
         self._rebuild_tool()
+        self._schedule_redraw()
 
     # -- live trail (breadcrumbs) -----------------------------------------
 
@@ -1453,38 +1877,33 @@ class Qt3D0(QWidget, VCPWidget):
         except (TypeError, ValueError):
             return 0
 
-    def _segments_for_motion_lines(self, lines):
-        """World-space segments executed by the given G-code lines."""
-        wanted = sorted({int(line) for line in lines
-                         if line is not None and int(line) > 0})
+    def _nearest_on_motion_lines(self, point, lines):
+        """The spot nearest to *point* on the segments of the given G-code lines,
+        and its squared distance; ``(None, None)`` when they draw nothing."""
+        wanted = {int(line) for line in lines
+                  if line is not None and int(line) > 0}
         if not wanted or not hasattr(self, "path_groups"):
-            return []
-        segments = []
-        for row in self.path_groups.rows():
-            if row.line_numbers.size == 0:
-                continue
-            mask = np.isin(row.line_numbers, wanted)
-            if not mask.any():
-                continue
-            starts = row.world_points(row.starts[mask])
-            ends = row.world_points(row.ends[mask])
-            segments.extend(zip(starts, ends))
-        return segments
-
-    @staticmethod
-    def _project_point_onto_segment(point, start, end):
+            return None, None
         point = np.asarray(point, dtype=np.float64)
-        start = np.asarray(start, dtype=np.float64)
-        end = np.asarray(end, dtype=np.float64)
-        direction = end - start
-        length_sq = float(np.dot(direction, direction))
-        if length_sq <= 1e-24:
-            return tuple(start), float(np.dot(point - start, point - start))
-        t = float(np.dot(point - start, direction) / length_sq)
-        t = max(0.0, min(1.0, t))
-        projected = start + direction * t
-        delta = point - projected
-        return tuple(projected), float(np.dot(delta, delta))
+        best_point = best_distance_sq = None
+        for row in self.path_groups.rows():
+            indices = row.segments_of_lines(wanted)
+            if indices.size == 0:
+                continue
+            starts = row.world_points(row.starts[indices])
+            directions = row.world_points(row.ends[indices]) - starts
+            length_sq = np.einsum("ij,ij->i", directions, directions)
+            along = np.einsum("ij,ij->i", point - starts, directions)
+            t = np.clip(np.divide(along, length_sq, out=np.zeros_like(along),
+                                  where=length_sq > 1e-24), 0.0, 1.0)
+            projected = starts + directions * t[:, None]
+            delta = point - projected
+            distance_sq = np.einsum("ij,ij->i", delta, delta)
+            nearest = int(np.argmin(distance_sq))
+            if best_distance_sq is None or distance_sq[nearest] < best_distance_sq:
+                best_distance_sq = float(distance_sq[nearest])
+                best_point = tuple(projected[nearest])
+        return best_point, best_distance_sq
 
     def _snapped_trail_point(self, point):
         """Project the live tip onto the active program segment.
@@ -1492,7 +1911,7 @@ class Qt3D0(QWidget, VCPWidget):
         Actual-position feedback carries following error and encoder noise at
         speed, which makes a raw breadcrumb wander around the programmed path.
         The old VTK plotter snapped each sample to the current (and adjacent)
-        motion line; doing the same here keeps the yellow trail on the path.
+        motion line; doing the same here keeps the trail on the path.
         Samples farther than 5 mm / 0.2 in from any candidate segment are kept
         raw, so a jog or a bad line number cannot pull the trail onto the part.
         """
@@ -1506,22 +1925,12 @@ class Qt3D0(QWidget, VCPWidget):
         limit_sq = tolerance * tolerance
         self._last_breadcrumb_motion_line = line or previous
 
-        def nearest(lines):
-            best_point = None
-            best_distance_sq = None
-            for start, end in self._segments_for_motion_lines(lines):
-                projected, distance_sq = self._project_point_onto_segment(
-                    point, start, end)
-                if best_distance_sq is None or distance_sq < best_distance_sq:
-                    best_distance_sq = distance_sq
-                    best_point = projected
-            return best_point, best_distance_sq
-
         # Prefer the line the interpreter says is executing. Adjacent/previous
         # lines are only a fallback for the sample that lands just after a
         # motion-line transition; using them outright made a point near a
         # corner snap onto the next line too early.
-        best_point, best_distance_sq = nearest([line])
+        best_point, best_distance_sq = self._nearest_on_motion_lines(
+            point, [line])
         if best_point is not None and best_distance_sq <= limit_sq:
             return best_point
 
@@ -1532,14 +1941,47 @@ class Qt3D0(QWidget, VCPWidget):
             fallback.append(line - 1)
         if line > 0:
             fallback.append(line + 1)
-        best_point, best_distance_sq = nearest(fallback)
+        best_point, best_distance_sq = self._nearest_on_motion_lines(
+            point, fallback)
         if best_point is not None and best_distance_sq <= limit_sq:
             return best_point
         return point
 
+    def _extends_trail(self, point):
+        """True when *point* only lengthens the straight stretch being drawn.
+
+        At a slow feed the samples lie much closer together than one pixel. A
+        line made of such short pieces has gaps that show the path below it,
+        and it would soon use up the trail's length.
+        """
+        if len(self._trail) < 2 or None in (self._trail[-1], self._trail[-2]):
+            return False
+        try:
+            metric = bool(self.datasource.isMachineMetric())
+        except (AttributeError, RuntimeError, TypeError, ValueError):
+            metric = True
+        tolerance = 0.0025 if metric else 0.0001
+        start = np.asarray(self._trail[-2], dtype=np.float64)
+        last = np.asarray(self._trail[-1], dtype=np.float64) - start
+        reach = np.asarray(point, dtype=np.float64) - start
+        length = float(np.linalg.norm(reach))
+        if self._trail_direction is None:
+            if length < tolerance * 10.0:
+                return True
+            direction = reach / length
+            off_line = last - direction * float(np.dot(last, direction))
+        else:
+            direction = self._trail_direction
+            off_line = reach - direction * float(np.dot(reach, direction))
+        if (float(np.linalg.norm(off_line)) > tolerance
+                or np.dot(reach, direction) < np.dot(last, direction)):
+            return False
+        self._trail_direction = direction
+        return True
+
     def _append_trail_point(self, point):
-        """Append one breadcrumb and rebuild the yellow trail geometry."""
-        if self._trail:
+        """Append one breadcrumb and rebuild the trail geometry."""
+        if self._trail and self._trail[-1] is not None:
             last = self._trail[-1]
             dx = float(point[0]) - float(last[0])
             dy = float(point[1]) - float(last[1])
@@ -1547,11 +1989,18 @@ class Qt3D0(QWidget, VCPWidget):
             if dx * dx + dy * dy + dz * dz <= 1e-12:
                 return
 
-        self._trail.append(point)
-        points = np.asarray(self._trail, dtype=np.float32).reshape(-1, 3)
+        if self._extends_trail(point):
+            self._trail[-1] = point
+        else:
+            self._trail.append(point)
+            self._trail_direction = None
+        points = np.asarray([(math.nan,) * 3 if spot is None else spot
+                             for spot in self._trail], dtype=np.float32)
         if len(points) >= 2:
             segments = np.empty((2 * (len(points) - 1), 3), dtype=np.float32)
             segments[0::2], segments[1::2] = points[:-1], points[1:]
+            drawn = np.isfinite(segments).all(axis=1).reshape(-1, 2).all(axis=1)
+            segments = segments[np.repeat(drawn, 2)]
             self.plot_data.trail.replace(map_points_to_quick3d(segments))
         else:
             self.plot_data.trail.replace(np.zeros((0, 3), dtype=np.float32))
@@ -1560,33 +2009,40 @@ class Qt3D0(QWidget, VCPWidget):
         if self._designer or position is None:
             return
         x, y, z = map(float, position[:3])
-        if self.datasource.isMachineLathe():
-            z, y = y, z
         self._position = (x, y, z)
         self._update_tool_transform()
         self._update_floating_anchor()
         self._apply_joint_feedback()
         if self._breadcrumbs_enabled:
             # Breadcrumbs follow the cutter tip, not the spindle/tool top.
-            # _tool_tip_position() applies the live G43/G43.1 offset and is
-            # zero when G49 is active, so the trail stays correct either way.
             # Snap to the active program segment to suppress following-error
             # wander at speed.
-            self._append_trail_point(
-                self._snapped_trail_point(self._tool_tip_position()))
+            tip = self._tool_tip_position()
+            if self._trail and self._tip_offset != self._trail_tip_offset:
+                # Another tool, or another length: the tip did not travel there.
+                self._trail.append(None)
+                self._trail_direction = None
+            self._trail_tip_offset = self._tip_offset
+            self._append_trail_point(self._snapped_trail_point(tip))
 
     @Slot()
     def clearLivePlot(self):
         self._trail.clear()
+        self._trail_direction = None
         self._last_breadcrumb_motion_line = None
         if hasattr(self, "plot_data"):
             self.plot_data.trail.replace(np.zeros((0, 3), dtype=np.float32))
 
     # -- camera controls ----------------------------------------------------
 
+    def _facing_view(self):
+        """The view a fit should face: a lathe stays flat, a mill keeps X/Y/Z."""
+        if self._is_lathe:
+            return self._lathe_plan_view
+        return self._active_view if self._active_view in FLAT_VIEWS else "P"
+
     def _active_center(self):
-        bounds = self._machine_bounds if self._active_view == "M" else self._program_bounds
-        bounds = bounds or self._machine_bounds
+        bounds = self._program_bounds or self._machine_bounds
         if bounds is None:
             return (0.0, 0.0, 0.0)
         return tuple((bounds[i] + bounds[i + 1]) / 2.0 for i in (0, 2, 4))
@@ -1594,7 +2050,6 @@ class Qt3D0(QWidget, VCPWidget):
     @Slot()
     def setViewP(self):
         self._active_view = "P"
-        self.rig.set_perspective()
         self.rig.set_view("P", self._active_center())
 
     @Slot()
@@ -1619,41 +2074,56 @@ class Qt3D0(QWidget, VCPWidget):
 
     @Slot()
     def setViewXZ(self):
-        self._active_view = "XZ"
+        self._active_view = self._lathe_plan_view = "XZ"
         self.rig.set_view("XZ", self._active_center())
 
     @Slot()
     def setViewXZ2(self):
-        self._active_view = "XZ2"
+        self._active_view = self._lathe_plan_view = "XZ2"
         self.rig.set_view("XZ2", self._active_center())
 
     @Slot()
     def setViewMachine(self):
+        self._sync_machine_bounds()
+        view = self._facing_view()
         self._active_view = "M"
-        self.rig.set_orthographic()
-        self.rig.fit_bounds(self._machine_bounds, padding=1.1)
+        self.rig.fit_bounds(self._machine_bounds, view=view)
 
     @Slot()
     def setViewPath(self):
-        self._active_view = "Path"
-        self.rig.set_view("P", self._active_center())
+        """Look at the active work zero without changing the zoom."""
+        self.rig.set_view(self._lathe_plan_view if self._is_lathe else "P",
+                          self._active_work_zero())
+
+    def _active_work_zero(self):
+        index = self._active_wcs_index
+        x, y, z, _rotation = self._wcs_offsets(index if index is not None else 0)
+        return x, y, z
 
     @Slot()
     @Slot(str)
     def setViewProgram(self, view="p"):
-        self._active_view = "Program"
-        self.rig.set_orthographic()
+        """Fit the program. "p" keeps the flat view the operator is using."""
+        self._sync_machine_bounds()
+        view = str(view or "p").upper()
+        if view == "P" or view not in VIEW_DIRECTIONS:
+            view = self._facing_view()
         self.rig.fit_bounds(self._program_bounds or self._machine_bounds,
-                            padding=1.1)
-        direction = str(view or "p").upper()
-        if direction in VIEW_DIRECTIONS:
-            self.rig.set_view(direction, self._active_center())
+                            view=view)
+        self.clearLivePlot()
+
+    def _show_loaded_program(self):
+        """Fit a program that was just loaded, from the angle in use."""
+        if self._is_lathe or self._program_view_name.upper() != "P":
+            self.setViewProgram(self._program_view_name)
+            return
+        self._sync_machine_bounds()
+        self.rig.fit_bounds(self._program_bounds or self._machine_bounds)
         self.clearLivePlot()
 
     @Slot()
     def setViewOrtho(self):
         self.rig.set_orthographic()
-        self.rig.fit_bounds(self._program_bounds or self._machine_bounds)
 
     @Slot()
     def setViewPersp(self):
@@ -1765,13 +2235,16 @@ class Qt3D0(QWidget, VCPWidget):
     @Slot(bool)
     @Slot(object)
     def showGrid(self, show):
+        self._sync_machine_bounds()
         self.plot_data.gridVisible = bool(show)
 
     @Slot(bool)
     @Slot(object)
     def showMachineBounds(self, show):
         show = bool(show)
+        self._sync_machine_bounds()
         self.plot_data.machineBoundsVisible = show
+        self._rebuild_grid()
         setting = getSetting("backplot.show-machine-bounds")
         if setting is not None and setting.value != show:
             setting.setValue(show)
@@ -1785,6 +2258,7 @@ class Qt3D0(QWidget, VCPWidget):
     def showProgramBounds(self, show):
         show = bool(show)
         self.plot_data.programBoundsVisible = show
+        self._sync_program_marks()
         setting = getSetting("backplot.show-program-bounds")
         if setting is not None and setting.value != show:
             setting.setValue(show)
@@ -1792,6 +2266,28 @@ class Qt3D0(QWidget, VCPWidget):
     @Slot()
     def toggleProgramBounds(self):
         self.showProgramBounds(not bool(self.plot_data.programBoundsVisible))
+
+    def _sync_program_marks(self):
+        """The program box carries its ticks and numbers; each of them can also
+        be shown without the box."""
+        bounds = bool(self.plot_data.programBoundsVisible)
+        enabled = self._enable_program_ticks
+        self.plot_data.programTicksVisible = enabled and (
+            bounds or self._show_program_ticks)
+        self.plot_data.programLabelsVisible = enabled and (
+            bounds or self._show_program_labels)
+
+    @Slot(bool)
+    @Slot(object)
+    def showProgramTicks(self, show):
+        self._show_program_ticks = bool(show)
+        self._sync_program_marks()
+
+    @Slot(bool)
+    @Slot(object)
+    def showProgramLabels(self, show):
+        self._show_program_labels = bool(show)
+        self._sync_program_marks()
 
     @Slot(bool)
     @Slot(object)
@@ -1933,6 +2429,10 @@ class Qt3D0(QWidget, VCPWidget):
         self._anchor_latched = self._running
         if self._floating_wcs:
             self._update_floating_anchor()
+        if self._sync_g92_shift():
+            self._refresh_path_transforms()
+        # LinuxCNC stores new G28 and G30 positions when it leaves MDI mode.
+        self._schedule_redraw()
 
     @Slot(object)
     def update_joints(self, joint_values):
@@ -1979,25 +2479,32 @@ class Qt3D0(QWidget, VCPWidget):
     dwellColor = _role_property("dwell")
     userColor = _role_property("user")
 
-    @Property(QColor, freset=reset_to("backgroundColor", lambda self: QColor("#101820")))
+    @Property(QColor, freset=reset_to("backgroundColor", lambda self: QColor(self.DEFAULT_BACKGROUND)))
     def backgroundColor(self):
         return self._background_color
 
     @backgroundColor.setter
     def backgroundColor(self, color):
         self._background_color = QColor(color)
-        if hasattr(self, "plot_data"):
-            self.plot_data.backgroundColor = self._background_color.name()
+        self._apply_background()
 
-    @Property(QColor, freset=reset_to("backgroundColor2", lambda self: QColor("#101820")))
+    @Property(QColor, freset=reset_to("backgroundColor2", lambda self: QColor()))
     def backgroundColor2(self):
+        """Top colour. The background is one solid colour until this is set."""
+        if self._background_color2 is None:
+            return self._background_color
         return self._background_color2
 
     @backgroundColor2.setter
     def backgroundColor2(self, color):
-        self._background_color2 = QColor(color)
+        color = QColor(color)
+        self._background_color2 = color if color.isValid() else None
+        self._apply_background()
+
+    def _apply_background(self):
         if hasattr(self, "plot_data"):
-            self.plot_data.backgroundColor2 = self._background_color2.name()
+            self.plot_data.backgroundColor = self._background_color.name()
+            self.plot_data.backgroundColor2 = self.backgroundColor2.name()
 
     @Property(bool, freset=reset_to("enableProgramTicks", True))
     def enableProgramTicks(self):
@@ -2007,7 +2514,7 @@ class Qt3D0(QWidget, VCPWidget):
     def enableProgramTicks(self, value):
         self._enable_program_ticks = bool(value)
         if hasattr(self, "plot_data"):
-            self.plot_data.programTicksVisible = self._enable_program_ticks
+            self._sync_program_marks()
 
     @Property(bool, freset=reset_to("gridVisible", False))
     def gridVisible(self):

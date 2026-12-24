@@ -126,6 +126,7 @@ def main():
                                                                   BarIndicatorPlugin,
                                                                   StatusLEDPlugin,
                                                                   Qt3D0Plugin,
+                                                                  VTKBackPlotPlugin,
                                                                   NotificationPlugin,
                                                                   GcodeReferenceTablePlugin,
                                                                   GCodePropertiesPlugin)
@@ -191,6 +192,7 @@ def main():
     # Qt3D0 is the canonical widget name and uses the Qt Quick 3D renderer.
     try:
         QPyDesignerCustomWidgetCollection.addCustomWidget(Qt3D0Plugin())
+        QPyDesignerCustomWidgetCollection.addCustomWidget(VTKBackPlotPlugin())
     except Exception as e:
         print(f"Warning: Could not load Qt3D0 widget plugin: {e}")
         print("Qt3D0 widget will not be available in designer")

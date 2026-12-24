@@ -90,7 +90,7 @@ class Quick3DPlotData(QObject):
             "axesY": "#3cdc3c",
             "axesZ": "#5078ff",
             "bounds": "#b8c2cc",
-            "trail": "#f2d84b",
+            "trail": "#00ffff",
             "highlight": "#ffe633",
             "transition": "#6e6eff",
             "wcsOrigin": "#ffb347",
@@ -100,7 +100,8 @@ class Quick3DPlotData(QObject):
         self._program_bounds_visible = False
         self._machine_ticks_visible = False
         self._machine_labels_visible = False
-        self._program_ticks_visible = True
+        self._program_ticks_visible = False
+        self._program_labels_visible = False
         self._perspective = False
         self._panning = False
         # Qt Quick 3D orthographic magnification is pixels per world unit, so
@@ -116,15 +117,20 @@ class Quick3DPlotData(QObject):
         self._wcs_origins_visible = True
         self._trail_visible = True
         self._touch_enabled = False
+        self._highlight_offset = QVector3D()
+        self._highlight_right = QVector3D()
+        self._highlight_up = QVector3D()
         self._nav_axes = []
         self._nav_config = {}
         self._nav_revision = 0
         self._camera_revision = 0
+        self._end_on_axis = -1
 
     colorChanged = Signal()
     toolChanged = Signal()
     visibilityChanged = Signal()
     cameraChanged = Signal()
+    endOnAxisChanged = Signal()
     navHelperChanged = Signal()
     touchChanged = Signal()
     picked = Signal(QVector3D, QVector3D)
@@ -236,6 +242,17 @@ class Quick3DPlotData(QObject):
             self._trail_visible = value
             self.visibilityChanged.emit()
 
+    @Property(int, notify=endOnAxisChanged)
+    def endOnAxis(self):
+        """The machine axis (0 to 2) the view looks straight along, or -1."""
+        return self._end_on_axis
+
+    @endOnAxis.setter
+    def endOnAxis(self, axis):
+        if axis != self._end_on_axis:
+            self._end_on_axis = axis
+            self.endOnAxisChanged.emit()
+
     @Property(int, notify=cameraChanged)
     def cameraRevision(self):
         return self._camera_revision
@@ -310,6 +327,17 @@ class Quick3DPlotData(QObject):
             self.visibilityChanged.emit()
 
     @Property(bool, notify=visibilityChanged)
+    def programLabelsVisible(self):
+        return self._program_labels_visible
+
+    @programLabelsVisible.setter
+    def programLabelsVisible(self, value):
+        value = bool(value)
+        if value != self._program_labels_visible:
+            self._program_labels_visible = value
+            self.visibilityChanged.emit()
+
+    @Property(bool, notify=visibilityChanged)
     def machineBoundsVisible(self):
         return self._machine_bounds_visible
 
@@ -335,6 +363,28 @@ class Quick3DPlotData(QObject):
     def perspective(self, value):
         self._perspective = bool(value)
         self.projectionChanged.emit()
+
+    @Property(QVector3D, notify=cameraChanged)
+    def highlightOffset(self):
+        return self._highlight_offset
+
+    @Property(QVector3D, notify=cameraChanged)
+    def highlightRight(self):
+        return self._highlight_right
+
+    @Property(QVector3D, notify=cameraChanged)
+    def highlightUp(self):
+        return self._highlight_up
+
+    def set_highlight_offsets(self, toward, right, up):
+        """Place the highlight copies; ``touch_camera`` announces the change.
+
+        *toward* lifts them off the path line, *right* and *up* are one screen
+        pixel each.
+        """
+        self._highlight_offset = toward
+        self._highlight_right = right
+        self._highlight_up = up
 
     @Property(bool, notify=interactionChanged)
     def panning(self):

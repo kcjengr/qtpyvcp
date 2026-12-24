@@ -467,6 +467,25 @@ def _enforce_tangency(points, orientation, enforce_x, enforce_z):
     return adjusted
 
 
+def _place_neutral_nose(points, orientation, raw_orientation, nose_radius):
+    """Put a neutral insert's nose where its orientation controls it in Z.
+
+    Both flanks of a neutral insert clear the nose, so its edges cannot place
+    it: the point that reaches furthest in X sits on the nose centre line.
+    Q6 and Q8 are controlled on that line, the others one radius beside it.
+    """
+    if orientation in (1, 2):
+        reach = min(point[0] for point in points)
+    else:
+        reach = max(point[0] for point in points)
+    front = [point[1] for point in points if abs(point[0] - reach) <= 1e-6]
+    target = 0.0
+    if raw_orientation not in (6, 8):
+        target = -nose_radius if orientation in (1, 4) else nose_radius
+    shift = target - (min(front) + max(front)) / 2.0
+    return [(x, z + shift) for x, z in points]
+
+
 def _ensure_ccw(points):
     area2 = 0.0
     for index, (x1, z1) in enumerate(points):
@@ -494,11 +513,11 @@ def insert_polygon(record, tool_entry=None):
         return None
     points = [(float(point[0]), float(point[1])) for point in points]
 
+    raw_orientation = _as_int(_tool_field(
+        tool_entry, 'orientation', 'q_offset', 'qoffset', 'q', 'Q',
+        default=0), 0)
     orientation = _resolve_profile_orientation(
-        _tool_field(tool_entry, 'orientation', 'q_offset', 'qoffset', 'q',
-                    'Q', default=0)
-        if tool_entry is not None else 0,
-        record, profile_doc)
+        raw_orientation, record, profile_doc)
     if orientation not in (1, 2, 3, 4):
         return None
 
@@ -523,6 +542,11 @@ def insert_polygon(record, tool_entry=None):
                               anchor_z)
     is_round_tool = bool(record.get('is_round_tool'))
     neutral_hand = is_round_tool or record.get('holder_hand') == 'N'
+    if (neutral_hand and not is_round_tool
+            and family not in ('thread', 'groove')):
+        world = _place_neutral_nose(
+            world, orientation, raw_orientation,
+            _first_positive(dims.get('radius'), nose_radius))
     if family == 'thread':
         enforce_x = enforce_z = True
     elif not is_round_tool and family not in ('drill', 'tap'):
@@ -534,6 +558,64 @@ def insert_polygon(record, tool_entry=None):
     if len(world) < 3:
         return None
     return tuple(_ensure_ccw(world))
+
+
+# Which way the front and back edges leave the tip, as (x, z) signs, for each
+# LinuxCNC tool orientation.
+_EDGE_SIGNS = {
+    1: ((1, -1), (1, -1)), 2: ((1, 1), (1, 1)),
+    3: ((-1, 1), (-1, 1)), 4: ((-1, -1), (-1, -1)),
+    5: ((1, -1), (-1, -1)), 6: ((1, 1), (1, -1)),
+    7: ((-1, 1), (1, 1)), 8: ((-1, 1), (-1, -1)),
+}
+
+
+def plain_lathe_outline(tool_entry, *, metric):
+    """Outline of a lathe tool that has no insert details, relative to its tip.
+
+    Drawn from the tool table alone: a drill for Q9, a blade when both edge
+    angles are 90 degrees, otherwise a wedge between the front and back angle.
+    A small dot marks the control point when no tool is loaded or the table
+    does not describe a shape.
+    """
+    scale = 25.4 if metric else 1.0
+    dot = tuple(
+        (0.035 * scale * math.cos(math.radians(angle)),
+         0.035 * scale * math.sin(math.radians(angle)))
+        for angle in range(0, 360, 10))
+    if tool_entry is None or (_entry_tool_number(tool_entry) or 0) <= 0:
+        return dot
+
+    orientation = _as_int(_tool_field(
+        tool_entry, 'orientation', 'q_offset', 'qoffset', 'q', 'Q'), 0)
+    if orientation == 9:
+        radius = _as_float(_get(tool_entry, 'diameter', 0.0), 0.0) / 2.0
+        if radius <= 0.0:
+            return dot
+        return ((-radius, 0.0), (radius, 0.0),
+                (radius, scale), (-radius, scale))
+    if orientation not in _EDGE_SIGNS:
+        return dot
+
+    front = _as_float(_tool_field(
+        tool_entry, 'frontangle', 'i_offset', 'ioffset', 'i', 'I'), 0.0)
+    back = _as_float(_tool_field(
+        tool_entry, 'backangle', 'j_offset', 'joffset', 'j', 'J'), 0.0)
+    if front == 90.0 and back == 90.0 and orientation <= 4:
+        x = 0.5 * scale * _EDGE_SIGNS[orientation][0][0]
+        z = 0.05 * scale * _EDGE_SIGNS[orientation][0][1]
+        return tuple(_ensure_ccw([(0.0, 0.0), (x, 0.0), (x, z), (0.0, z)]))
+
+    length = 0.35 * scale
+    outline = [(0.0, 0.0)]
+    for angle, (x_sign, z_sign) in zip((front, back), _EDGE_SIGNS[orientation]):
+        angle = math.radians(angle)
+        outline.append((x_sign * length * abs(math.sin(angle)),
+                        z_sign * length * abs(math.cos(angle))))
+    (x1, z1), (x2, z2) = outline[1:]
+    if abs(x1 * z2 - x2 * z1) < 1e-9:
+        return dot
+    return tuple(_ensure_ccw(outline))
 
 
 def triangulate_polygon(points):

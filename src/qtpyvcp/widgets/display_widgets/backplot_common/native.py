@@ -6,7 +6,6 @@ backplot can consume them without pulling in a renderer dependency.
 """
 
 import os
-import shutil
 
 import numpy as np
 from PySide6.QtGui import QColor
@@ -16,13 +15,20 @@ from qtpyvcp.utilities import logger
 
 from .canon import DEFAULT_ROLE_COLORS
 from .geometry import BackplotGeometry, OffsetTransition, PathGeometry
-from .tool_compat import canon_tool, tool_entry_from_stat
+from .tool_compat import (
+    canon_tool,
+    has_named_tool_api,
+    put_in_spindle,
+    tool_entry_from_stat,
+    tool_key,
+    tool_offsets_in_inches,
+)
 
 LOG = logger.getLogger(__name__)
 
 
-def build_native_geometry(filename, datasource, *, path_colors, unitcode, initcode,
-                          parameter_file, temp_parameter_file):
+def build_native_geometry(filename, datasource, *, path_colors, startup_codes,
+                          tool_change_moves, parameter_file, write_parameters):
     """Load *filename* with the native canon and return ``BackplotGeometry``.
 
     Returns ``None`` when the native module is unavailable or the payload is
@@ -34,9 +40,19 @@ def build_native_geometry(filename, datasource, *, path_colors, unitcode, initco
         LOG.debug("native backplot module unavailable: %s", ex)
         return None
 
+    tools = _native_tool_table(datasource)
+
+    class Canon(native.NativeCanon):
+        def change_tool(self, tool):
+            super().change_tool(tool)
+            self.set_table_offsets(tool_offsets_in_inches(
+                tools.get(tool), self.get_external_length_units()))
+            if not has_named_tool_api():
+                put_in_spindle(tools, tool)
+
     try:
-        canon = native.NativeCanon(_native_colors(path_colors),
-                                   _native_tool_table(datasource))
+        canon = Canon(_native_colors(path_colors), tools)
+        canon.set_tool_change_moves(tool_change_moves)
     except Exception:
         LOG.exception("failed to construct native canon")
         return None
@@ -59,12 +75,11 @@ def build_native_geometry(filename, datasource, *, path_colors, unitcode, initco
 
         import gcode  # heavy; only needed on the native path
 
-        if os.path.exists(parameter_file):
-            shutil.copy(parameter_file, temp_parameter_file)
-        canon.parameter_file = temp_parameter_file
+        write_parameters(datasource, parameter_file)
+        canon.parameter_file = parameter_file
 
         parse_start = perf_counter()
-        result, seq = gcode.parse(filename, canon, unitcode, initcode)
+        result, seq = gcode.parse(filename, canon, startup_codes)
         if result > gcode.MIN_ERROR:
             LOG.warning("native parse error in %s line %s: %s",
                         filename, seq - 1, gcode.strerror(result))
@@ -75,6 +90,8 @@ def build_native_geometry(filename, datasource, *, path_colors, unitcode, initco
         geometry = _payload_to_geometry(payload)
         if geometry is None:
             return None
+        geometry.starting_tool_used = canon.uses_starting_tool()
+        geometry.tool_lengths_used = canon.uses_tool_lengths()
 
         getter = getattr(canon, "get_floating_wcs", None)
         if callable(getter):
@@ -91,13 +108,13 @@ def build_native_geometry(filename, datasource, *, path_colors, unitcode, initco
     finally:
         for suffix in ("", ".bak"):
             try:
-                os.unlink(temp_parameter_file + suffix)
+                os.unlink(parameter_file + suffix)
             except OSError:
                 pass
 
 
 def _native_tool_table(datasource):
-    """Build the ``{toolno: tool_entry}`` map expected by ``NativeCanon``.
+    """Build the ``{tool_key(): tool_entry}`` map expected by ``NativeCanon``.
 
     Entries are converted with the same compatibility helpers as the Python
     canon so the native bridge answers ``get_tool()`` in the running
@@ -112,7 +129,7 @@ def _native_tool_table(datasource):
         entry = tool_entry_from_stat(raw, index=index)
         if entry.id == -1:
             continue
-        tools[int(entry.id)] = canon_tool(entry)
+        tools[tool_key(entry, index)] = canon_tool(entry)
     return tools
 
 

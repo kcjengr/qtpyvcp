@@ -278,8 +278,21 @@ def _named_tool(**overrides):
     return SimpleNamespace(**values)
 
 
+@pytest.fixture(scope="module")
+def tool_data():
+    """LinuxCNC's tool data. The interpreter reads it on a tool change and
+    crashes without it; only a running LinuxCNC provides it."""
+    linuxcnc = pytest.importorskip("linuxcnc")
+    try:
+        stat = linuxcnc.stat()
+        stat.poll()
+    except linuxcnc.error:
+        pytest.skip("LinuxCNC is not running")
+    return stat
+
+
 @pytest.mark.parametrize("prefer_native", [True, False])
-def test_tool_change_parses_with_tool_table(tmp_path, prefer_native):
+def test_tool_change_parses_with_tool_table(tmp_path, tool_data, prefer_native):
     datasource = FakeDatasource(metric=True)
     datasource.config_dir = str(tmp_path)
     datasource._status.stat.tool_table = [
@@ -305,7 +318,8 @@ def test_tool_change_parses_with_tool_table(tmp_path, prefer_native):
     assert geometry.paths[0].segment_count > 0
 
 
-def test_stat_canon_get_tool_uses_tool_number_not_table_index():
+def test_stat_canon_get_tool_answers_the_way_linuxcnc_asks():
+    """By tool number with named tools, by the row of the table before that."""
     from qtpyvcp.widgets.display_widgets.backplot_common.base_canon import StatCanon
 
     stat = FakeStat()
@@ -315,13 +329,19 @@ def test_stat_canon_get_tool_uses_tool_number_not_table_index():
     ]
     canon = StatCanon(stat=stat)
 
-    tool5 = canon.get_tool(5)
+    asked, other = (5, 1) if has_named_tool_api() else (1, 5)
+    tool5 = canon.get_tool(asked)
     assert tool5.id == 5
     assert tool5.zoffset == pytest.approx(12.0)
-    assert canon.get_tool(1).id == -1
+    assert canon.get_tool(other).id == -1
 
     if has_named_tool_api():
         assert tool5.pocketno == 1
+    else:
+        # Row 0 is the tool in the spindle.
+        assert canon.get_tool(0).id == -1
+        canon.change_tool(1)
+        assert canon.get_tool(0).id == 5
 
 
 def test_stat_canon_set_tool_table_entry_accepts_keywords():

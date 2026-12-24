@@ -679,7 +679,8 @@ def test_floating_wcs_tracks_then_latches_to_machine_position(monkeypatch):
         widget.datasource.machine_position = (8.0, 9.0, 10.0)
         widget.datasource.program_running = True
         widget.datasource.runStateChanged.emit(True)      # latch
-        latched = QVector3D(row.position)
+        latched = QVector3D(row.position.x(), row.position.y(),
+                            row.position.z())
 
         widget.datasource.machine_position = (50.0, 60.0, 70.0)
         widget._update_floating_anchor()                  # still latched
@@ -1242,8 +1243,9 @@ def test_lathe_tool_uses_db_insert_silhouette(monkeypatch):
         assert widget.plot_data.toolKind == "insert"
         assert widget.plot_data.toolVisible is True
         assert widget.plot_data.toolMesh is not None
-        # Insert geometry is tip-relative: no cylinder body-centre offset.
-        assert widget.plot_data.toolPosition == QVector3D(10.0, 20.0, -30.0)
+        # Insert geometry is tip-relative: no cylinder body-centre offset. CNC
+        # (X10, Y20, Z30) is scene (10, 30, -20) on a lathe as on any machine.
+        assert widget.plot_data.toolPosition == QVector3D(10.0, 30.0, -20.0)
         root = widget.quick_widget.rootObject()
         delegate = root.findChild(QtCore.QObject, "toolMeshModel")
         assert delegate is not None

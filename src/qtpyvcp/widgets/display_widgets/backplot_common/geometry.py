@@ -72,6 +72,14 @@ class BackplotGeometry:
     added_segments: int = 0
     # WCS indices whose path never established an absolute position (G91-only).
     floating_wcs: set[int] = field(default_factory=set)
+    # The G92 offset already contained in the points: the one that was stored
+    # in the parameter file when the program was read. In machine units.
+    g92_offset: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    # The program moves before it changes the tool or its length, so its path
+    # depends on the tool offset in effect when it starts.
+    starting_tool_used: bool = False
+    # The program is run with tool lengths (G43).
+    tool_lengths_used: bool = False
     # Foam/jet vertical offsets ``(z, w)`` when the machine reports them.
     foam: tuple[float, float] = (0.0, 0.0)
 

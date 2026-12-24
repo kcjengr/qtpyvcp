@@ -82,17 +82,14 @@ class BackplotCanon(StatCanon):
         self._preview_switchkins_type = 0
         self._preview_program_units = None
         self._last_units_factor_log = None
-        self._pending_tool_event_motion = False
-        self._pending_tool_event_traverse_suppressed = 0
+        self._approach_lines = []
         self._anchored_wcs = set()
 
         self._active_wcs_index = 0
-        self._tool_offsets = (0.0,) * 9
         self._rotary_axis_wrapped = {'A': False, 'B': False, 'C': False}
 
         if datasource is not None:
             self._active_wcs_index = datasource.getActiveWcsIndex()
-            self._tool_offsets = tuple(datasource.getToolOffset())
             self._rotary_axis_wrapped = dict(datasource.getRotaryAxisWrapped())
             g5x = datasource.getActiveWcsOffsets()
             # Canonical index has G53 at 0 while active index is zero-based
@@ -109,25 +106,20 @@ class BackplotCanon(StatCanon):
 
     # -- tool state ---------------------------------------------------------
 
-    def change_tool(self, pocket):
-        super().change_tool(pocket)
-        self.first_move = True
-        self.path_initialized = False
-        self._pending_tool_event_motion = True
-        self._pending_tool_event_traverse_suppressed = 0
-
-    def tool_offset(self, xo, yo, zo, ao, bo, co, uo, vo, wo):
-        # Keep preview geometry independent from runtime tool table offsets.
-        self.first_move = True
-        self.path_initialized = False
-
-        self.tlo_x, self.tlo_y, self.tlo_z = xo, yo, zo
-        self.tlo_a, self.tlo_b, self.tlo_c = ao, bo, co
-        self.tlo_u, self.tlo_v, self.tlo_w = uo, vo, wo
-        self._tool_offsets = (xo, yo, zo, ao, bo, co, uo, vo, wo)
-        self.tool_offsets = self._tool_offsets
-        self._pending_tool_event_motion = True
-        self._pending_tool_event_traverse_suppressed = 0
+    def move_approach_to_tip(self):
+        super().move_approach_to_tip()
+        for wcs_index, record, segment, line, tool_offsets in self._approach_lines:
+            line_type, points = segment['lines'][line]
+            factor = self._program_to_machine_length_factor()
+            points = tuple(
+                tuple(self._scale_linear_axes(self.moved(
+                    self._scale_linear_axes(point, 1.0 / factor),
+                    tool_offsets, self.tip_offsets), factor))
+                for point in points)
+            segment['lines'][line] = (line_type, points)
+            records = self.path_records[wcs_index]
+            records[record] = records[record][:1] + (points,) + records[record][2:]
+        self._approach_lines = []
 
     def next_line(self, st):
         super().next_line(st)
@@ -337,13 +329,17 @@ class BackplotCanon(StatCanon):
             self.initial_wcs_offsets[new_wcs] = (x, y, z, a, b, c, u, v, w)
 
         if not self.path_segments or self.path_segments[-1]['wcs_index'] != new_wcs:
-            self.path_segments.append({'wcs_index': new_wcs, 'lines': []})
+            self.path_segments.append({'wcs_index': new_wcs, 'lines': [],
+                                       'known_start': False})
 
         self._active_wcs_index = new_wcs
 
     def set_xy_rotation(self, rotation):
         # Rotation is applied once by the widget's WCS transform; baking it here
         # too would rotate geometry twice.
+        machine = self._machine_xy()
+        self.wcs_rotation = math.radians(rotation)
+        self._set_machine_xy(machine)
         self.rotation_xy = 0.0
         self.rotation_cos = 1.0
         self.rotation_sin = 0.0
@@ -351,13 +347,21 @@ class BackplotCanon(StatCanon):
     def get_floating_wcs(self):
         return {wcs for wcs in self.path_records if wcs not in self._anchored_wcs}
 
-    def add_path_point(self, line_type, start_point, end_point):
+    def add_path_point(self, line_type, start_point, end_point, known_start=False):
+        if self.starting_tool:
+            self.starting_tool_used = True
+        if not self.tool_changed:
+            start_point = self.moved(start_point, self.tool_offsets, self.tip_offsets)
+            end_point = self.moved(end_point, self.tool_offsets, self.tip_offsets)
+
         if self._active_wcs_index not in self.path_records:
             self.path_records[self._active_wcs_index] = []
 
         if not self.path_segments or self.path_segments[-1]['wcs_index'] != self._active_wcs_index:
-            self.path_segments.append({'wcs_index': self._active_wcs_index, 'lines': []})
-        segment_index = len(self.path_segments) - 1
+            self.path_segments.append({'wcs_index': self._active_wcs_index, 'lines': [],
+                                       'known_start': False})
+        if not self.path_segments[-1]['lines']:
+            self.path_segments[-1]['known_start'] = known_start
 
         program_to_machine = self._program_to_machine_length_factor()
         start_scaled = self._scale_linear_axes(start_point, program_to_machine)
@@ -366,42 +370,16 @@ class BackplotCanon(StatCanon):
         if self.position_anchored:
             self._anchored_wcs.add(self._active_wcs_index)
 
-        # Loaded geometry ignores runtime TLO.
-        tool_offsets_scaled = [0.0] * 9
         wcs_offsets_scaled = self._scale_linear_axes(
             self.initial_wcs_offsets[self._active_wcs_index], program_to_machine)
 
         adj_start = list(start_scaled)
         adj_end = list(end_scaled)
-        for i in range(9):
-            if i == 2:
-                adj_start[i] -= tool_offsets_scaled[i]
-                adj_end[i] -= tool_offsets_scaled[i]
-            else:
-                adj_start[i] += tool_offsets_scaled[i]
-                adj_end[i] += tool_offsets_scaled[i]
         for count, value in enumerate(wcs_offsets_scaled):
             adj_start[count] -= value
             adj_end[count] -= value
 
         line_number = int(getattr(self, 'seq_num', -1))
-
-        skip_render = False
-        if self._pending_tool_event_motion and line_type in ('traverse', 'feed', 'arcfeed'):
-            if line_type == 'traverse':
-                if self._pending_tool_event_traverse_suppressed == 0:
-                    skip_render = True
-                    self._pending_tool_event_traverse_suppressed = 1
-                else:
-                    x_eps = 1e-7
-                    if abs(start_scaled[0]) <= x_eps and abs(end_scaled[0]) <= x_eps:
-                        skip_render = True
-                    else:
-                        self._pending_tool_event_motion = False
-                        self._pending_tool_event_traverse_suppressed = 0
-            else:
-                self._pending_tool_event_motion = False
-                self._pending_tool_event_traverse_suppressed = 0
 
         self.path_records[self._active_wcs_index].append((
             line_type,
@@ -409,20 +387,29 @@ class BackplotCanon(StatCanon):
             int(self._preview_switchkins_type),
             float(program_to_machine),
             line_number,
-            segment_index,
-            bool(skip_render),
+            bool(known_start),
         ))
         self.path_segments[-1]['lines'].append((line_type,
                                                 (tuple(adj_start), tuple(adj_end))))
+        if self.tool_changed and known_start:
+            self._approach_lines.append((
+                self._active_wcs_index,
+                len(self.path_records[self._active_wcs_index]) - 1,
+                self.path_segments[-1],
+                len(self.path_segments[-1]['lines']) - 1,
+                self.tool_offsets))
 
     # -- geometry build -----------------------------------------------------
 
     def build_geometry(self) -> BackplotGeometry:
         """Turn the accumulated points into :class:`BackplotGeometry`."""
+        self.settle_tool()
         result = BackplotGeometry(
             added_segments=0,
             floating_wcs=self.get_floating_wcs(),
             foam=(float(self.foam_z), float(self.foam_w)),
+            starting_tool_used=self.starting_tool_used,
+            tool_lengths_used=self.tool_lengths_used,
         )
 
         is_foam = bool(self._datasource.isMachineFoam()) if self._datasource else False
@@ -432,20 +419,12 @@ class BackplotCanon(StatCanon):
             colors = []
             line_numbers = []
             has_motion = False
-            current_segment = None
             foam_z = float(self.foam_z) / 25.4
             foam_w = float(self.foam_w) / 25.4
 
             for row in records:
                 (line_type, line_data, switchkins_type, program_to_machine,
-                 line_number, segment_index, skip_render) = row
-
-                if segment_index != current_segment:
-                    current_segment = segment_index
-                    has_motion = False
-
-                if skip_render:
-                    continue
+                 line_number, known_start) = row
 
                 start_point, end_point = line_data
                 rgba = self.role_colors.get(line_type, (255, 255, 255, 255))
@@ -460,7 +439,9 @@ class BackplotCanon(StatCanon):
                                        (end_point[6], end_point[7], start_point[8] + foam_w),
                                        rgba, line_number)
                 else:
-                    if (not has_motion) and line_type == 'traverse':
+                    # Rapids before the first cut are drawn only where the
+                    # program has told their start.
+                    if (not has_motion) and line_type == 'traverse' and not known_start:
                         continue
 
                     sampled = self._sample_table_rotary_motion_points(
@@ -535,6 +516,9 @@ class BackplotCanon(StatCanon):
             if not prev_cut or not next_cut or prev_wcs == next_wcs:
                 continue
             if prev_wcs < 0 or next_wcs < 0:
+                continue
+            # The moves between the two are drawn themselves.
+            if self.path_segments[i]['known_start']:
                 continue
             transition_to = next_first_cut if next_first_cut is not None else next_start
             if prev_end is None or transition_to is None:

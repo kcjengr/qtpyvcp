@@ -275,7 +275,18 @@ class Status(DataPlugin):
             chan.value = fname
             chan.signal.emit(fname)
 
-    def updateFile(self, path):
+    def updateFile(self, path, may_return=True):
+        if path not in self.file_watcher.files():
+            # Many editors save by replacing the file, which ends the watch.
+            if os.path.isfile(path):
+                self.file_watcher.addPath(path)
+            elif may_return:
+                QTimer.singleShot(500, lambda: self.updateFile(path, False))
+                return
+
+        if path != self.file.value:
+            return
+
         if STAT.interp_state == linuxcnc.INTERP_IDLE:
             LOG.debug("Reloading edited G-Code file: %s", path)
             if os.path.isfile(path):

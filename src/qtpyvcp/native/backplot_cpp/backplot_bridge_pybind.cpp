@@ -77,6 +77,8 @@ struct NativeLine {
     std::array<double, 3> end{};
     std::array<std::uint8_t, 4> rgba{};
     int seq_num{-1};
+    // The program has told where this line starts.
+    bool known_start{false};
 };
 
 struct NativeSegment {
@@ -92,6 +94,7 @@ public:
           tool_table(std::move(tool_table_obj)) {
         last_pos.fill(0.0);
         tool_offsets.fill(0.0);
+        tip_offsets.fill(0.0);
         g92_offsets.fill(0.0);
         g5x_offsets.fill(0.0);
         external_length_units = 1.0;
@@ -140,6 +143,12 @@ public:
             distance_mode = 0;
         }
 
+        // The state shows the modes the previous block ended with.
+        for (std::size_t i = 0; i < axis_known.size(); ++i) {
+            axis_known[i] = axis_known[i] || (axis_moved[i] && distance_mode == DISTANCE_MODE_ABSOLUTE);
+        }
+        axis_moved.fill(false);
+
         if (should_trace_seq()) {
             std::ostringstream oss;
             oss << "[cpp-trace] next_line seq=" << seq_num;
@@ -148,7 +157,9 @@ public:
     }
 
     void set_g5x_offset(int index, double x, double y, double z, double a, double b, double c, double u, double v, double w) {
+        const auto machine = machine_xy();
         g5x_offsets = {x, y, z, a, b, c, u, v, w};
+        set_machine_xy(machine);
 
         if (should_trace_seq() || index <= 1) {
             std::ostringstream oss;
@@ -218,34 +229,53 @@ public:
         // once by the renderer transform (RotateZ) on the
         // path actor; baking it here as well would rotate the geometry
         // twice and make the path disagree with the per-WCS axes.
-        (void)rotation;
+        const auto machine = machine_xy();
+        wcs_rotation = rotation * 3.14159265358979323846 / 180.0;
+        set_machine_xy(machine);
         rotation_xy = 0.0;
         rotation_cos = 1.0;
         rotation_sin = 0.0;
     }
 
     void tool_offset(double xo, double yo, double zo, double ao, double bo, double co, double uo, double vo, double wo) {
-        first_move = true;
+        const std::array<double, 9> offsets{xo, yo, zo, ao, bo, co, uo, vo, wo};
         path_initialized = false;
-        last_pos = {
-            last_pos[0] - xo + tool_offsets[0],
-            last_pos[1] - yo + tool_offsets[1],
-            last_pos[2] - zo + tool_offsets[2],
-            last_pos[3] - ao + tool_offsets[3],
-            last_pos[4] - bo + tool_offsets[4],
-            last_pos[5] - co + tool_offsets[5],
-            last_pos[6] - uo + tool_offsets[6],
-            last_pos[7] - vo + tool_offsets[7],
-            last_pos[8] - wo + tool_offsets[8],
-        };
-        tool_offsets = {xo, yo, zo, ao, bo, co, uo, vo, wo};
+        // The machine stands still, so the program's position changes.
+        last_pos = moved(last_pos, tool_offsets, offsets);
+        tool_offsets = offsets;
+        // Before the loader's move this is the offset already in effect.
+        starting_tool = starting_tool && !placed;
 
-        if (should_trace_seq() || std::abs(zo) > 0.0001) {
-            std::ostringstream oss;
-            oss << "[cpp-trace] tool_offset seq=" << seq_num
-                << " tool_z=" << zo;
-            trace_debug(oss.str());
+        // G49 takes the length out of the program, not off the tool.
+        if (std::any_of(offsets.begin(), offsets.end(), [](double value) { return value != 0.0; })) {
+            tip_offsets = offsets;
+            tool_lengths_used = true;
+            move_approach_to_tip();
         }
+    }
+
+    // Lines are drawn at the tip of the tool. The program normally applies a new
+    // tool's length (G43) before it cuts. If it does not, the offset of the
+    // previous tool is still in effect and the tool table tells the length.
+    // Without any offset in effect the program does not use tool lengths.
+    void settle_tool() {
+        if (!tool_changed) {
+            return;
+        }
+        const bool offset_in_effect = std::any_of(
+            tool_offsets.begin(), tool_offsets.end(), [](double value) { return value != 0.0; });
+        tip_offsets = offset_in_effect ? table_offsets : tool_offsets;
+        move_approach_to_tip();
+    }
+
+    void move_approach_to_tip() {
+        tool_changed = false;
+        for (const auto &approach : approach_lines) {
+            NativeLine &line = native_segments[approach.segment].lines[approach.line];
+            line.start = moved(line.start, approach.tool_offsets, tip_offsets);
+            line.end = moved(line.end, approach.tool_offsets, tip_offsets);
+        }
+        approach_lines.clear();
     }
 
     void straight_traverse(double x, double y, double z, double a, double b, double c, double u, double v, double w) {
@@ -253,36 +283,34 @@ public:
             return;
         }
         const auto pos = rotate_and_translate(x, y, z, a, b, c, u, v, w);
-        if (!path_initialized) {
-            // Initial machine position is unknown in preview; seed without
-            // creating unprovable geometry.
-            path_initialized = true;
-            first_move = false;
+        if (!placed) {
+            // The loader's move to where the parser starts, wherever the
+            // machine really is.
+            placed = true;
+            position_anchored = false;
             last_pos = pos;
             return;
         }
-        if (!first_move) {
-            add_path_point(0, last_pos, pos);
-        } else {
-            first_move = false;
+        // Without a known position the first move only tells where the next
+        // one starts.
+        const bool known_start = position_known();
+        if (known_start || path_initialized) {
+            add_path_point(0, last_pos, pos, known_start);
         }
-        last_pos = pos;
+        move_to(pos);
     }
 
     void straight_feed(double x, double y, double z, double a, double b, double c, double u, double v, double w) {
         if (suppress > 0) {
             return;
         }
+        settle_tool();
         const auto pos = rotate_and_translate(x, y, z, a, b, c, u, v, w);
-        if (!path_initialized) {
-            path_initialized = true;
-            first_move = false;
-            last_pos = pos;
-            return;
+        const bool known_start = position_known();
+        if (known_start || path_initialized) {
+            add_path_point(1, last_pos, pos, known_start);
         }
-        first_move = false;
-        add_path_point(1, last_pos, pos);
-        last_pos = pos;
+        move_to(pos);
     }
 
     void straight_probe(double x, double y, double z, double a, double b, double c, double u, double v, double w) {
@@ -293,22 +321,15 @@ public:
         if (suppress > 0) {
             return;
         }
+        settle_tool();
         auto pos = rotate_and_translate(x, y, z, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
-        pos[3] = last_pos[3];
-        pos[4] = last_pos[4];
-        pos[5] = last_pos[5];
-        pos[6] = last_pos[6];
-        pos[7] = last_pos[7];
-        pos[8] = last_pos[8];
-        if (!path_initialized) {
-            path_initialized = true;
-            first_move = false;
-            last_pos = pos;
-            return;
+        std::copy(last_pos.begin() + 3, last_pos.end(), pos.begin() + 3);
+        // The tap comes back out, so the position stays the same.
+        const bool known_start = position_known();
+        if (known_start || path_initialized) {
+            add_path_point(1, last_pos, pos, known_start);
+            add_path_point(1, pos, last_pos, known_start);
         }
-        first_move = false;
-        add_path_point(1, last_pos, pos);
-        last_pos = pos;
     }
 
     void arc_feed(double end_x, double end_y, double center_x, double center_y, int rot, double end_z,
@@ -316,15 +337,13 @@ public:
         if (suppress > 0) {
             return;
         }
-        if (!path_initialized) {
+        settle_tool();
+        if (!path_initialized && !position_known()) {
             // An initial arc cannot be resolved without a known start point.
             // Seed at arc end and defer plotting until position is known.
-            path_initialized = true;
-            first_move = false;
-            last_pos = rotate_and_translate(end_x, end_y, end_z, a, b, c, u, v, w);
+            move_to(rotate_and_translate(end_x, end_y, end_z, a, b, c, u, v, w));
             return;
         }
-        first_move = false;
         in_arc = true;
         try {
             lo = py::make_tuple(
@@ -344,21 +363,21 @@ public:
     }
 
     void straight_arcsegments(py::iterable segs) {
-        first_move = false;
+        const bool known_start = position_known();
         auto arc_last = last_pos;
         for (auto pos_obj : segs) {
             const auto pos = seq_to_array9(pos_obj);
-            add_path_point(2, arc_last, pos);
+            add_path_point(2, arc_last, pos, known_start);
             arc_last = pos;
         }
-        last_pos = arc_last;
+        move_to(arc_last);
     }
 
     void user_defined_function(int, double, double) {
         if (suppress > 0) {
             return;
         }
-        add_path_point(4, last_pos, last_pos);
+        add_path_point(4, last_pos, last_pos, position_known());
     }
 
     void dwell(double arg) {
@@ -366,7 +385,7 @@ public:
             return;
         }
         dwell_time += arg;
-        add_path_point(3, last_pos, last_pos);
+        add_path_point(3, last_pos, last_pos, position_known());
     }
 
     void comment(py::object) {}
@@ -379,9 +398,20 @@ public:
     void set_traverse_rate(double) {}
     void set_feed_mode(int) {}
     void change_tool(int) {
-        first_move = true;
+        settle_tool();
+        tool_changed = true;
+        starting_tool = false;
         path_initialized = false;
+        if (tool_change_moves) {
+            axis_known.fill(false);
+            axis_moved.fill(false);
+        }
     }
+    // The offsets of the tool just changed to, as the tool table gives them.
+    void set_table_offsets(const py::sequence &offsets) { table_offsets = seq_to_array9(offsets); }
+    void set_tool_change_moves(bool moves) { tool_change_moves = moves; }
+    bool uses_starting_tool() const { return starting_tool_used; }
+    bool uses_tool_lengths() const { return tool_lengths_used; }
     py::object get_tool(int toolno) {
         if (!tool_table.is_none()) {
             py::dict table = py::reinterpret_borrow<py::dict>(tool_table);
@@ -463,6 +493,54 @@ private:
         native_segments.push_back(std::move(native_segment));
     }
 
+    // Where the machine really stands. The rotation of a work offset is left
+    // out of the path, so it must come in when that offset changes.
+    std::array<double, 2> machine_xy() const {
+        const double x = last_pos[0] - g5x_offsets[0];
+        const double y = last_pos[1] - g5x_offsets[1];
+        return {g5x_offsets[0] + x * std::cos(wcs_rotation) - y * std::sin(wcs_rotation),
+                g5x_offsets[1] + x * std::sin(wcs_rotation) + y * std::cos(wcs_rotation)};
+    }
+
+    void set_machine_xy(const std::array<double, 2> &machine) {
+        const double x = machine[0] - g5x_offsets[0];
+        const double y = machine[1] - g5x_offsets[1];
+        last_pos[0] = g5x_offsets[0] + x * std::cos(wcs_rotation) + y * std::sin(wcs_rotation);
+        last_pos[1] = g5x_offsets[1] - x * std::sin(wcs_rotation) + y * std::cos(wcs_rotation);
+    }
+
+    // The same machine position with another tool length.
+    template <std::size_t N>
+    std::array<double, N> moved(std::array<double, N> point, const std::array<double, 9> &from,
+                                const std::array<double, 9> &to) const {
+        const double x = from[0] - to[0];
+        const double y = from[1] - to[1];
+        point[0] += x * std::cos(wcs_rotation) + y * std::sin(wcs_rotation);
+        point[1] += y * std::cos(wcs_rotation) - x * std::sin(wcs_rotation);
+        for (std::size_t i = 2; i < N; ++i) {
+            point[i] += from[i] - to[i];
+        }
+        return point;
+    }
+
+    bool position_known() const {
+        return axis_known[0] && axis_known[1] && axis_known[2];
+    }
+
+    // An axis is known once an absolute move has taken it away from where the
+    // parser starts.
+    void move_to(const std::array<double, 9> &pos) {
+        for (std::size_t i = 0; i < axis_moved.size(); ++i) {
+            axis_moved[i] = axis_moved[i] || std::abs(pos[i] - last_pos[i]) > 1e-6;
+        }
+        if (seq_num == -1) {
+            // LinuxCNC's own move to the tool change height.
+            axis_known[2] = true;
+        }
+        path_initialized = true;
+        last_pos = pos;
+    }
+
     static std::array<double, 9> seq_to_array9(const py::handle &seq_obj) {
         PyObject *seq = PySequence_Fast(seq_obj.ptr(), "expected a sequence");
         if (seq == nullptr) {
@@ -505,7 +583,15 @@ private:
         return p;
     }
 
-    void add_path_point(std::uint8_t line_type_code, const std::array<double, 9> &start_point, const std::array<double, 9> &end_point) {
+    void add_path_point(std::uint8_t line_type_code, std::array<double, 9> start_point,
+                        std::array<double, 9> end_point, bool known_start) {
+        if (starting_tool) {
+            starting_tool_used = true;
+        }
+        if (!tool_changed) {
+            start_point = moved(start_point, tool_offsets, tip_offsets);
+            end_point = moved(end_point, tool_offsets, tip_offsets);
+        }
         if (py::len(path_segments) == 0) {
             append_segment(active_wcs_index);
         }
@@ -516,15 +602,10 @@ private:
             native_segments.push_back(std::move(native_segment));
         }
 
-        // Keep loaded program geometry independent from runtime tool-table TLO.
-        const double tlo_x = 0.0;
-        const double tlo_y = 0.0;
-        const double tlo_z = 0.0;
-
         auto adjust = [&](const std::array<double, 9> &src, std::array<double, 3> &out) {
-            out[0] = src[0] + tlo_x - active_wcs_initial_x;
-            out[1] = src[1] + tlo_y - active_wcs_initial_y;
-            out[2] = src[2] - tlo_z - active_wcs_initial_z;
+            out[0] = src[0] - active_wcs_initial_x;
+            out[1] = src[1] - active_wcs_initial_y;
+            out[2] = src[2] - active_wcs_initial_z;
         };
 
         wcs_with_points.insert(active_wcs_index);
@@ -557,11 +638,35 @@ private:
         native_line.end = end_xyz;
         native_line.rgba = line_type_rgba[static_cast<size_t>(line_type_code)];
         native_line.seq_num = seq_num;
+        native_line.known_start = known_start;
         native_segments.back().lines.push_back(std::move(native_line));
+        if (tool_changed && known_start) {
+            approach_lines.push_back({native_segments.size() - 1,
+                                      native_segments.back().lines.size() - 1, tool_offsets});
+        }
     }
 
     std::array<double, 9> last_pos;
     std::array<double, 9> tool_offsets;
+    // The length of the tool in the spindle, also while G49 is active.
+    std::array<double, 9> tip_offsets;
+    std::array<double, 9> table_offsets{};
+    struct ApproachLine {
+        std::size_t segment;
+        std::size_t line;
+        std::array<double, 9> tool_offsets;
+    };
+    std::vector<ApproachLine> approach_lines;
+    bool placed{false};
+    std::array<bool, 3> axis_known{false, false, false};
+    std::array<bool, 3> axis_moved{false, false, false};
+    bool tool_changed{false};
+    // A tool change can leave the machine somewhere the parser does not know.
+    bool tool_change_moves{true};
+    bool starting_tool{true};
+    bool starting_tool_used{false};
+    bool tool_lengths_used{false};
+    double wcs_rotation{0.0};
     std::array<double, 9> g92_offsets;
     std::array<double, 9> g5x_offsets;
     double external_length_units{1.0};
@@ -569,7 +674,6 @@ private:
     int suppress{0};
     int active_wcs_index{0};
     int arcdivision{64};
-    bool first_move{true};
     bool in_arc{false};
     bool path_initialized{false};
     int plane{1};
@@ -692,6 +796,7 @@ static py::dict build_from_native_canon(NativeCanon &canon, py::object datasourc
     const bool is_machine_metric = py::bool_(datasource.attr("isMachineMetric")());
     const double multiplication_factor = is_machine_metric ? 25.4 : 1.0;
 
+    canon.settle_tool();
     const auto &native_segments = canon.native_segments_ref();
 
     std::unordered_map<int, bool> wcs_seen;
@@ -751,10 +856,10 @@ static py::dict build_from_native_canon(NativeCanon &canon, py::object datasourc
         }
 
         for (const auto &line : segment.lines) {
-            // First traverse has no provable start point in preview context.
-            // Ignore non-motion markers (user/dwell) when deciding if motion
-            // has started.
-            if (!acc.has_motion_segment && line.type_code == 0) {
+            // Rapids before the first cut are drawn only where the program has
+            // told their start. Ignore non-motion markers (user/dwell) when
+            // deciding if motion has started.
+            if (!acc.has_motion_segment && line.type_code == 0 && !line.known_start) {
                 continue;
             }
 
@@ -875,6 +980,10 @@ static py::dict build_from_native_canon(NativeCanon &canon, py::object datasourc
                 continue;
             }
             if (prev.wcs_index < 0 || next.wcs_index < 0) {
+                continue;
+            }
+            // The moves between the two are drawn themselves.
+            if (native_segments[i].lines.front().known_start) {
                 continue;
             }
 
@@ -1242,6 +1351,10 @@ PYBIND11_MODULE(_backplot_cpp, m) {
         .def("get_external_length_units", &NativeCanon::get_external_length_units)
         .def("get_axis_mask", &NativeCanon::get_axis_mask)
         .def("set_axis_mask", &NativeCanon::set_axis_mask)
+        .def("set_table_offsets", &NativeCanon::set_table_offsets)
+        .def("set_tool_change_moves", &NativeCanon::set_tool_change_moves)
+        .def("uses_starting_tool", &NativeCanon::uses_starting_tool)
+        .def("uses_tool_lengths", &NativeCanon::uses_tool_lengths)
         .def("get_block_delete", &NativeCanon::get_block_delete)
         .def("calc_extents", &NativeCanon::calc_extents)
         .def("get_floating_wcs", &NativeCanon::get_floating_wcs)

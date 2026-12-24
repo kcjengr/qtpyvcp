@@ -23,8 +23,9 @@ renderer keeps it that way:
   (work-offset, motion-role) pair. The row holds a ``QQuick3DGeometry`` in the
   local frame plus a scene transform. Editing a G54..G59 offset, changing the
   active WCS, or editing the offset table only emits ``dataChanged`` for the
-  transform roles -- vertex buffers are never rewritten and the program is not
-  re-parsed.
+  transform roles. The program is read again half a second later, or when the
+  machine stands still, because moves to a machine position (G53, G28, G30, a
+  tool change) do not move with the work offset.
 * Motion-role colours are material properties of those rows, so changing a
   path colour is also a material update rather than a reload.
 * Incremental-only programs (G91 with no absolute move) are *floating*: the
@@ -45,32 +46,62 @@ tested against the segment endpoints; the nearest segment within a small
 world-space tolerance wins, and ties are resolved by distance along the ray.
 This is independent of Qt Quick 3D's mesh picking support for line primitives.
 ``programLineSelected`` / ``programLinesSelected`` are emitted with the G-code
-line, and the editor's selected line(s) (``selected_program_line`` /
-``selected_program_lines``) are highlighted in the plot.
+line, and the status channels ``selected_program_line`` /
+``selected_program_lines`` are set so the G-code editor moves to it. Shift or
+Ctrl adds the line to the selection. The editor's selected line(s) are
+highlighted in the plot. Releasing the mouse after turning or panning the view
+does not select a line, and nothing is selected in pan mode.
 
 Features
 --------
 
 * Coloured rapid/feed/arc/dwell/user paths, per-WCS placement, offset
   transitions between WCS paths.
-* Program and machine bounds, a machine-size XY grid, axis indicators, and the
-  live cutter-tip trail (G43/G43.1 aware, snapped to the active G-code segment, sampled at 60 Hz independently of the status plugin).
+* Program and machine bounds, gridlines on the sides of the machine box behind
+  the work, axis indicators, and the live cutter-tip trail. The trail is
+  snapped to the active G-code segment and is sampled at 60 Hz independently
+  of the status plugin.
+* The path, the tool and the trail are drawn at the tip of the tool in the
+  spindle. A move in machine coordinates (G53) ends one tool length below the
+  commanded position. After a tool change the path goes on from the tip of the
+  new tool; without a G43 for that tool, its length comes from the tool table.
+  G49 does not shorten the tool. A G43 with another tool's H number is drawn
+  with that number's length.
+* Rapids are drawn from the first position the program states. The first move
+  of a program starts wherever the machine is, so it is not drawn. The same
+  holds for the first moves after a tool change done by an M6 macro or at a
+  ``TOOL_CHANGE_POSITION``, which the preview does not see.
+* The program is read again when a work offset, G92, G28, G30 or the tool table
+  has changed.
+* The path is drawn where the program will run with the G92 offset in effect.
+  Changing G92 moves the drawing; it stays put while a program is running.
+* The program is drawn again whenever LinuxCNC loads a file, also when the name
+  has not changed, for example after saving it in the G-code editor. The drawing
+  is cleared when a file cannot be parsed.
 * View presets, orthographic/perspective projection, zoom/orbit/pan with the
   classic mouse model (left orbit, middle pan, right dolly, wheel zoom,
   pan-mode swap).
 * Two-colour background (``backgroundColor`` at the bottom,
-  ``backgroundColor2`` at the top; equal colours give a solid background),
+  ``backgroundColor2`` at the top; the background is solid until
+  ``backgroundColor2`` is set),
   MSAA, screen-space ambient occlusion, and a low-intensity camera-follow fill
   light so front-facing model surfaces are not left unlit.
 * Active tool bit sized from the QtPyVCP tool table, following the live
   position with the runtime tool-length offset applied. Lathes draw the DB
-  insert silhouette (``insert_profile.compute_insert_profile()``); mills draw
+  insert silhouette (``insert_profile.compute_insert_profile()``), or a plain
+  outline from the tool-table orientation and angles for a tool without insert
+  data; plasma, laser and waterjet machines draw no tool; mills draw
   a diameter/Z-offset cylinder, or a cone marker when no tool is loaded. A
   tool-table row (or its DB extras) may also set ``model``/``stl``/``mesh`` to
   an STL/glTF file for a per-tool model. The bit is drawn independently of the
   spindle: ``backplot.show-spindle`` only controls the ``[VTK] SPINDLE``
   machine model, which follows the live machine position so the bit protrudes
   below it.
+* ``[VTK] TABLE`` and ``[VTK] SPINDLE`` models, with or without a
+  ``MACHINE_PARTS`` file, and the isometric view direction from ``[VTK]``
+  ``VIEW_X``, ``VIEW_Y`` and ``VIEW_Z``. See :doc:`/configuration/ini_options`.
+* STL models are drawn Z up, like the machine. glTF models are Y up in the file
+  and are turned upright.
 * ``MACHINE_PARTS`` YAML: STL and glTF/GLB parts are parsed in Python and loaded
   as custom ``QQuick3DGeometry`` (Qt Quick 3D resolves ``Model.source`` only to
   ``.mesh`` at runtime), with node world transforms baked in for glTF. Each part
@@ -83,8 +114,8 @@ Features
   attached to the deepest joint's DH frame.
 * Solid meshes are lit by a key and fill ``DirectionalLight`` (flat normals for
   STL, vertex-averaged for glTF). Path lines stay unlit so colours remain exact.
-* Settings: grid, program/machine bounds, WCS origins, machine, spindle,
-  machine ticks/labels, multi-colour path, points surface, FPS, view, and
+* Settings: grid, program/machine bounds, program/machine ticks and labels, WCS
+  origins, machine, spindle, multi-colour path, points surface, FPS, view, and
   perspective.
 * Work-offset origins: a small amber square (aligned with the WCS rotation) and
   a ``G54`` .. ``G59.3`` label at every work offset the loaded program actually
@@ -92,10 +123,18 @@ Features
   offsets that the program does not use are ignored. Labels are 2D overlays
   projected from the 3D scene, so they stay readable at any zoom. Toggle with
   the ``backplot.show-wcs-origins`` setting.
-* Machine and program bounds can show cube-edge tick marks and numeric labels
-  (``showMachineTicks`` / ``showMachineLabels``, ``enableProgramTicks``). Tick
-  labels are projected through the view and pushed down when they collide, so
-  dense ranges stay readable.
+* Machine and program bounds can show cube-edge tick marks and numeric labels.
+  Gridlines, ticks and numbers share the same spacing. A machine whose INI file
+  leaves out an axis limit has no machine box, gridlines or machine numbers.
+  The numbers on the machine box are machine positions; the numbers on the
+  program box are its size, counted from its low corner. The program box shows
+  its ticks and numbers with it; ``backplot.show-program-ticks`` and
+  ``backplot.show-program-labels`` show them without the box.
+  ``backplot.show-machine-ticks`` and ``backplot.show-machine-labels`` apply
+  while the machine box is shown. ``enableProgramTicks`` turned off hides the
+  program's ticks and numbers altogether. Labels are kept inside the window and pushed
+  apart when they collide, and an axis that points straight at the viewer shows
+  none.
 * Camera navigation includes a 2D orientation gizmo ("nav helper"). Enable it
   with ``navHelperEnabled``; ``navHelperAnchor``, ``navHelperSize``,
   ``navHelperPadding``, ``navHelperLabels``, ``navHelperLabelsVisible``,
@@ -109,6 +148,8 @@ Features
 Known limitations
 -----------------
 
+* A linear axis on the table (``X = table`` in ``[VTK]``) does not move the
+  drawn path or the machine model.
 * Qt Quick 3D custom line geometry is always one pixel wide; there is no
   line-width control for it. MSAA is enabled to keep it crisp, but a thicker
   path option is still to be designed. This affects paths, grid, axes, bounds,
@@ -128,10 +169,15 @@ Migrating from VTKBackPlot
 --------------------------
 
 The existing ``Qt3D0`` widget can be dropped into a panel exactly like the old
-VTK widget. ``.ui`` files that still reference the removed ``VTKBackPlot``
-class must change the widget class to ``Qt3D0``; keeping the historical object
-name (for example ``vtkbackplot``) is fine and keeps existing signal/slot
-wiring and panel code working.
+VTK widget. Screens that still name ``VTKBackPlot``, in a ``.ui`` file or in
+Python (``qtpyvcp.widgets.display_widgets.vtk_backplot.vtk_backplot``), open
+with the same ``Qt3D0`` widget. Under the old name, ``active_wcs_index``,
+``program_bounds_actors`` and ``machine_actor`` can still be read, and their
+entries answer ``GetBounds()`` and ``GetXAxisVisibility()``. Panel code that
+reaches any other VTK object of the old widget (cameras, actors, renderers) must
+be changed. Keeping the historical
+object name (for example ``vtkbackplot``) is fine and keeps existing signal/slot
+wiring working.
 
 Packaging
 ---------

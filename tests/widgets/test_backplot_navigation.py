@@ -34,6 +34,10 @@ QPointF = QtCore.QPointF
 QPoint = QtCore.QPoint
 
 
+def _copy(vector):
+    return QVector3D(vector.x(), vector.y(), vector.z())
+
+
 def make_rig(viewport=(800, 600)):
     data = Quick3DPlotData()
     rig = QuickCameraRig(data, lambda: (), lambda: viewport)
@@ -46,7 +50,7 @@ def make_rig(viewport=(800, 600)):
 def test_orbit_preserves_distance_and_keeps_up_unit():
     rig = make_rig()
     before = rig._offset.length()
-    up_before = QVector3D(rig._up)
+    up_before = _copy(rig._up)
 
     rig.orbit(30.0, 15.0)
 
@@ -77,7 +81,7 @@ def test_pan_moves_center_at_one_pixel_per_magnification():
     rig = make_rig()
     rig.set_orthographic()
     rig.data.orthoMagnification = 2.0       # 2 pixels per world unit
-    before = QVector3D(rig._center)
+    before = _copy(rig._center)
 
     rig.pan(40.0, 0.0, 800, 600)
 
@@ -89,7 +93,7 @@ def test_pan_uses_the_viewport_height_for_orthographic_scale():
     rig = make_rig()
     rig.set_orthographic()
     rig.data.orthoMagnification = 1.0
-    before = QVector3D(rig._center)
+    before = _copy(rig._center)
 
     rig.pan(10.0, 0.0, 1600, 800)          # 800 px tall -> 1 px per unit
 
@@ -126,7 +130,9 @@ def test_fit_bounds_uses_pixels_per_world_unit():
 
     rig.fit_bounds(bounds, padding=1.1)
 
-    span = 100.0 * 1.1
+    # The cube is seen from the tilted P view, where it stands taller than 100.
+    up = rig._up
+    span = 100.0 * (abs(up.x()) + abs(up.y()) + abs(up.z())) * 1.1
     assert rig.data.orthoMagnification == pytest.approx(600.0 / span)
     assert rig._scene_radius == pytest.approx(
         100.0 * (3 ** 0.5) * 0.5 * (1.0 + 0.6))

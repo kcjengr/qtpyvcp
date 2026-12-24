@@ -7,6 +7,15 @@ Item {
     width: 640
     height: 480
 
+    // Start of a label centred on *position*. A label beside a box that fills
+    // the window is moved in from the edge, unless its point is far outside.
+    function keepInside(position, half, extent) {
+        var start = position - half
+        if (position < -40 || position > extent + 40)
+            return start
+        return Math.max(2, Math.min(start, extent - 2 * half - 2))
+    }
+
     // Greedy 2D label declutter. Overlapping labels (coincident WCS origins or
     // dense tick values) are pushed down until they no longer collide. Runs
     // after the camera/viewport projection changes and after a model reset.
@@ -23,8 +32,8 @@ Item {
         var placed = []
         for (var j = 0; j < items.length; j++) {
             var entry = items[j]
-            var baseY = entry.screenPos.y - entry.height - 8
-            var x = entry.screenPos.x - entry.width / 2
+            var baseY = entry.y - entry.stackOffset
+            var x = entry.x
             var y = baseY
             var moved = true
             var guard = 0
@@ -51,6 +60,7 @@ Item {
     Connections {
         target: plotData
         function onCameraChanged() { Qt.callLater(root.declutterAll) }
+        function onVisibilityChanged() { Qt.callLater(root.declutterAll) }
     }
     Connections {
         target: (typeof wcsOrigins !== "undefined") ? wcsOrigins : null
@@ -189,13 +199,13 @@ Item {
         }
         Model {
             geometry: plotData.machineTicks
-            visible: plotData.machineTicksVisible
+            visible: plotData.machineTicksVisible && plotData.machineBoundsVisible
             pickable: false
             materials: [ PrincipledMaterial { baseColor: plotData.boundsColor; roughness: 1.0; lighting: PrincipledMaterial.NoLighting } ]
         }
         Model {
             geometry: plotData.programTicks
-            visible: plotData.programTicksVisible && plotData.programBoundsVisible
+            visible: plotData.programTicksVisible
             pickable: false
             materials: [ PrincipledMaterial { baseColor: plotData.boundsColor; roughness: 1.0; lighting: PrincipledMaterial.NoLighting } ]
         }
@@ -210,16 +220,29 @@ Item {
             pickable: false
             materials: [ PrincipledMaterial { baseColor: plotData.wcsOriginColor; roughness: 1.0; lighting: PrincipledMaterial.NoLighting } ]
         }
+        // The trail lies exactly on the program lines, so it is lifted toward the
+        // camera to cover them, half as far as the highlight.
         Model {
+            objectName: "trailLine"
             geometry: plotData.trail
+            position: plotData.highlightOffset.times(0.5)
             visible: plotData.trailVisible
             pickable: false
             materials: [ PrincipledMaterial { baseColor: plotData.trailColor; roughness: 1.0; lighting: PrincipledMaterial.NoLighting } ]
         }
-        Model {
-            geometry: plotData.highlight
-            pickable: false
-            materials: [ PrincipledMaterial { baseColor: plotData.highlightColor; roughness: 1.0; lighting: PrincipledMaterial.NoLighting } ]
+        // Lines are always one pixel wide, so the highlight is drawn as a 3 x 3
+        // block of copies one pixel apart to stand out from the path.
+        Repeater3D {
+            model: 9
+            delegate: Model {
+                objectName: "highlightLine"
+                geometry: plotData.highlight
+                position: plotData.highlightOffset
+                          .plus(plotData.highlightRight.times(index % 3 - 1))
+                          .plus(plotData.highlightUp.times(Math.floor(index / 3) - 1))
+                pickable: false
+                materials: [ PrincipledMaterial { baseColor: plotData.highlightColor; roughness: 1.0; lighting: PrincipledMaterial.NoLighting } ]
+            }
         }
 
         // Machine assembly (MACHINE_PARTS). Parts are flat Models fed by the
@@ -269,13 +292,21 @@ Item {
             geometry: plotData.toolMesh
             visible: plotData.toolVisible
                      && (plotData.toolKind === "insert" || plotData.toolKind === "mesh")
-            position: plotData.toolPosition
+            // A lathe tool lies flat in the plane of the path: lift it above the
+            // trail and the highlight so no line is drawn across it.
+            position: plotData.toolKind === "insert"
+                      ? plotData.toolPosition.plus(plotData.highlightOffset.times(1.5))
+                      : plotData.toolPosition
             pickable: false
             materials: [ PrincipledMaterial {
                 baseColor: plotData.toolColor
                 roughness: 0.45
                 metalness: 0.2
                 cullMode: Material.NoCulling
+                // A lathe tool is a flat outline: show its exact colour.
+                lighting: plotData.toolKind === "insert"
+                          ? PrincipledMaterial.NoLighting
+                          : PrincipledMaterial.FragmentLighting
             } ]
         }
     }
@@ -292,6 +323,8 @@ Item {
             objectName: "wcsOriginLabel"
             property vector3d anchor: model.pos
             property real stackOffset: 0
+            // How far above its point the label starts.
+            property real rise: height + 8
             property vector3d screenPos: {
                 plotData.cameraRevision
                 view3d.width
@@ -308,7 +341,7 @@ Item {
                      && screenPos.x > -80 && screenPos.x < root.width + 80
                      && screenPos.y > -30 && screenPos.y < root.height + 30
             x: screenPos.x - width / 2
-            y: screenPos.y - height - 8 + stackOffset
+            y: screenPos.y - rise + stackOffset
             z: 2
         }
     }
@@ -322,6 +355,7 @@ Item {
             objectName: "machineTickLabel"
             property vector3d anchor: model.pos
             property real stackOffset: 0
+            property real rise: height / 2
             property vector3d screenPos: {
                 plotData.cameraRevision
                 view3d.width
@@ -333,11 +367,12 @@ Item {
             font.pixelSize: 11
             style: Text.Outline
             styleColor: "#000000"
-            visible: plotData.machineLabelsVisible
+            visible: plotData.machineLabelsVisible && plotData.machineBoundsVisible
+                     && model.tag !== plotData.endOnAxis
                      && screenPos.x > -80 && screenPos.x < root.width + 80
                      && screenPos.y > -30 && screenPos.y < root.height + 30
-            x: screenPos.x - width / 2
-            y: screenPos.y - height - 6 + stackOffset
+            x: root.keepInside(screenPos.x, width / 2, root.width)
+            y: root.keepInside(screenPos.y, rise, root.height) + stackOffset
             z: 2
         }
     }
@@ -349,6 +384,7 @@ Item {
             objectName: "programTickLabel"
             property vector3d anchor: model.pos
             property real stackOffset: 0
+            property real rise: height / 2
             property vector3d screenPos: {
                 plotData.cameraRevision
                 view3d.width
@@ -360,11 +396,12 @@ Item {
             font.pixelSize: 11
             style: Text.Outline
             styleColor: "#000000"
-            visible: plotData.programTicksVisible && plotData.programBoundsVisible
+            visible: plotData.programLabelsVisible
+                     && model.tag !== plotData.endOnAxis
                      && screenPos.x > -80 && screenPos.x < root.width + 80
                      && screenPos.y > -30 && screenPos.y < root.height + 30
-            x: screenPos.x - width / 2
-            y: screenPos.y - height - 6 + stackOffset
+            x: root.keepInside(screenPos.x, width / 2, root.width)
+            y: root.keepInside(screenPos.y, rise, root.height) + stackOffset
             z: 2
         }
     }

@@ -123,6 +123,24 @@ class PathRow:
     _ty: float = 0.0
     _tz: float = 0.0
     _theta: float = 0.0
+    # line_numbers sorted, and where each came from; built at the first lookup.
+    _sorted_lines: np.ndarray | None = None
+    _line_order: np.ndarray | None = None
+
+    def segments_of_lines(self, lines):
+        """Indices of the segments made by the given G-code lines, in program
+        order. The live trail asks at every sample, so it must not depend on
+        the size of the program."""
+        if self._line_order is None:
+            self._line_order = np.argsort(self.line_numbers, kind="stable")
+            self._sorted_lines = self.line_numbers[self._line_order]
+        lines = np.unique(np.asarray(list(lines), dtype=np.int64))
+        first = np.searchsorted(self._sorted_lines, lines, side="left")
+        last = np.searchsorted(self._sorted_lines, lines, side="right")
+        found = [self._line_order[a:b] for a, b in zip(first, last) if b > a]
+        if not found:
+            return np.zeros(0, dtype=np.int64)
+        return found[0] if len(found) == 1 else np.sort(np.concatenate(found))
 
     def apply_transform(self, x, y, z, rotation_deg):
         """Set the WCS placement; returns True when anything changed."""
@@ -234,9 +252,17 @@ class PathGroupModel(QAbstractListModel):
     # -- construction ------------------------------------------------------
 
     def clear(self):
+        self._set_rows([])
+
+    def _set_rows(self, rows):
+        previous = self._rows
         self.beginResetModel()
-        self._rows = []
+        self._rows = rows
         self.endResetModel()
+        # QML keeps every geometry it was handed alive, so each program read
+        # must release the lines of the one before.
+        for row in previous:
+            row.geometry.deleteLater()
 
     def build(self, geometry, role_colors, transform_for_wcs):
         """Rebuild the rows from *geometry*.
@@ -281,6 +307,7 @@ class PathGroupModel(QAbstractListModel):
                     selected = segment_points[mask]
                     endpoints = selected.reshape(-1, 3)
                     line_geometry = LineGeometry()
+                    line_geometry.setParent(self)
                     line_geometry.replace(map_points_to_quick3d(endpoints))
                     starts = np.ascontiguousarray(selected[:, 0, :])
                     ends = np.ascontiguousarray(selected[:, 1, :])
@@ -300,9 +327,7 @@ class PathGroupModel(QAbstractListModel):
                     row.apply_transform(*transform(wcs_index))
                     rows.append(row)
 
-        self.beginResetModel()
-        self._rows = rows
-        self.endResetModel()
+        self._set_rows(rows)
 
     # -- updates -----------------------------------------------------------
 
@@ -374,7 +399,7 @@ class PathGroupModel(QAbstractListModel):
         for row in self._rows:
             if row.line_numbers.size == 0:
                 continue
-            indices = np.nonzero(np.isin(row.line_numbers, wanted))[0]
+            indices = row.segments_of_lines(wanted)
             if indices.size == 0:
                 continue
             starts.append(row.world_points(row.starts[indices]))

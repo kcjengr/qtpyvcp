@@ -644,7 +644,9 @@ class VCPMainWindow(QMainWindow):
             pass
         try:
             from qtpyvcp.widgets.display_widgets.qtquick3d_backplot.qtquick3d_backplot import Qt3D0
+            from qtpyvcp.widgets.display_widgets.vtk_backplot.vtk_backplot import VTKBackPlot
             loader.registerCustomWidget(Qt3D0)
+            loader.registerCustomWidget(VTKBackPlot)
         except ImportError as exc:
             LOG.warning(
                 "Qt3D0 (Qt Quick 3D) backplot unavailable and will fall back "

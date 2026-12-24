@@ -16,6 +16,8 @@ __all__ = [
     "OffsetTransition",
     "PathGeometry",
     "load_geometry",
+    "program_setup",
+    "tool_offset_in_effect",
 ]
 
 
@@ -24,3 +26,17 @@ def load_geometry(*args, **kwargs):
     from .loader import load_geometry as _load_geometry
 
     return _load_geometry(*args, **kwargs)
+
+
+def program_setup(datasource):
+    """Lazy re-export, like :func:`load_geometry`."""
+    from .loader import program_setup as _program_setup
+
+    return _program_setup(datasource)
+
+
+def tool_offset_in_effect(datasource):
+    """Lazy re-export, like :func:`load_geometry`."""
+    from .loader import tool_offset_in_effect as _tool_offset_in_effect
+
+    return _tool_offset_in_effect(datasource)

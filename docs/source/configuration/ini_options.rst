@@ -91,32 +91,13 @@ Options available in the INI file are:
     # Keyboard jog without holding Ctrl. Default off.
     KEYBOARD_JOG_SAFETY_OFF = bool
 
-    # Backplot frame rate. Overrides FPS in [VTK].
-    FPS = <int>
-
-    # Draw the machine limits in the backplot as lines instead of a box.
-    # The grid is not available with lines.
-    BOUNDARIES = line
-
-    # 8x antialiasing in the backplot. Any value turns it on, even false,
-    # so leave the line out to keep it off.
-    ANTIALIAS = true
-
-    # Plasma, laser or waterjet machine: the backplot hides the Z axis and
-    # the tool. Any value turns it on, even false, so leave the line out
-    # otherwise.
-    JET = true
+    # Plasma, laser or waterjet machine: the backplot shows the head level with
+    # the work zero and draws no tool. Default off.
+    JET = bool
 
     # 3D backplot options. The section is named [VTK] for
     # backward compatibility with existing machine configs.
     [VTK]
-    # Use the fast C++ backplot. Default on. Always off when a rotary
-    # axis is on the table (see X to C below).
-    CPP_BACKPLOT = bool
-
-    # Backplot frame rate. Default 30. FPS in [DISPLAY] takes priority.
-    FPS = <int>
-
     # Line segments used to draw each arc, 8 to 1024. Default 64.
     ARC_DIVISION = <int>
 
@@ -129,12 +110,6 @@ Options available in the INI file are:
     B = head | table
     C = head | table
 
-    # Where the live tool trail is drawn:
-    #   world  fixed in machine space ("machine" also works)
-    #   tool   moves with the program path, for table-moving machines
-    #   auto   tool if any axis is on the table, otherwise world (default)
-    BREADCRUMB_FRAME = auto
-
     # File paths below are relative to the config folder, or absolute.
 
     # YAML file describing the machine model to draw, including rotary
@@ -142,10 +117,13 @@ Options available in the INI file are:
     # A_PIVOT, A_ORIGIN and similar pivot keys are no longer read.
     MACHINE_PARTS = file.yml
 
-    # STL model of the machine table
+    # STL or glTF model of the machine table, in machine coordinates
     TABLE = file.stl
 
-    # STL model drawn at the spindle
+    # STL or glTF model drawn at the spindle. It follows the machine position.
+    # The file is drawn upside down (the spindle points to Z+ in the file) and
+    # a quarter turn round Z: its X axis points to the machine's Y-, its
+    # Y axis to the machine's X-.
     SPINDLE = file.stl
 
     # Direction the isometric view looks from, as X, Y and Z multipliers.
@@ -153,9 +131,6 @@ Options available in the INI file are:
     VIEW_X = <float>
     VIEW_Y = <float>
     VIEW_Z = <float>
-
-    # Log extra detail about axis transforms, for troubleshooting. Default off.
-    TRANSFORM_DEBUG = bool
 
 Boolean values can be one of ``true``, ``on``, ``yes`` or ``1`` for **True**,
 and one of ``false``, ``off``, ``no`` or ``0`` for **False**.

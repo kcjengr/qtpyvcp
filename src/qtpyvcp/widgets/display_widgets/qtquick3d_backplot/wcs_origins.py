@@ -21,6 +21,7 @@ class SceneLabelModel(QAbstractListModel):
 
     LabelRole = Qt.ItemDataRole.UserRole + 1
     PosRole = Qt.ItemDataRole.UserRole + 2
+    TagRole = Qt.ItemDataRole.UserRole + 3
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -35,20 +36,27 @@ class SceneLabelModel(QAbstractListModel):
         return {
             self.LabelRole: QByteArray(b"label"),
             self.PosRole: QByteArray(b"pos"),
+            self.TagRole: QByteArray(b"tag"),
         }
 
     def data(self, index, role):
         if not index.isValid() or not 0 <= index.row() < len(self._rows):
             return None
-        label, position, _wcs_index = self._rows[index.row()]
+        label, position, tag = self._rows[index.row()]
         if role == self.LabelRole:
             return label
         if role == self.PosRole:
             return position
+        if role == self.TagRole:
+            return tag
         return None
 
     def set_rows(self, rows):
-        """Replace the rows with ``(label, QVector3D scene_position, tag)``."""
+        """Replace the rows with ``(label, QVector3D scene_position, tag)``.
+
+        The tag is the work-offset index of an origin label, or the machine
+        axis (0 to 2) of a tick label.
+        """
         rows = list(rows)
         if rows == self._rows:
             return
