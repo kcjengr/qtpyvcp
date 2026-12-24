@@ -174,7 +174,7 @@ settings:
   offset_table.max_range:
     default_value: 1000
 
-  # VTK backplot view settings
+  # 3D backplot view settings
 
   backplot.show-grid:
     default_value: false
@@ -183,6 +183,12 @@ settings:
     default_value: false
 
   backplot.show-machine-bounds:
+    default_value: false
+
+  backplot.show-wcs-origins:
+    default_value: true
+
+  backplot.show-spindle:
     default_value: false
 
   backplot.show-machine-labels:
@@ -202,6 +208,9 @@ settings:
     default_value: 0.65
 
   backplot.multitool-colors:
+    default_value: false
+
+  backplot.show-fps:
     default_value: false
 
   # Core GCode editor syntax control settings.

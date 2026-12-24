@@ -22,11 +22,14 @@ packages = [
     { include = "qtpyvcp", from = "src" },
     { include = "qtpyvcp_video_tests", from = "src" },
 ]
+include = [
+    { path = "src/qtpyvcp/widgets/display_widgets/qtquick3d_backplot/scene.qml", format = ["sdist", "wheel"] },
+]
 
 
 [tool.poetry.dependencies]
 python = "^3.13"
-PySide6 = {version = "^6.0", optional = true}
+PySide6 = {version = "^6.5", optional = true}
 qtpy = "^2.0"
 
 
@@ -46,7 +49,6 @@ merge2db-mill = "qtpyvcp.lib.db_tool.import_merged_mill:main"
 mini = "qtpyvcp_examples.mini:main"
 brender = "qtpyvcp_examples.brender:main"
 actions = "qtpyvcp_examples.actions:main"
-vtk_test = "qtpyvcp_video_tests.vtk_test:main"
 qtpyvcp_test = "qtpyvcp_video_tests.qtpyvcp_test:main"
 widgets_test = "qtpyvcp_video_tests.widgets_test:main"
 opengl_test = "qtpyvcp_video_tests.opengl_test:main"
@@ -62,7 +64,6 @@ brender = "qtpyvcp_examples.brender"
 actions = "qtpyvcp_examples.actions"
 
 [tool.poetry.plugins."qtpyvcp.test_vcp"]
-vtk_test = "qtpyvcp_video_tests.vtk_test"
 qtpyvcp_test = "qtpyvcp_video_tests.qtpyvcp_test"
 widgets_test = "qtpyvcp_video_tests.widgets_test"
 opengl_test = "qtpyvcp_video_tests.opengl_test"

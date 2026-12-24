@@ -86,8 +86,10 @@ struct NativeSegment {
 
 class NativeCanon {
 public:
-    explicit NativeCanon(py::object path_colors_obj)
-        : path_colors(std::move(path_colors_obj)) {
+    explicit NativeCanon(py::object path_colors_obj,
+                         py::object tool_table_obj = py::none())
+        : path_colors(std::move(path_colors_obj)),
+          tool_table(std::move(tool_table_obj)) {
         last_pos.fill(0.0);
         tool_offsets.fill(0.0);
         g92_offsets.fill(0.0);
@@ -212,8 +214,8 @@ public:
 
     void set_xy_rotation(double rotation) {
         // Rotation is intentionally neutralized, matching the Python canon
-        // (VTKCanon.set_xy_rotation also forces 0). The WCS R offset is
-        // applied exactly once by the VTK UserTransform (RotateZ) on the
+        // (the Python canon also forces 0). The WCS R offset is applied exactly
+        // once by the renderer transform (RotateZ) on the
         // path actor; baking it here as well would rotate the geometry
         // twice and make the path disagree with the per-WCS axes.
         (void)rotation;
@@ -380,8 +382,19 @@ public:
         first_move = true;
         path_initialized = false;
     }
-    py::tuple get_tool(int) {
-        return py::make_tuple(-1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0);
+    py::object get_tool(int toolno) {
+        if (!tool_table.is_none()) {
+            py::dict table = py::reinterpret_borrow<py::dict>(tool_table);
+            py::int_ key(toolno);
+            if (table.contains(key)) {
+                return table[key];
+            }
+        }
+        // Let Python pick the shape the running LinuxCNC binding expects:
+        // named fields on newer builds, a 14-tuple on older ones.
+        return py::module_::import(
+            "qtpyvcp.widgets.display_widgets.backplot_common.tool_compat")
+            .attr("default_tool_for_canon")();
     }
     double get_external_angular_units() { return 1.0; }
     double get_external_length_units() { return external_length_units; }
@@ -415,6 +428,7 @@ public:
     int get_plane() const { return plane; }
 
     py::object path_colors;
+    py::object tool_table;
     py::list path_segments;
     py::dict initial_wcs_offsets;
     py::list offset_transitions;
@@ -426,7 +440,7 @@ public:
 
     // WCS indices whose loaded path never established an absolute position.
     // The widget anchors these at the machine instead of drawing them at WCS
-    // zero. Mirrors VTKCanon.get_floating_wcs().
+    // zero. Mirrors the Python canon.
     py::set get_floating_wcs() const {
         py::set floating;
         for (int wcs : wcs_with_points) {
@@ -1195,9 +1209,10 @@ static py::dict build_from_canon(py::object canon, py::object datasource) {
 
 PYBIND11_MODULE(_backplot_cpp, m) {
     m.doc() = "QtPyVCP C++ backplot builder bridge";
-    m.def("build_from_canon", &build_from_canon, "Build VTK backplot data from canon stream");
+    m.def("build_from_canon", &build_from_canon, "Build backplot data from a canon stream");
     py::class_<NativeCanon>(m, "NativeCanon")
-        .def(py::init<py::object>(), py::arg("path_colors"))
+        .def(py::init<py::object, py::object>(),
+             py::arg("path_colors"), py::arg("tool_table") = py::none())
         .def("next_line", &NativeCanon::next_line)
         .def("set_g5x_offset", &NativeCanon::set_g5x_offset)
         .def("set_g92_offset", &NativeCanon::set_g92_offset)

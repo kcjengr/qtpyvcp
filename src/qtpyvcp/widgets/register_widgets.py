@@ -24,7 +24,17 @@ from qtpyvcp.widgets.display_widgets.status_label import (StatusLabel)  # noqa: 
 from qtpyvcp.widgets.display_widgets.status_led import (StatusLED)  # noqa: F401
 import os as _os
 if not _os.getenv('DESIGNER'):
-    from qtpyvcp.widgets.display_widgets.vtk_backplot.vtk_backplot import (VTKBackPlot)  # noqa: F401
+    try:
+        from qtpyvcp.widgets.display_widgets.qtquick3d_backplot.qtquick3d_backplot import (Qt3D0)  # noqa: F401
+    except ImportError as _qt3d0_error:
+        # Do not fail the whole widget import for optional renderers, but make
+        # the failure visible: a silently missing Qt3D0 leaves .ui files
+        # showing the Designer placeholder.
+        Qt3D0 = None
+        print("Warning: Qt3D0 (Qt Quick 3D) backplot unavailable: "
+              f"{_qt3d0_error}")
+        print("Install PySide6 QtQuickWidgets, QtQuick3D and the Qt Quick 3D "
+              "QML module to enable it.")
 
 # Form Widgets
 from qtpyvcp.widgets.form_widgets.main_window import (VCPMainWindow)  # noqa: F401
@@ -40,7 +50,7 @@ from qtpyvcp.widgets.hal_widgets.hal_label import (HalLabel)  # noqa: F401
 from qtpyvcp.widgets.hal_widgets.hal_lcd import (HalLCDNumber)  # noqa: F401
 from qtpyvcp.widgets.hal_widgets.hal_led import (HalLedIndicator)  # noqa: F401
 from qtpyvcp.widgets.hal_widgets.hal_led_button import (HALLEDButton)  # noqa: F401
-from qtpyvcp.widgets.hal_widgets.hal_plot import (HalPlot)  # noqa: F401
+# HalPlot is imported lazily; see get_hal_plot() below.
 from qtpyvcp.widgets.hal_widgets.hal_slider import (HalSlider)  # noqa: F401
 from qtpyvcp.widgets.hal_widgets.hal_spinbox import (HalQSpinBox)  # noqa: F401
 from qtpyvcp.widgets.hal_widgets.designer_plugins import (HalLoadMeterPlugin) # noqa: F401
@@ -72,6 +82,28 @@ from qtpyvcp.widgets.input_widgets.setting_slider import (VCPSettingsLineEdit,  
                                                           VCPSettingsComboBox)  # noqa: F401
 
 
+def get_hal_plot():
+    """Import and return :class:`HalPlot` on demand.
+
+    ``hal_plot`` imports pyqtgraph at module level (~45 MB RSS with numpy),
+    and TurboNC's main window has no HalPlot, so importing it eagerly on every
+    startup was pure waste. It is still resolved by name from .ui files in
+    ``QUiLoader`` via the ``__getattr__`` hook below.
+    """
+    from qtpyvcp.widgets.hal_widgets.hal_plot import HalPlot
+
+    return HalPlot
+
+
+def __getattr__(name):
+    # PEP 562: keep `register_widgets.HalPlot` (and `from ... import HalPlot`)
+    # working without importing pyqtgraph until something actually asks.
+    if name == 'HalPlot':
+        return get_hal_plot()
+    raise AttributeError("module %r has no attribute %r"
+                         % (__name__, name))
+
+
 def main():
 
     from PySide6.QtDesigner import QPyDesignerCustomWidgetCollection
@@ -93,7 +125,7 @@ def main():
                                                                   DROLabel_Plugin,
                                                                   BarIndicatorPlugin,
                                                                   StatusLEDPlugin,
-                                                                  VTKWidgetPlugin,
+                                                                  Qt3D0Plugin,
                                                                   NotificationPlugin,
                                                                   GcodeReferenceTablePlugin,
                                                                   GCodePropertiesPlugin)
@@ -156,12 +188,12 @@ def main():
     QPyDesignerCustomWidgetCollection.addCustomWidget(BarIndicatorPlugin())
     QPyDesignerCustomWidgetCollection.addCustomWidget(StatusLEDPlugin())
     
-    # VTK Widget - may have metaclass conflicts in designer, so skip on error
+    # Qt3D0 is the canonical widget name and uses the Qt Quick 3D renderer.
     try:
-        QPyDesignerCustomWidgetCollection.addCustomWidget(VTKWidgetPlugin())
+        QPyDesignerCustomWidgetCollection.addCustomWidget(Qt3D0Plugin())
     except Exception as e:
-        print(f"Warning: Could not load VTK widget plugin: {e}")
-        print("VTK widget will not be available in designer")
+        print(f"Warning: Could not load Qt3D0 widget plugin: {e}")
+        print("Qt3D0 widget will not be available in designer")
     
     QPyDesignerCustomWidgetCollection.addCustomWidget(NotificationPlugin())
     QPyDesignerCustomWidgetCollection.addCustomWidget(GcodeReferenceTablePlugin())

@@ -51,23 +51,23 @@ class StatusLEDPlugin(_DesignerPlugin):
     def pluginClass(self):
         return StatusLED
 
-# VTK Widget - Cannot be instantiated in designer due to VTK dependencies
-# Create a placeholder class for designer mode only
+# Backplot placeholders. The real widgets need a live render surface and
+# LinuxCNC, so Designer gets a placeholder that is swapped at runtime.
 from PySide6.QtWidgets import QWidget, QLabel, QVBoxLayout
 from PySide6.QtCore import Qt, Slot, Property, QSize
 from PySide6.QtGui import QColor
 
 
-class VTKBackPlotPlaceholder(QWidget):
-    """Placeholder for VTKBackPlot widget in designer mode."""
+class BackplotPlaceholder(QWidget):
+    """Base placeholder for backplot widgets in designer mode."""
     def __init__(self, parent=None):
         super().__init__(parent)
         # nav-helper camera-gizmo qproperties; copied to the real backplot at
-        # runtime by VCPMainWindow._replace_vtk_placeholders_runtime
+        # runtime by VCPMainWindow when a Designer placeholder is replaced.
         self._nav_helper_props = {}
         layout = QVBoxLayout()
         layout.setContentsMargins(0, 0, 0, 0)
-        label = QLabel("VTK Backplot\n(3D visualization)")
+        label = QLabel("Backplot\n(3D visualization)")
         label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(label)
         self.setLayout(layout)
@@ -237,8 +237,8 @@ class VTKBackPlotPlaceholder(QWidget):
     def enable_panning(self, _enabled):
         pass
 
-    # nav-helper camera-gizmo qproperties (mirror VTKBackPlot; copied to the
-    # real widget at runtime, see VCPMainWindow._replace_vtk_placeholders_runtime)
+    # nav-helper camera-gizmo qproperties (mirrored by the real widget when a
+    # Designer placeholder is replaced).
     @staticmethod
     def _nav_prop(qt_type, key):
         def _get(self):
@@ -288,57 +288,6 @@ class VTKBackPlotPlaceholder(QWidget):
     navHelperPriority = _nav_prop(float, "priority")
 
 
-# Give Designer a class whose runtime name matches the requested class
-# to prevent custom widget factory class-name mismatch warnings.
-class VTKBackPlot(VTKBackPlotPlaceholder):
-    pass
-
-class VTKWidgetPlugin(_DesignerPlugin):
-    def objectName(self):
-        # Keep Probe Basic compatibility: many .ui signal receivers target
-        # object name "vtk". If Designer inserts "vtkbackplot" by default,
-        # those connections silently break when users replace the widget.
-        return "vtk"
-
-    def name(self):
-        # Expose the runtime class name in Designer while still using a
-        # placeholder implementation when DESIGNER is set.
-        return "VTKBackPlot"
-
-    def pluginClass(self):
-        # Return the placeholder for designer mode, real widget for runtime
-        if IN_DESIGNER:
-            return VTKBackPlot
-        else:
-            # Import the real VTK widget at runtime
-            try:
-                from .vtk_backplot.vtk_backplot import VTKBackPlot as RuntimeVTKBackPlot
-                return RuntimeVTKBackPlot
-            except ImportError:
-                return VTKBackPlot
-    
-    def toolTip(self):
-        return "VTK 3D Backplot Widget (runtime only)"
-    
-    def whatsThis(self):
-        return "3D visualization of tool paths using VTK. Only functional at runtime."
-    
-    def isContainer(self):
-        return True
-
-# Export a VTKBackPlot symbol so compiled UIs that import from this module
-# succeed. In runtime mode, prefer the real widget and only fall back if import
-# actually fails.
-if IN_DESIGNER:
-    _VTKBackPlot = VTKBackPlot
-else:
-    try:
-        from .vtk_backplot.vtk_backplot import VTKBackPlot as _VTKBackPlot
-    except Exception:
-        _VTKBackPlot = VTKBackPlot
-
-VTKBackPlot = _VTKBackPlot
-
 from .notification_widget import NotificationWidget
 class NotificationPlugin(_DesignerPlugin):
     def pluginClass(self):
@@ -353,3 +302,111 @@ from .gcode_properties import GCodeProperties
 class GCodePropertiesPlugin(_DesignerPlugin):
     def pluginClass(self):
         return GCodeProperties
+
+
+# ---------------------------------------------------------------------------
+# Qt3D0 backplot.  Like every renderer it cannot be instantiated in Designer
+# (it needs a live Qt Quick 3D surface + LinuxCNC), so Designer gets a
+# placeholder and the real widget is swapped in at runtime (see VCPMainWindow).
+# The widget name is historical; the runtime renderer is Qt Quick 3D.
+# ---------------------------------------------------------------------------
+
+class Qt3D0Placeholder(BackplotPlaceholder):
+    """Placeholder for Qt3D0 in designer mode."""
+
+    @staticmethod
+    def _color_property(name, default):
+        def get(self):
+            value = self._qt3d_property_values.get(name)
+            return QColor(value) if value is not None else QColor(*default)
+
+        def set_(self, value):
+            self._qt3d_property_values[name] = QColor(value)
+
+        def reset(self):
+            self._qt3d_property_values.pop(name, None)
+
+        return Property(QColor, get, set_, freset=reset)
+
+    @staticmethod
+    def _bool_property(name, default):
+        def get(self):
+            return bool(self._qt3d_property_values.get(name, default))
+
+        def set_(self, value):
+            self._qt3d_property_values[name] = bool(value)
+
+        def reset(self):
+            self._qt3d_property_values.pop(name, None)
+
+        return Property(bool, get, set_, freset=reset)
+
+    backgroundColor = _color_property.__func__("backgroundColor", (0, 0, 0, 255))
+    backgroundColor2 = _color_property.__func__("backgroundColor2", (0, 0, 0, 255))
+    traverseColor = _color_property.__func__("traverseColor", (200, 35, 35, 255))
+    arcfeedColor = _color_property.__func__("arcfeedColor", (110, 110, 255, 255))
+    feedColor = _color_property.__func__("feedColor", (210, 210, 255, 255))
+    dwellColor = _color_property.__func__("dwellColor", (0, 0, 255, 255))
+    userColor = _color_property.__func__("userColor", (0, 100, 255, 255))
+    gridVisible = _bool_property.__func__("gridVisible", False)
+    machineBoundsVisible = _bool_property.__func__("machineBoundsVisible", True)
+    wcsOriginsVisible = _bool_property.__func__("wcsOriginsVisible", True)
+    programBoundsVisible = _bool_property.__func__("programBoundsVisible", False)
+
+    @Property(bool, freset=lambda self: setattr(self, "enableProgramTicks", True))
+    def enableProgramTicks(self):
+        return getattr(self, "_enable_program_ticks", True)
+
+    @enableProgramTicks.setter
+    def enableProgramTicks(self, value):
+        self._enable_program_ticks = bool(value)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._qt3d_property_values = {}
+        label = self.findChild(QLabel)
+        if label is not None:
+            label.setText("Qt3D0 Backplot\n(Qt Quick 3D visualization)")
+
+
+class Qt3D0(Qt3D0Placeholder):
+    pass
+
+
+class Qt3D0Plugin(_DesignerPlugin):
+    def objectName(self):
+        return "qt3d0"
+
+    def name(self):
+        return "Qt3D0"
+
+    def pluginClass(self):
+        if IN_DESIGNER:
+            return Qt3D0
+        try:
+            # Preserve the historical .ui class name while using the actively
+            # maintained Qt Quick 3D renderer at runtime.
+            from .qtquick3d_backplot.qtquick3d_backplot import Qt3D0 as RuntimeQt3D0
+            return RuntimeQt3D0
+        except Exception:
+            return Qt3D0
+
+    def toolTip(self):
+        return "Qt Quick 3D backplot widget (Qt3D0)"
+
+    def whatsThis(self):
+        return "3D visualization of tool paths using Qt Quick 3D. Only functional at runtime."
+
+    def isContainer(self):
+        return True
+
+
+if IN_DESIGNER:
+    _Qt3D0 = Qt3D0
+else:
+    try:
+        from .qtquick3d_backplot.qtquick3d_backplot import Qt3D0 as _Qt3D0
+    except Exception:
+        _Qt3D0 = Qt3D0
+
+Qt3D0 = _Qt3D0
