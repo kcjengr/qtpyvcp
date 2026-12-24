@@ -339,13 +339,13 @@ class ToolTable(DataPlugin):
         else:
             # build tool table from linxcnc status object
             table = {0: NO_TOOL,}
-            lcnc_tools = STATUS.tool_table
-            for tool in lcnc_tools:
+            lcnc_tools = STATUS.tool_table.getValue()
+            for pocket, tool in enumerate(lcnc_tools):
                 if int(tool.id) != -1:
                     newtool = DEFAULT_TOOL.copy()
                     # build up new tool
                     newtool['T'] = int(tool.id)
-                    newtool['P'] = int(lcnc_tools.index(tool))
+                    newtool['P'] = pocket
                     newtool['X'] = float(tool.xoffset)
                     newtool['Y'] = float(tool.yoffset)
                     newtool['Z'] = float(tool.zoffset)
