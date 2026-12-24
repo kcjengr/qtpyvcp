@@ -395,7 +395,7 @@ class Quick3DPlotData(QObject):
 
     @toolPosition.setter
     def toolPosition(self, value):
-        self._tool_position = QVector3D(value)
+        self._tool_position = QVector3D(value.x(), value.y(), value.z())
         self.toolChanged.emit()
 
     @Property(QVector3D, notify=toolChanged)
@@ -404,7 +404,7 @@ class Quick3DPlotData(QObject):
 
     @toolScale.setter
     def toolScale(self, value):
-        self._tool_scale = QVector3D(value)
+        self._tool_scale = QVector3D(value.x(), value.y(), value.z())
         self.toolChanged.emit()
 
     @Property(QObject, notify=toolChanged)
