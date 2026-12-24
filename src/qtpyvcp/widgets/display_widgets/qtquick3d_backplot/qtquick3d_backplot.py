@@ -63,6 +63,11 @@ BOUNDS_MARGIN = 0.6
 DEFAULT_BOUNDS = (-10.0, 10.0, -10.0, 10.0, -10.0, 10.0)
 # Click tolerance as a fraction of the scene half-diagonal.
 PICK_TOLERANCE_FRACTION = 0.005
+# The view turns about the line nearest to the mouse pointer. Lines within
+# ORBIT_HIT_PIXELS count as under it. A rapid can be far from the part it passes
+# on the screen, so a cutting move is taken up to ORBIT_RAPID_PIXELS further away.
+ORBIT_HIT_PIXELS = 10
+ORBIT_RAPID_PIXELS = 40
 # Cap for line highlighting, so selecting a line used many times cannot upload
 # an unbounded buffer.
 MAX_HIGHLIGHT_SEGMENTS = 20000
@@ -389,16 +394,66 @@ class QuickCameraRig:
             self._offset /= factor
         self._apply()
 
-    def orbit(self, azimuth_deg, elevation_deg):
+    def pixel_size(self, distance):
+        """Machine units per pixel at a distance from the camera."""
+        _width, height = self._viewport_size()
+        if self._orthographic:
+            return 1.0 / max(self.data.orthoMagnification, 1e-9)
+        return (2.0 * distance * math.tan(math.radians(self._fov / 2.0))
+                / max(height, 1))
+
+    def view_ray(self, x, y):
+        """Start and direction of the line of sight through a window point."""
+        width, height = self._viewport_size()
+        forward = (-self._offset).normalized()
+        right = QVector3D.crossProduct(forward, self._up).normalized()
+        true_up = QVector3D.crossProduct(right, forward).normalized()
+        pixel = self.pixel_size(self._offset.length())
+        aside = (right * float((x - width / 2.0) * pixel)
+                 + true_up * float((height / 2.0 - y) * pixel))
+        if self._orthographic:
+            return self._center + self._offset + aside, forward
+        return self._center + self._offset, (aside - self._offset).normalized()
+
+    def point_at_center_depth(self, origin, direction):
+        """Where a line of sight is as far away as the center of the view."""
+        depth = QVector3D.dotProduct(self._center - origin, self._offset)
+        return origin + direction * (
+            depth / QVector3D.dotProduct(direction, self._offset))
+
+    def set_depth(self, point):
+        """Bring the center of the view to a scene point's distance.
+
+        The picture stays the same. It keeps the center within the scene, and
+        zooming and panning in perspective go by what is being looked at.
+        """
+        toward = self._offset.normalized()
+        shift = toward * QVector3D.dotProduct(point - self._center, toward)
+        self._center += shift
+        if not self._orthographic:
+            self._offset -= shift
+        self._fitted = None
+
+    def orbit(self, azimuth_deg, elevation_deg, pivot=None):
+        """Turn the view about its center, or about the scene point *pivot*,
+        which then stays where it is in the window."""
+        if pivot is None:
+            pivot = self._center
+        else:
+            self.set_depth(pivot)
+        arm = self._center - pivot
         around_z = QQuaternion.fromAxisAndAngle(QVector3D(0, 1, 0), float(azimuth_deg))
+        arm = around_z.rotatedVector(arm)
         self._offset = around_z.rotatedVector(self._offset)
         self._up = around_z.rotatedVector(self._up)
         forward = (-self._offset).normalized()
         right = QVector3D.crossProduct(forward, self._up).normalized()
         if right.lengthSquared() > 1e-12:
             pitch = QQuaternion.fromAxisAndAngle(right, float(elevation_deg))
+            arm = pitch.rotatedVector(arm)
             self._offset = pitch.rotatedVector(self._offset)
             self._up = pitch.rotatedVector(self._up)
+        self._center = pivot + arm
         self._up = self._orthogonalize(self._up, (-self._offset).normalized())
         self._apply()
 
@@ -552,8 +607,10 @@ class Qt3D0(QWidget, VCPWidget):
         self.rig = QuickCameraRig(self.plot_data, self._find_cameras,
                                   self._viewport_size)
         self.navigation = BackplotNavigation(
-            self.rig, self.quick_widget, self._viewport_size, parent=self)
+            self.rig, self.quick_widget, self._viewport_size, parent=self,
+            orbit_anchor=self._orbit_anchor)
         self.quick_widget.installEventFilter(self.navigation)
+        self.plot_data.pinchStarted.connect(self._on_pinch_start)
         self.plot_data.pinchZoomed.connect(self._on_pinch_zoom)
         self.plot_data.pinchPanned.connect(self._on_pinch_pan)
         self.plot_data.pinchRotated.connect(self._on_pinch_rotate)
@@ -773,6 +830,52 @@ class Qt3D0(QWidget, VCPWidget):
         starts, ends = self.path_groups.segments_for_lines(self._highlighted_lines)
         self._set_highlight_segments(starts, ends)
 
+    def _paths_along(self, origin, direction):
+        """How far each path's segments pass from a ray, and where along it."""
+        for row in self.path_groups.rows():
+            start = np.asarray(row.local_point(origin), dtype=np.float64)
+            aim = np.asarray(row.local_point(origin + direction)) - start
+            distances, depths = ray_segment_distances(
+                start, aim, row.starts, row.ends)
+            if distances.size:
+                yield row, distances, depths
+
+    def _orbit_anchor(self, x, y):
+        """The scene point the view turns about when dragged from a window point.
+
+        It lies under the pointer, as far away as the line or tool there. Beside
+        the lines, the nearest one gives the distance.
+        """
+        ray = self.rig.view_ray(x, y)
+        origin, direction = (
+            map_point_from_quick3d((v.x(), v.y(), v.z())) for v in ray)
+        found = [(distances, depths,
+                  ORBIT_RAPID_PIXELS if row.role == "traverse" else 0)
+                 for row, distances, depths
+                 in self._paths_along(origin, direction)]
+        shape = self._tool_shape
+        if shape.visible and shape.kind in ("cone", "cylinder"):
+            tip = np.asarray(self._tool_tip_position()[:3], dtype=np.float64)
+            distances, depths = ray_segment_distances(
+                origin, direction, [tip], [tip + (0.0, 0.0, shape.length)])
+            found.append((np.maximum(distances - shape.radius, 0.0), depths, 0))
+
+        best = None
+        for distances, depths, handicap in found:
+            visible = depths > 0.0
+            if not visible.any():
+                continue
+            distances, depths = distances[visible], depths[visible]
+            pixels = distances / self.rig.pixel_size(depths)
+            pixels = np.maximum(pixels - ORBIT_HIT_PIXELS, 0.0) + handicap
+            nearest = pixels.min()
+            depth = depths[pixels == nearest].min()
+            if best is None or (nearest, depth) < best:
+                best = (nearest, depth)
+        if best is None:
+            return self.rig.point_at_center_depth(*ray)
+        return ray[0] + ray[1] * float(best[1])
+
     def _on_picked(self, near, far):
         """Select the path segment nearest the click ray.
 
@@ -797,18 +900,7 @@ class Qt3D0(QWidget, VCPWidget):
 
         tolerance = self._pick_tolerance()
         best = None
-        for row in self.path_groups.rows():
-            local_origin = np.asarray(row.local_point(origin), dtype=np.float64)
-            local_far = np.asarray(row.local_point(target), dtype=np.float64)
-            local_direction = local_far - local_origin
-            local_length = float(np.linalg.norm(local_direction))
-            if local_length < 1e-9:
-                continue
-            local_direction /= local_length
-            distances, ray_t = ray_segment_distances(
-                local_origin, local_direction, row.starts, row.ends)
-            if distances.size == 0:
-                continue
+        for row, distances, ray_t in self._paths_along(origin, direction):
             index = int(np.argmin(distances))
             if distances[index] > tolerance:
                 continue
@@ -2160,6 +2252,9 @@ class Qt3D0(QWidget, VCPWidget):
 
     # -- touch and camera-orientation gizmo -------------------------------
 
+    def _on_pinch_start(self, x, y):
+        self.rig.set_depth(self._orbit_anchor(x, y))
+
     def _on_pinch_zoom(self, factor):
         if factor > 0.0 and math.isfinite(factor):
             self.rig.zoom(factor)
@@ -2168,9 +2263,10 @@ class Qt3D0(QWidget, VCPWidget):
         width, height = self._viewport_size()
         self.rig.pan(dx, dy, width, height)
 
-    def _on_pinch_rotate(self, degrees):
+    def _on_pinch_rotate(self, degrees, x, y):
         if degrees:
-            self.rig.orbit(degrees, 0.0)
+            self.rig.orbit(degrees, 0.0, self.rig.point_at_center_depth(
+                *self.rig.view_ray(x, y)))
 
     def _on_view_requested(self, axis):
         handler = {

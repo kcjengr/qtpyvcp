@@ -10,7 +10,8 @@ class BackplotNavigation(QObject):
     DEFAULT_ORBIT_SENSITIVITY = 0.6
     DEFAULT_ZOOM_SENSITIVITY = 0.45
 
-    def __init__(self, rig, target, viewport_size, parent=None):
+    def __init__(self, rig, target, viewport_size, parent=None, orbit_anchor=None):
+        """*orbit_anchor* gives the scene point to turn about for a window point."""
         super().__init__(parent)
         self._rig = rig
         self._target = target
@@ -20,6 +21,8 @@ class BackplotNavigation(QObject):
         self.zoom_sensitivity = self.DEFAULT_ZOOM_SENSITIVITY
         self._rotating = self._panning = self._dollying = False
         self._last_pos = self._press_pos = None
+        self._orbit_anchor = orbit_anchor
+        self._pivot = None
         self.dragged = False
 
     @property
@@ -61,6 +64,7 @@ class BackplotNavigation(QObject):
         if self._active():
             return
         self._last_pos = self._press_pos = self._event_pos(event)
+        self._pivot = None
         self.dragged = False
         button = event.button()
         if button == Qt.MouseButton.LeftButton:
@@ -90,8 +94,13 @@ class BackplotNavigation(QObject):
         if not self._active() or (dx == 0 and dy == 0):
             return
         if self._rotating:
-            self._rig.orbit(-dx * self.orbit_sensitivity,
-                            -dy * self.orbit_sensitivity)
+            turn = (-dx * self.orbit_sensitivity, -dy * self.orbit_sensitivity)
+            if self._orbit_anchor is None:
+                self._rig.orbit(*turn)
+                return
+            if self._pivot is None:
+                self._pivot = self._orbit_anchor(*self._press_pos)
+            self._rig.orbit(*turn, self._pivot)
         elif self._panning:
             width, height = self._viewport_size()
             self._rig.pan(dx, dy, width, height)

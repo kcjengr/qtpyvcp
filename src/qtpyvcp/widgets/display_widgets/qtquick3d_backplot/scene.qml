@@ -460,6 +460,7 @@ Item {
             lastDistance = distance()
             lastCenter = center()
             lastAngle = angle()
+            plotData.pinchStart(lastCenter.x, lastCenter.y)
         }
         onUpdated: {
             var currentDistance = distance()
@@ -481,7 +482,7 @@ Item {
             if (delta < -180)
                 delta += 360
             if (Math.abs(delta) > 0.25)
-                plotData.pinchRotate(delta)
+                plotData.pinchRotate(delta, currentCenter.x, currentCenter.y)
             lastAngle = currentAngle
         }
         onReleased: {

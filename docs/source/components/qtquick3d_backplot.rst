@@ -81,6 +81,10 @@ Features
 * View presets, orthographic/perspective projection, zoom/orbit/pan with the
   classic mouse model (left orbit, middle pan, right dolly, wheel zoom,
   pan-mode swap).
+* The view turns about the point under the mouse pointer, which stays there
+  while dragging. The nearest cutting move or the tool gives its distance; a
+  rapid does so only without a cutting move nearby. A two-finger twist turns
+  about the point between the fingers.
 * Two-colour background (``backgroundColor`` at the bottom,
   ``backgroundColor2`` at the top; the background is solid until
   ``backgroundColor2`` is set),

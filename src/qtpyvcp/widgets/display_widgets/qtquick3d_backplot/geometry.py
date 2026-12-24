@@ -134,15 +134,20 @@ class Quick3DPlotData(QObject):
     navHelperChanged = Signal()
     touchChanged = Signal()
     picked = Signal(QVector3D, QVector3D)
+    pinchStarted = Signal(float, float)
     pinchZoomed = Signal(float)
     pinchPanned = Signal(float, float)
-    pinchRotated = Signal(float)
+    pinchRotated = Signal(float, float, float)
     viewRequested = Signal(str)
 
     @Slot(QVector3D, QVector3D)
     def reportPick(self, near, far):
         """Called from QML with the click ray; forwards it to Python."""
         self.picked.emit(near, far)
+
+    @Slot(float, float)
+    def pinchStart(self, x, y):
+        self.pinchStarted.emit(float(x), float(y))
 
     @Slot(float)
     def pinchZoom(self, factor):
@@ -152,9 +157,9 @@ class Quick3DPlotData(QObject):
     def pinchPan(self, dx, dy):
         self.pinchPanned.emit(float(dx), float(dy))
 
-    @Slot(float)
-    def pinchRotate(self, degrees):
-        self.pinchRotated.emit(float(degrees))
+    @Slot(float, float, float)
+    def pinchRotate(self, degrees, x, y):
+        self.pinchRotated.emit(float(degrees), float(x), float(y))
 
     @Slot(str)
     def requestView(self, axis):
