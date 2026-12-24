@@ -413,11 +413,23 @@ def _resolve_anchor_xz(points, orientation, nose_radius,
         tangent_z = max(point[1] for point in front)
     else:
         tangent_z = min(point[1] for point in front)
+
+    # Compensate for the insert nose radius so the tangent intersection sits
+    # exactly one nose radius away from the cutting edge, mirroring the VTK
+    # backplot's _resolve_profile_anchor_xz.
+    radius = max(0.0, float(nose_radius or 0.0))
+    if radius > 1e-9:
+        x_offset = -radius if orientation in (1, 2) else radius
+        z_offset = radius if orientation in (1, 4) else -radius
+        center_rot_x = tangent_x - x_offset
+        center_rot_z = tangent_z - z_offset
+        tangent_x = center_rot_x + x_offset
+        tangent_z = center_rot_z + z_offset
+
     # Convert the rotated tangent intersection back to the profile frame; the
     # profile is rotated again when it is placed in world space.
     anchor_x = tangent_x * cos_rot + tangent_z * sin_rot
     anchor_z = -tangent_x * sin_rot + tangent_z * cos_rot
-    # Nose radius is already baked into the profile by the shape builder.
     return (anchor_x, anchor_z)
 
 

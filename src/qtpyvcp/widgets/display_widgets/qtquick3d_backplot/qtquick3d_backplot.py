@@ -225,7 +225,7 @@ class QuickCameraRig:
         direction, up = VIEW_DIRECTIONS.get(str(name or "P").upper(), VIEW_DIRECTIONS["P"])
         self.look_at(center, direction, up, distance)
 
-    def fit_bounds(self, bounds, aspect=1.0, padding=1.1, distance=None):
+    def fit_bounds(self, bounds, aspect=1.0, padding=1.1, distance=None, lathe=False):
         if bounds is None:
             bounds = DEFAULT_BOUNDS
         xmin, xmax, ymin, ymax, zmin, zmax = bounds
@@ -242,7 +242,23 @@ class QuickCameraRig:
                 viewport_width, viewport_height = self._viewport_size()
             except (TypeError, ValueError, RuntimeError, AttributeError):
                 viewport_width, viewport_height = 1, 1
-            span = max(float(np.max(extent)), 1e-6) * max(float(padding), 1.0)
+            if lathe:
+                # Lathe programs lie in the XZ plane. Fit the vertical span to
+                # X and the horizontal span to Z so the plan view fills the
+                # viewport, mirroring the VTK backplot's _fit_parallel_scale
+                # for lathe plan views.
+                vertical_span = max(float(xmax - xmin), 1e-6)
+                horizontal_span = max(float(zmax - zmin), 1e-6)
+                view_aspect = max(float(viewport_width), 1.0) / max(
+                    float(viewport_height), 1.0)
+                half_vertical = vertical_span * 0.5
+                half_horizontal = horizontal_span * 0.5
+                required = max(half_vertical,
+                               half_horizontal / max(view_aspect, 1e-6))
+                span = required * 2.0 * max(float(padding), 1.0)
+            else:
+                span = max(float(np.max(extent)), 1e-6) * max(
+                    float(padding), 1.0)
             # Qt Quick 3D magnification is pixels per world unit: the visible
             # world width is viewport_width / magnification. Pick the largest
             # magnification that still fits `span` on the shorter viewport axis.
@@ -358,6 +374,9 @@ class Qt3D0(QWidget, VCPWidget):
         self._breadcrumbs_enabled = True
         self._last_breadcrumb_motion_line = None
         self._program_view_on_load = True
+        # Lathe defaults are set after `self.datasource` is available below.
+        self._back_tool_lathe = False
+        self._is_lathe = False
         self._program_view_name = "p"
         self._last_wcs_origin_points = None
         self._pending_initial_fit = True
@@ -430,7 +449,26 @@ class Qt3D0(QWidget, VCPWidget):
         self._position_timer.setInterval(LIVE_POSITION_INTERVAL_MS)
         self._position_timer.timeout.connect(self._poll_live_position)
         self._position_timer.start()
-        self._is_lathe = self.datasource.isMachineLathe()
+        # [DISPLAY] BACK_TOOL_LATHE also selects lathe backplot behaviour,
+        # mirroring the VTK backplot. On a back-tool lathe the X axis is
+        # inverted relative to a front-tool lathe, so the default plan view
+        # is XZ2 instead of XZ.
+        _ini_file = os.getenv("INI_FILE_NAME")
+        if _ini_file:
+            try:
+                _ini = linuxcnc.ini(_ini_file)
+                _btl = (_ini.find("DISPLAY", "BACK_TOOL_LATHE") or "0").strip()
+                self._back_tool_lathe = _btl not in ("0", "false", "no", "n", "")
+            except Exception:  # pragma: no cover - INI may not be readable
+                LOG.debug("Could not read [DISPLAY] BACK_TOOL_LATHE", exc_info=True)
+        # Any lathe mode (machine or back-tool) enables lathe backplot logic.
+        self._is_lathe = self.datasource.isMachineLathe() or self._back_tool_lathe
+        # Lathe programs are best viewed in the XZ/XZ2 plan view, not
+        # perspective. Default to the lathe plan view when in lathe mode;
+        # back-tool lathes use XZ2 (inverted X), front-tool lathes use XZ.
+        if self._is_lathe:
+            self._program_view_name = "xz2" if self._back_tool_lathe else "xz"
+
         self._seed_g92_state()
         self._seed_wcs_state()
         self._initialize_geometry()
@@ -732,7 +770,7 @@ class Qt3D0(QWidget, VCPWidget):
             except (AttributeError, RuntimeError, TypeError, ValueError):
                 return False
 
-        lathe = _flag("isMachineLathe")
+        lathe = self._is_lathe
         shape = tool.tool_shape(
             tool_table,
             self._tool_number,
@@ -1560,7 +1598,7 @@ class Qt3D0(QWidget, VCPWidget):
         if self._designer or position is None:
             return
         x, y, z = map(float, position[:3])
-        if self.datasource.isMachineLathe():
+        if self._is_lathe:
             z, y = y, z
         self._position = (x, y, z)
         self._update_tool_transform()
@@ -1643,9 +1681,16 @@ class Qt3D0(QWidget, VCPWidget):
     def setViewProgram(self, view="p"):
         self._active_view = "Program"
         self.rig.set_orthographic()
-        self.rig.fit_bounds(self._program_bounds or self._machine_bounds,
-                            padding=1.1)
+        self.rig.fit_bounds(
+            self._program_bounds or self._machine_bounds,
+            padding=1.1,
+            lathe=self._is_lathe,
+        )
         direction = str(view or "p").upper()
+        # In lathe mode, the plain "p" (perspective) request resolves to the
+        # lathe plan view (XZ or XZ2), mirroring the VTK backplot.
+        if self._is_lathe and direction == "P":
+            direction = "XZ2" if self._back_tool_lathe else "XZ"
         if direction in VIEW_DIRECTIONS:
             self.rig.set_view(direction, self._active_center())
         self.clearLivePlot()
