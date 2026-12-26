@@ -545,6 +545,7 @@ class Qt3D0(QWidget, VCPWidget):
         self._active_wcs_index = None
         self._active_wcs_offset = None
         self._active_rotation = 0.0
+        self._rotation_reported = False
         self._g92_offset = (0.0, 0.0, 0.0)
         # How far the drawn program must move for the G92 offset in effect.
         self._g92_shift = (0.0, 0.0, 0.0)
@@ -1855,8 +1856,10 @@ class Qt3D0(QWidget, VCPWidget):
                     y = float(live[1])
                 if len(live) > 2:
                     z = float(live[2])
+            # A rotation of 0 only counts once the status has reported one: at
+            # start-up it can read 0 before the parameter file is loaded.
             live_rotation = float(self._active_rotation or 0.0)
-            if live_rotation != 0.0:
+            if live_rotation != 0.0 or self._rotation_reported:
                 rotation = live_rotation
 
         return x, y, z, rotation
@@ -1907,6 +1910,7 @@ class Qt3D0(QWidget, VCPWidget):
         self._refresh_path_transforms()
 
     def update_rotation_xy(self, rotation):
+        self._rotation_reported = True
         try:
             self._active_rotation = float(rotation)
         except (TypeError, ValueError):
