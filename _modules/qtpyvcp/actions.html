@@ -227,7 +227,12 @@
         <span class="n">widget</span><span class="o">.</span><span class="n">valueChanged</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">method</span><span class="p">)</span>
 
     <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">QComboBox</span><span class="p">):</span>
-        <span class="n">widget</span><span class="o">.</span><span class="n">activated</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">method</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">method</span><span class="p">,</span> <span class="s1">'use_text'</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+            <span class="c1"># Qt 6 removed the deprecated activated(QString) overload; use</span>
+            <span class="c1"># textActivated so actions can receive the selected item text.</span>
+            <span class="n">widget</span><span class="o">.</span><span class="n">textActivated</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">method</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">widget</span><span class="o">.</span><span class="n">activated</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">method</span><span class="p">)</span>
 
     <span class="k">else</span><span class="p">:</span>
         <span class="k">raise</span> <span class="n">InvalidAction</span><span class="p">(</span><span class="s1">'Can</span><span class="se">\'</span><span class="s1">t bind action "</span><span class="si">{}</span><span class="s1">" to unsupported widget type "</span><span class="si">{}</span><span class="s1">"'</span>

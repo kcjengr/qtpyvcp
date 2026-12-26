@@ -119,7 +119,13 @@
 <span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">linuxcnc</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtCore</span><span class="w"> </span><span class="kn">import</span> <span class="n">QTimer</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">PySide6.QtWidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">QComboBox</span>
+
+<span class="k">try</span><span class="p">:</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">hal</span>
+<span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+    <span class="n">hal</span> <span class="o">=</span> <span class="kc">None</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">qtpyvcp.utilities.settings</span><span class="w"> </span><span class="kn">import</span> <span class="n">setting</span>
 
@@ -146,6 +152,44 @@
 <span class="c1"># -------------------------------------------------------------------------</span>
 <span class="c1"># E-STOP action</span>
 <span class="c1"># -------------------------------------------------------------------------</span>
+<span class="c1"># Time allowed for a reset request to reach task/HAL and be reflected in</span>
+<span class="c1"># stat.estop before re-syncing a checkable E-Stop widget.  Also the gap used</span>
+<span class="c1"># to clear a stale user-request-enable before pulsing reset again.</span>
+<span class="n">_ESTOP_RESYNC_MS</span> <span class="o">=</span> <span class="mi">200</span>
+<span class="n">_ESTOP_RESET_CLEAR_MS</span> <span class="o">=</span> <span class="mi">60</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_hal_bool</span><span class="p">(</span><span class="n">pin</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Read a HAL bool pin, or ``None`` if HAL/the pin is unavailable."""</span>
+    <span class="k">if</span> <span class="n">hal</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">hal</span><span class="o">.</span><span class="n">get_value</span><span class="p">(</span><span class="n">pin</span><span class="p">))</span>
+    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_estop_fault_active</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">"""True when any estop_latch fault input (physical E-stop) is active.</span>
+
+<span class="sd">    HALForge chains one ``estop_latch`` per external E-Stop; all of them must</span>
+<span class="sd">    be clear for a reset to succeed.  Configs without estop_latch keep the</span>
+<span class="sd">    normal LinuxCNC/LADDER handling and return False here.</span>
+<span class="sd">    """</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">8</span><span class="p">):</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="n">_hal_bool</span><span class="p">(</span><span class="s2">"estop-latch.</span><span class="si">%d</span><span class="s2">.fault-in"</span> <span class="o">%</span> <span class="n">i</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">break</span>
+        <span class="k">if</span> <span class="n">value</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">return</span> <span class="kc">False</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_estop_reset_requested</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">"""True when iocontrol's user-request-enable pin is still asserted."""</span>
+    <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">_hal_bool</span><span class="p">(</span><span class="s2">"iocontrol.0.user-request-enable"</span><span class="p">))</span>
+
+
 <div class="viewcode-block" id="estop">
 <a class="viewcode-back" href="../../../actions/machine_actions.html#qtpyvcp.actions.machine_actions.estop">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">estop</span><span class="p">:</span>
@@ -188,11 +232,31 @@
 
 <span class="sd">            machine.estop.toggle</span>
 <span class="sd">        """</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">STAT</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">STAT</span><span class="o">.</span><span class="n">poll</span><span class="p">()</span>
+        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Unable to poll status before E-Stop toggle"</span><span class="p">,</span> <span class="n">exc_info</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
-        <span class="k">if</span> <span class="n">estop</span><span class="o">.</span><span class="n">is_activated</span><span class="p">():</span>
-            <span class="n">estop</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">estop</span><span class="o">.</span><span class="n">is_activated</span><span class="p">():</span>
+            <span class="n">estop</span><span class="o">.</span><span class="n">activate</span><span class="p">()</span>
+            <span class="k">return</span>
+
+        <span class="k">if</span> <span class="n">_estop_fault_active</span><span class="p">():</span>
+            <span class="c1"># A physical E-Stop/fault is still active: estop_latch cannot</span>
+            <span class="c1"># reset.  Keep E-Stop asserted so user-request-enable is cleared</span>
+            <span class="c1"># and the next reset (after release) produces a fresh edge.</span>
+            <span class="n">LOG</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"E-Stop reset ignored: external E-Stop/fault still active"</span><span class="p">)</span>
+            <span class="n">estop</span><span class="o">.</span><span class="n">activate</span><span class="p">()</span>
+        <span class="k">elif</span> <span class="n">_estop_reset_requested</span><span class="p">():</span>
+            <span class="c1"># A previous failed reset left user-request-enable high.  The</span>
+            <span class="c1"># latch is edge-triggered, so clear it through ESTOP first, then</span>
+            <span class="c1"># send the reset pulse.</span>
+            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Clearing stale E-Stop reset request before retrying reset"</span><span class="p">)</span>
+            <span class="n">CMD</span><span class="o">.</span><span class="n">state</span><span class="p">(</span><span class="n">linuxcnc</span><span class="o">.</span><span class="n">STATE_ESTOP</span><span class="p">)</span>
+            <span class="n">QTimer</span><span class="o">.</span><span class="n">singleShot</span><span class="p">(</span><span class="n">_ESTOP_RESET_CLEAR_MS</span><span class="p">,</span> <span class="n">estop</span><span class="o">.</span><span class="n">reset</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="n">estop</span><span class="o">.</span><span class="n">activate</span><span class="p">()</span></div>
+            <span class="n">estop</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span></div>
 
 
 <div class="viewcode-block" id="estop.is_activated">
@@ -208,14 +272,71 @@
 </div>
 
 
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_estop_sync_widget</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">poll</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Set a bound E-Stop widget's checked state from ``stat.estop``.</span>
+
+<span class="sd">    Checked (green) means E-Stop is cleared; unchecked (red) means active.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">STAT</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span>
+    <span class="k">if</span> <span class="n">poll</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">STAT</span><span class="o">.</span><span class="n">poll</span><span class="p">()</span>
+        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Unable to poll status while syncing E-Stop widget"</span><span class="p">,</span>
+                      <span class="n">exc_info</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">widget</span><span class="o">.</span><span class="n">setChecked</span><span class="p">(</span><span class="ow">not</span> <span class="nb">bool</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">STAT</span><span class="p">,</span> <span class="s2">"estop"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)))</span>
+    <span class="k">except</span> <span class="ne">RuntimeError</span><span class="p">:</span>
+        <span class="k">pass</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_estop_on_click</span><span class="p">(</span><span class="n">widget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Re-sync after Qt's automatic checkable-button toggle.</span>
+
+<span class="sd">    Qt flips a checkable button before the action slot runs.  If E-Stop is</span>
+<span class="sd">    already active, undo that immediately so a refused reset never looks</span>
+<span class="sd">    green; then poll once the request has had time to reach task/HAL.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">STAT</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">bool</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">STAT</span><span class="p">,</span> <span class="s2">"estop"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)):</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">widget</span><span class="o">.</span><span class="n">setChecked</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">RuntimeError</span><span class="p">:</span>
+            <span class="k">pass</span>
+    <span class="n">QTimer</span><span class="o">.</span><span class="n">singleShot</span><span class="p">(</span>
+        <span class="n">_ESTOP_RESYNC_MS</span><span class="p">,</span>
+        <span class="n">safe_qt_callback</span><span class="p">(</span>
+            <span class="n">widget</span><span class="p">,</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">_estop_sync_widget</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">poll</span><span class="o">=</span><span class="kc">True</span><span class="p">)),</span>
+    <span class="p">)</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_estop_ok</span><span class="p">(</span><span class="n">widget</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
     <span class="c1"># E-Stop is ALWAYS ok, but provide this method for consistency</span>
     <span class="n">_estop_ok</span><span class="o">.</span><span class="n">msg</span> <span class="o">=</span> <span class="s2">""</span>
     <span class="k">return</span> <span class="kc">True</span>
 
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_estop_bindOk</span><span class="p">(</span><span class="n">widget</span><span class="p">):</span>
-    <span class="n">widget</span><span class="o">.</span><span class="n">setChecked</span><span class="p">(</span><span class="n">STAT</span><span class="o">.</span><span class="n">estop</span> <span class="o">!=</span> <span class="n">linuxcnc</span><span class="o">.</span><span class="n">STATE_ESTOP</span><span class="p">)</span>
-    <span class="n">STATUS</span><span class="o">.</span><span class="n">estop</span><span class="o">.</span><span class="n">onValueChanged</span><span class="p">(</span><span class="n">safe_qt_callback</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">v</span><span class="p">:</span> <span class="n">widget</span><span class="o">.</span><span class="n">setChecked</span><span class="p">(</span><span class="ow">not</span> <span class="n">v</span><span class="p">)))</span>
+    <span class="n">_estop_sync_widget</span><span class="p">(</span><span class="n">widget</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">STATUS</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">STATUS</span><span class="o">.</span><span class="n">estop</span><span class="o">.</span><span class="n">onValueChanged</span><span class="p">(</span>
+            <span class="n">safe_qt_callback</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">v</span><span class="p">:</span> <span class="n">widget</span><span class="o">.</span><span class="n">setChecked</span><span class="p">(</span><span class="ow">not</span> <span class="nb">bool</span><span class="p">(</span><span class="n">v</span><span class="p">)))</span>
+        <span class="p">)</span>
+    <span class="c1"># QPushButton/QCheckBox emit clicked; QAction (menu/shortcut) emits</span>
+    <span class="c1"># triggered.  Both toggle their check state before the slot chain runs.</span>
+    <span class="k">for</span> <span class="n">signal_name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"clicked"</span><span class="p">,</span> <span class="s2">"triggered"</span><span class="p">):</span>
+        <span class="n">signal</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">signal_name</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">signal</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">signal</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span>
+                <span class="n">safe_qt_callback</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="k">lambda</span> <span class="o">*</span><span class="n">_args</span><span class="p">:</span> <span class="n">_estop_on_click</span><span class="p">(</span><span class="n">widget</span><span class="p">))</span>
+            <span class="p">)</span>
+            <span class="k">break</span>
+        <span class="k">except</span> <span class="p">(</span><span class="ne">AttributeError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">):</span>
+            <span class="k">continue</span>
+
 
 <span class="n">estop</span><span class="o">.</span><span class="n">activate</span><span class="o">.</span><span class="n">ok</span> <span class="o">=</span> <span class="n">estop</span><span class="o">.</span><span class="n">reset</span><span class="o">.</span><span class="n">ok</span> <span class="o">=</span> <span class="n">estop</span><span class="o">.</span><span class="n">toggle</span><span class="o">.</span><span class="n">ok</span> <span class="o">=</span> <span class="n">_estop_ok</span>
 <span class="n">estop</span><span class="o">.</span><span class="n">activate</span><span class="o">.</span><span class="n">bindOk</span> <span class="o">=</span> <span class="n">estop</span><span class="o">.</span><span class="n">reset</span><span class="o">.</span><span class="n">bindOk</span> <span class="o">=</span> <span class="n">estop</span><span class="o">.</span><span class="n">toggle</span><span class="o">.</span><span class="n">bindOk</span> <span class="o">=</span> <span class="n">_estop_bindOk</span>
@@ -486,16 +607,71 @@
 <span class="c1"># WORK COORDINATES action</span>
 <span class="c1"># -------------------------------------------------------------------------</span>
 
+<span class="c1"># Work coordinate systems in LinuxCNC index order (G54 .. G59.3).</span>
+<span class="n">WORK_COORDINATES</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="s1">'G54'</span><span class="p">,</span> <span class="s1">'G55'</span><span class="p">,</span> <span class="s1">'G56'</span><span class="p">,</span> <span class="s1">'G57'</span><span class="p">,</span> <span class="s1">'G58'</span><span class="p">,</span>
+    <span class="s1">'G59'</span><span class="p">,</span> <span class="s1">'G59.1'</span><span class="p">,</span> <span class="s1">'G59.2'</span><span class="p">,</span> <span class="s1">'G59.3'</span><span class="p">,</span>
+<span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_normalize_work_coord</span><span class="p">(</span><span class="n">coord</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return a G54..G59.3 command from an index, label, or combo text.</span>
+
+<span class="sd">    A QComboBox bound to this action historically delivered its item *index*</span>
+<span class="sd">    through ``activated(int)``, which then reached ``issue_mdi`` as an int and</span>
+<span class="sd">    failed.  Both forms are accepted here, as well as labels with trailing</span>
+<span class="sd">    descriptions such as ``"G54: Part 1"``.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">coord</span><span class="p">,</span> <span class="nb">bool</span><span class="p">):</span>
+        <span class="k">return</span> <span class="s1">''</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">coord</span><span class="p">,</span> <span class="nb">int</span><span class="p">):</span>
+        <span class="k">if</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">coord</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">WORK_COORDINATES</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">WORK_COORDINATES</span><span class="p">[</span><span class="n">coord</span><span class="p">]</span>
+        <span class="k">return</span> <span class="s1">''</span>
+
+    <span class="n">text</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">coord</span> <span class="ow">or</span> <span class="s1">''</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">text</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s1">''</span>
+
+    <span class="n">token</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">r</span><span class="s1">'[\s:;,\-]'</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">maxsplit</span><span class="o">=</span><span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">token</span> <span class="ow">in</span> <span class="n">WORK_COORDINATES</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">token</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">token</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'G'</span><span class="p">):</span>
+        <span class="n">token</span> <span class="o">=</span> <span class="s1">'G'</span> <span class="o">+</span> <span class="n">token</span>
+    <span class="k">return</span> <span class="n">token</span> <span class="k">if</span> <span class="n">token</span> <span class="ow">in</span> <span class="n">WORK_COORDINATES</span> <span class="k">else</span> <span class="s1">''</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">set_work_coord</span><span class="p">(</span><span class="n">coord</span><span class="p">):</span>
-    <span class="n">issue_mdi</span><span class="p">(</span><span class="n">coord</span><span class="p">)</span>
+    <span class="n">coordinate</span> <span class="o">=</span> <span class="n">_normalize_work_coord</span><span class="p">(</span><span class="n">coord</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">coordinate</span><span class="p">:</span>
+        <span class="n">LOG</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Ignoring invalid work coordinate selection: </span><span class="si">%r</span><span class="s2">"</span><span class="p">,</span> <span class="n">coord</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">return</span> <span class="n">issue_mdi</span><span class="p">(</span><span class="n">coordinate</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_select_work_coord_combo</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">coord</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Select the combo row for *coord*, tolerating descriptive item text."""</span>
+    <span class="n">target</span> <span class="o">=</span> <span class="n">_normalize_work_coord</span><span class="p">(</span><span class="n">coord</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">target</span><span class="p">:</span>
+        <span class="k">return</span>
+    <span class="n">index</span> <span class="o">=</span> <span class="n">widget</span><span class="o">.</span><span class="n">findText</span><span class="p">(</span><span class="n">target</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">index</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">widget</span><span class="o">.</span><span class="n">count</span><span class="p">()):</span>
+            <span class="k">if</span> <span class="n">_normalize_work_coord</span><span class="p">(</span><span class="n">widget</span><span class="o">.</span><span class="n">itemText</span><span class="p">(</span><span class="n">row</span><span class="p">))</span> <span class="o">==</span> <span class="n">target</span><span class="p">:</span>
+                <span class="n">index</span> <span class="o">=</span> <span class="n">row</span>
+                <span class="k">break</span>
+    <span class="k">if</span> <span class="n">index</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">index</span> <span class="o">!=</span> <span class="n">widget</span><span class="o">.</span><span class="n">currentIndex</span><span class="p">():</span>
+        <span class="n">widget</span><span class="o">.</span><span class="n">setCurrentIndex</span><span class="p">(</span><span class="n">index</span><span class="p">)</span>
+
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_set_work_coord_bindOk</span><span class="p">(</span><span class="n">coord</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">widget</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-    <span class="n">coord</span> <span class="o">=</span> <span class="n">coord</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span>
+    <span class="n">coord</span> <span class="o">=</span> <span class="n">_normalize_work_coord</span><span class="p">(</span><span class="n">coord</span><span class="p">)</span>
     <span class="n">_issue_mdi_bindOk</span><span class="p">(</span><span class="n">coord</span><span class="p">,</span> <span class="n">widget</span><span class="o">=</span><span class="n">widget</span><span class="p">)</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">QComboBox</span><span class="p">):</span>
-        <span class="n">widget</span><span class="o">.</span><span class="n">setCurrentText</span><span class="p">(</span><span class="n">coord</span><span class="p">)</span>
-        <span class="n">widget</span><span class="o">.</span><span class="n">setCurrentText</span><span class="p">(</span><span class="n">STATUS</span><span class="o">.</span><span class="n">g5x_index</span><span class="o">.</span><span class="n">getString</span><span class="p">())</span>
-        <span class="n">STATUS</span><span class="o">.</span><span class="n">g5x_index</span><span class="o">.</span><span class="n">notify</span><span class="p">(</span><span class="n">safe_qt_callback</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">g5x</span><span class="p">:</span> <span class="n">widget</span><span class="o">.</span><span class="n">setCurrentText</span><span class="p">(</span><span class="n">g5x</span><span class="p">)),</span> <span class="s1">'string'</span><span class="p">)</span>
+        <span class="n">_select_work_coord_combo</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">STATUS</span><span class="o">.</span><span class="n">g5x_index</span><span class="o">.</span><span class="n">getString</span><span class="p">())</span>
+        <span class="n">STATUS</span><span class="o">.</span><span class="n">g5x_index</span><span class="o">.</span><span class="n">notify</span><span class="p">(</span>
+            <span class="n">safe_qt_callback</span><span class="p">(</span>
+                <span class="n">widget</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">g5x</span><span class="p">:</span> <span class="n">_select_work_coord_combo</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">g5x</span><span class="p">)),</span>
+            <span class="s1">'string'</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">widget</span><span class="o">.</span><span class="n">setCheckable</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
         <span class="n">widget</span><span class="o">.</span><span class="n">setChecked</span><span class="p">(</span><span class="n">STATUS</span><span class="o">.</span><span class="n">g5x_index</span><span class="o">.</span><span class="n">getString</span><span class="p">()</span> <span class="o">==</span> <span class="n">coord</span><span class="p">)</span>
@@ -503,6 +679,9 @@
 
 <span class="n">set_work_coord</span><span class="o">.</span><span class="n">ok</span> <span class="o">=</span> <span class="n">_issue_mdi_ok</span>
 <span class="n">set_work_coord</span><span class="o">.</span><span class="n">bindOk</span> <span class="o">=</span> <span class="n">_set_work_coord_bindOk</span>
+<span class="c1"># A QComboBox bound without an explicit argument should pass the selected item</span>
+<span class="c1"># text (e.g. "G54"), not its row index.</span>
+<span class="n">set_work_coord</span><span class="o">.</span><span class="n">use_text</span> <span class="o">=</span> <span class="kc">True</span>
 
 <span class="c1"># -------------------------------------------------------------------------</span>
 <span class="c1"># FEED HOLD action</span>
