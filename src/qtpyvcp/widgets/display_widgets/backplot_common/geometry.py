@@ -5,6 +5,8 @@ each *segment* occupies two consecutive rows (start, end).  ``colors`` is
 ``(N / 2, 4)`` uint8 with one RGBA entry per *segment* (matching the native
 payload); renderers expand it per-vertex as needed.
 ``line_numbers`` carries one G-code sequence number per segment.
+``machine_moves`` is True for the rapids to, at or from a position in machine
+coordinates (G53, G28, G30).
 """
 
 from collections.abc import Sequence
@@ -15,6 +17,7 @@ import numpy as np
 EMPTY_POINTS = np.zeros((0, 3), dtype=np.float32)
 EMPTY_COLORS = np.zeros((0, 4), dtype=np.uint8)
 EMPTY_LINES = np.zeros((0,), dtype=np.int32)
+EMPTY_FLAGS = np.zeros((0,), dtype=bool)
 
 
 @dataclass
@@ -25,6 +28,7 @@ class PathGeometry:
     points: np.ndarray = field(default_factory=lambda: EMPTY_POINTS.copy())
     colors: np.ndarray = field(default_factory=lambda: EMPTY_COLORS.copy())
     line_numbers: np.ndarray = field(default_factory=lambda: EMPTY_LINES.copy())
+    machine_moves: np.ndarray = field(default_factory=lambda: EMPTY_FLAGS.copy())
 
     @property
     def segment_count(self) -> int:

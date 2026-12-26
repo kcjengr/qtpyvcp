@@ -79,6 +79,8 @@ struct NativeLine {
     int seq_num{-1};
     // The program has told where this line starts.
     bool known_start{false};
+    // A rapid to, at or from a position in machine coordinates.
+    bool machine_move{false};
 };
 
 struct NativeSegment {
@@ -128,11 +130,13 @@ public:
     }
 
     void next_line(py::object state) {
+        const int finished_line = seq_num;
         try {
             seq_num = py::int_(state.attr("sequence_number"));
         } catch (...) {
             seq_num = -1;
         }
+        close_line(finished_line, py::int_(state.attr("block")));
 
         // 900 == G90 (absolute), 910 == G91 (incremental). Mirrors
         // BaseCanon.next_line() so the native path classifies floating
@@ -294,10 +298,11 @@ public:
         // Without a known position the first move only tells where the next
         // one starts.
         const bool known_start = position_known();
-        if (known_start || path_initialized) {
+        const bool drawn = known_start || path_initialized;
+        if (drawn) {
             add_path_point(0, last_pos, pos, known_start);
         }
-        move_to(pos);
+        move_to(pos, true, drawn);
     }
 
     void straight_feed(double x, double y, double z, double a, double b, double c, double u, double v, double w) {
@@ -405,8 +410,51 @@ public:
         if (tool_change_moves) {
             axis_known.fill(false);
             axis_moved.fill(false);
+            OpenMove change;
+            change.tool_change = true;
+            open_moves.push_back(change);
         }
     }
+
+    // Work out which rapids of a finished line are machine moves. The state
+    // tells the G53, G28 or G30 of the block executed last. When lines without
+    // a callback came in between, the text of the program tells.
+    void close_line(int line_number, int last_block_code) {
+        if (open_moves.empty()) {
+            return;
+        }
+        const bool machine =
+            line_number == -1  // LinuxCNC's own move to the tool change height
+            || last_block_code == 530 || last_block_code == 280 || last_block_code == 300
+            || (seq_num != line_number + 1 && !machine_lines.is_none()
+                && machine_lines(line_number, seq_num).cast<bool>());
+        for (const OpenMove &move : open_moves) {
+            if (move.tool_change) {
+                at_machine_position.fill(true);
+                continue;
+            }
+            if (move.drawn) {
+                native_segments[move.segment].lines[move.line].machine_move =
+                    machine || at_machine_position[0] || at_machine_position[1] ||
+                    at_machine_position[2];
+            }
+            if (!move.rapid) {
+                at_machine_position.fill(false);
+            }
+            for (std::size_t i = 0; i < move.moved.size(); ++i) {
+                if (move.moved[i]) {
+                    at_machine_position[i] = machine;
+                }
+            }
+        }
+        open_moves.clear();
+    }
+    void close_last_line() {
+        const int finished_line = seq_num;
+        seq_num = -1;
+        close_line(finished_line, -1);
+    }
+    void set_machine_lines(py::object lines) { machine_lines = std::move(lines); }
     // The offsets of the tool just changed to, as the tool table gives them.
     void set_table_offsets(const py::sequence &offsets) { table_offsets = seq_to_array9(offsets); }
     void set_tool_change_moves(bool moves) { tool_change_moves = moves; }
@@ -529,10 +577,19 @@ private:
 
     // An axis is known once an absolute move has taken it away from where the
     // parser starts.
-    void move_to(const std::array<double, 9> &pos) {
+    void move_to(const std::array<double, 9> &pos, bool rapid = false, bool drawn = false) {
+        OpenMove move;
         for (std::size_t i = 0; i < axis_moved.size(); ++i) {
-            axis_moved[i] = axis_moved[i] || std::abs(pos[i] - last_pos[i]) > 1e-6;
+            move.moved[i] = std::abs(pos[i] - last_pos[i]) > 1e-6;
+            axis_moved[i] = axis_moved[i] || move.moved[i];
         }
+        move.rapid = rapid;
+        move.drawn = drawn;
+        if (drawn) {
+            move.segment = native_segments.size() - 1;
+            move.line = native_segments.back().lines.size() - 1;
+        }
+        open_moves.push_back(move);
         if (seq_num == -1) {
             // LinuxCNC's own move to the tool change height.
             axis_known[2] = true;
@@ -657,6 +714,19 @@ private:
         std::array<double, 9> tool_offsets;
     };
     std::vector<ApproachLine> approach_lines;
+    // The moves of the line being read, or a tool change among them.
+    struct OpenMove {
+        bool tool_change{false};
+        bool rapid{false};
+        bool drawn{false};
+        std::array<bool, 3> moved{false, false, false};
+        std::size_t segment{0};
+        std::size_t line{0};
+    };
+    std::vector<OpenMove> open_moves;
+    // X, Y and Z: still where a move in machine coordinates has put it.
+    std::array<bool, 3> at_machine_position{false, false, false};
+    py::object machine_lines{py::none()};
     bool placed{false};
     std::array<bool, 3> axis_known{false, false, false};
     std::array<bool, 3> axis_moved{false, false, false};
@@ -797,6 +867,7 @@ static py::dict build_from_native_canon(NativeCanon &canon, py::object datasourc
     const double multiplication_factor = is_machine_metric ? 25.4 : 1.0;
 
     canon.settle_tool();
+    canon.close_last_line();
     const auto &native_segments = canon.native_segments_ref();
 
     std::unordered_map<int, bool> wcs_seen;
@@ -827,6 +898,7 @@ static py::dict build_from_native_canon(NativeCanon &canon, py::object datasourc
         std::vector<double> points_xyz;
         std::vector<std::uint8_t> colors_rgba;
         std::vector<int> line_numbers;
+        std::vector<int> machine_moves;
     };
 
     std::vector<WcsPayloadAccum> wcs_accums;
@@ -875,6 +947,7 @@ static py::dict build_from_native_canon(NativeCanon &canon, py::object datasourc
             acc.colors_rgba.push_back(line.rgba[2]);
             acc.colors_rgba.push_back(line.rgba[3]);
             acc.line_numbers.push_back(line.seq_num);
+            acc.machine_moves.push_back(line.machine_move);
 
             acc.segment_count += 1;
             if (line.type_code == 0 || line.type_code == 1 || line.type_code == 2) {
@@ -892,6 +965,7 @@ static py::dict build_from_native_canon(NativeCanon &canon, py::object datasourc
         entry["points"] = make_points_array(acc.points_xyz);
         entry["colors"] = make_colors_array(acc.colors_rgba);
         entry["line_numbers"] = make_line_numbers_array(acc.line_numbers);
+        entry["machine_moves"] = make_line_numbers_array(acc.machine_moves);
         wcs_payload.append(entry);
     }
 
@@ -1353,6 +1427,7 @@ PYBIND11_MODULE(_backplot_cpp, m) {
         .def("set_axis_mask", &NativeCanon::set_axis_mask)
         .def("set_table_offsets", &NativeCanon::set_table_offsets)
         .def("set_tool_change_moves", &NativeCanon::set_tool_change_moves)
+        .def("set_machine_lines", &NativeCanon::set_machine_lines)
         .def("uses_starting_tool", &NativeCanon::uses_starting_tool)
         .def("uses_tool_lengths", &NativeCanon::uses_tool_lengths)
         .def("get_block_delete", &NativeCanon::get_block_delete)

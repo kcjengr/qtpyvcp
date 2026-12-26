@@ -157,6 +157,7 @@ Item {
                 geometry: model.geometry
                 position: model.pos
                 rotation: model.rot
+                visible: model.vis
                 pickable: false
                 materials: [ PrincipledMaterial { baseColor: model.col; roughness: 1.0; lighting: PrincipledMaterial.NoLighting } ]
             }

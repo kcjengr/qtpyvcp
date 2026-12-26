@@ -188,6 +188,15 @@ settings:
   backplot.show-wcs-origins:
     default_value: true
 
+  # Not kept when the program closes: a hidden move can be a collision.
+  backplot.show-rapids:
+    default_value: true
+    persistent: false
+
+  backplot.show-g53-moves:
+    default_value: true
+    persistent: false
+
   backplot.show-spindle:
     default_value: true
 

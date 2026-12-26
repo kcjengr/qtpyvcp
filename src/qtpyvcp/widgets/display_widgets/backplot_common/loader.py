@@ -13,6 +13,7 @@ from qtpyvcp.utilities import logger
 
 from .canon import BackplotCanon
 from .geometry import BackplotGeometry
+from .machine_lines import MachineLines
 from .native import build_native_geometry
 from .tool_compat import tool_entry_from_stat
 
@@ -42,6 +43,7 @@ def load_geometry(filename, datasource, *, colors=None, prefer_native=True,
 
     startup_codes = _startup_codes(datasource, _program_unitcode(filename))
     tool_change_moves = _tool_change_moves(datasource)
+    machine_lines = MachineLines(filename, _subroutine_folders(datasource))
     temp_parameter_file = _parameter_file(datasource) + '.temp'
 
     g92_offset = _starting_g92(datasource, temp_parameter_file, startup_codes)
@@ -55,6 +57,7 @@ def load_geometry(filename, datasource, *, colors=None, prefer_native=True,
             path_colors=colors or {},
             startup_codes=startup_codes,
             tool_change_moves=tool_change_moves,
+            machine_lines=machine_lines,
             parameter_file=temp_parameter_file,
             write_parameters=_write_parameters,
         )
@@ -65,7 +68,7 @@ def load_geometry(filename, datasource, *, colors=None, prefer_native=True,
 
     geometry = _load_with_python_canon(
         filename, datasource, colors, temp_parameter_file, startup_codes,
-        tool_change_moves)
+        tool_change_moves, machine_lines)
     if geometry is not None:
         geometry.g92_offset = g92_offset
     return geometry
@@ -153,10 +156,10 @@ def _starting_g92(datasource, temp_parameter_file, startup_codes):
 
 
 def _load_with_python_canon(filename, datasource, colors, temp_parameter_file,
-                            startup_codes, tool_change_moves):
+                            startup_codes, tool_change_moves, machine_lines):
     canon = _parse_with_python_canon(
         filename, datasource, colors, temp_parameter_file, startup_codes,
-        tool_change_moves)
+        tool_change_moves, machine_lines)
     if canon is None:
         return None
     try:
@@ -167,7 +170,8 @@ def _load_with_python_canon(filename, datasource, colors, temp_parameter_file,
 
 
 def _parse_with_python_canon(filename, datasource, colors, temp_parameter_file,
-                             startup_codes, tool_change_moves=True):
+                             startup_codes, tool_change_moves=True,
+                             machine_lines=None):
     """Run the parser over *filename*; returns the filled canon, or None."""
     import gcode
 
@@ -179,6 +183,7 @@ def _parse_with_python_canon(filename, datasource, colors, temp_parameter_file,
         return None
 
     canon.tool_change_moves = tool_change_moves
+    canon.machine_lines = machine_lines
     _write_parameters(datasource, temp_parameter_file)
     canon.parameter_file = temp_parameter_file
 
@@ -248,6 +253,19 @@ def _program_unitcode(filename):
     except OSError:
         pass
     return None
+
+
+def _subroutine_folders(datasource):
+    """Where LinuxCNC looks for the file of a called subroutine."""
+    ini = _ini(datasource)
+    if ini is None:
+        return []
+    config_dir = (getattr(datasource, "config_dir", None)
+                  or os.path.dirname(os.getenv("INI_FILE_NAME") or ""))
+    folders = [ini.find("DISPLAY", "PROGRAM_PREFIX") or "",
+               *(ini.find("RS274NGC", "SUBROUTINE_PATH") or "").split(":")]
+    return [os.path.join(config_dir, os.path.expanduser(folder.strip()))
+            for folder in ["", *folders]]
 
 
 def _startup_codes(datasource, unitcode=None):

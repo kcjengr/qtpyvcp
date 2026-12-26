@@ -119,7 +119,7 @@ Features
 * Solid meshes are lit by a key and fill ``DirectionalLight`` (flat normals for
   STL, vertex-averaged for glTF). Path lines stay unlit so colours remain exact.
 * Settings: grid, program/machine bounds, program/machine ticks and labels, WCS
-  origins, machine, spindle, multi-colour path, points surface, FPS, view, and
+  origins, rapids, G53 moves, machine, spindle, multi-colour path, points surface, FPS, view, and
   perspective.
 * Work-offset origins: a small amber square (aligned with the WCS rotation) and
   a ``G54`` .. ``G59.3`` label at every work offset the loaded program actually
@@ -127,6 +127,14 @@ Features
   offsets that the program does not use are ignored. Labels are 2D overlays
   projected from the 3D scene, so they stay readable at any zoom. Toggle with
   the ``backplot.show-wcs-origins`` setting.
+* ``backplot.show-g53-moves`` turned off hides the rapids to a position in
+  machine coordinates (G53, G28, G30 and LinuxCNC's own move to the tool change
+  height) and the rapids that lead from there back to the work.
+  ``backplot.show-rapids`` turned off hides all rapids. Cutting moves are always
+  drawn. The program box and the fitted view use the lines that are shown. The
+  live trail is still drawn on hidden moves, and a hidden line selected in the
+  G-code editor is still highlighted. Both settings are on again after a
+  restart.
 * Machine and program bounds can show cube-edge tick marks and numeric labels.
   Gridlines, ticks and numbers share the same spacing. A machine whose INI file
   leaves out an axis limit has no machine box, gridlines or machine numbers.

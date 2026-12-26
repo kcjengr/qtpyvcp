@@ -34,6 +34,10 @@ from .tool_compat import (
 )
 LOG = logger.getLogger(__name__)
 
+# LineCode.block of a line with G53, G28 or G30
+MACHINE_POSITION_CODES = (530, 280, 300)
+
+
 class BaseCanon(QObject):
     def __init__(self):
 
@@ -68,6 +72,13 @@ class BaseCanon(QObject):
         # X, Y and Z: what the program has told about the position so far
         self.axis_known = [False] * 3
         self.axis_moved = [False] * 3
+
+        # Tells the lines with a G53, G28 or G30 from the text of the program
+        self.machine_lines = None
+        # The moves of the line being read, or None for a tool change among them
+        self._open_moves = []
+        # X, Y and Z: still where a move in machine coordinates has put it
+        self._at_machine_position = [False] * 3
 
         # tool length offsets
         self.tool_offsets = (0.0,) * 9
@@ -130,7 +141,8 @@ class BaseCanon(QObject):
         # 'overrides', 'path_mode', 'plane', 'retract_mode', 'sequence_number',
         # 'speed', 'spindle', 'stopping', 'tool_length_offset', 'toolchange',
         self.state = st
-        self.seq_num = self.state.sequence_number
+        finished_line, self.seq_num = self.seq_num, self.state.sequence_number
+        self._close_line(finished_line, st.block)
         # 900 == G90 (absolute), 910 == G91 (incremental)
         self.distance_mode = getattr(st, 'distance_mode', None)
 
@@ -139,6 +151,42 @@ class BaseCanon(QObject):
             self.axis_known = [known or moved for known, moved
                                in zip(self.axis_known, self.axis_moved)]
         self.axis_moved = [False] * 3
+
+    def _close_line(self, line_number, last_block_code):
+        """Work out which rapids of a finished line are machine moves.
+
+        The state tells the G53, G28 or G30 of the block executed last. When
+        lines without a callback came in between, the text of the program tells.
+        """
+        if not self._open_moves:
+            return
+        machine = (
+            line_number == -1  # LinuxCNC's own move to the tool change height
+            or last_block_code in MACHINE_POSITION_CODES
+            or (self.seq_num != line_number + 1
+                and self.machine_lines is not None
+                and self.machine_lines(line_number, self.seq_num)))
+        for move in self._open_moves:
+            if move is None:
+                self._at_machine_position = [True] * 3
+                continue
+            moved, rapid, line = move
+            if line is not None and (machine or any(self._at_machine_position)):
+                self.mark_machine_move(line)
+            if not rapid:
+                self._at_machine_position = [False] * 3
+            self._at_machine_position = [
+                machine if has_moved else before for has_moved, before
+                in zip(moved, self._at_machine_position)]
+        self._open_moves = []
+
+    def close_last_line(self):
+        finished_line, self.seq_num = self.seq_num, -1
+        self._close_line(finished_line, -1)
+
+    def mark_machine_move(self, line):
+        """*line* is what add_path_point() returned for a rapid to, at or from
+        a position in machine coordinates."""
 
     def calc_extents(self):
         self.min_extents, self.max_extents, self.min_extents_notool, \
@@ -184,14 +232,16 @@ class BaseCanon(QObject):
     def position_known(self):
         return all(self.axis_known)
 
-    def move_to(self, pos):
-        """Note the new position.
+    def move_to(self, pos, rapid=False, line=None):
+        """Note the new position. *line* is the drawn line of a rapid.
 
         An axis is known once an absolute move has taken it away from where the
         parser starts.
         """
-        self.axis_moved = [moved or abs(pos[i] - self.last_pos[i]) > 1e-6
-                           for i, moved in enumerate(self.axis_moved)]
+        moves = [abs(pos[i] - self.last_pos[i]) > 1e-6 for i in range(3)]
+        self._open_moves.append((moves, rapid, line))
+        self.axis_moved = [moved or now for moved, now
+                           in zip(self.axis_moved, moves)]
         if self.seq_num == -1:
             # LinuxCNC's own move to the tool change height.
             self.axis_known[2] = True
@@ -306,6 +356,7 @@ class BaseCanon(QObject):
         if self.tool_change_moves:
             self.axis_known = [False] * 3
             self.axis_moved = [False] * 3
+            self._open_moves.append(None)
 
     def get_tool(self, pocket):
         return default_tool_for_canon()
@@ -319,7 +370,8 @@ class BaseCanon(QObject):
         # starts.
         known_start = self.position_known()
         if (known_start or self.path_initialized) and not self._hidden():
-            self.add_path_point(line_type, self.last_pos, pos, known_start)
+            return self.add_path_point(line_type, self.last_pos, pos, known_start)
+        return None
 
     def straight_traverse(self, x, y, z, a, b, c, u, v, w):
         pos = self.rotate_and_translate(x, y, z, a, b, c, u, v, w)
@@ -330,8 +382,8 @@ class BaseCanon(QObject):
             self.position_anchored = False
             self.last_pos = tuple(pos)
             return
-        self._line_to('traverse', pos)
-        self.move_to(pos)
+        line = self._line_to('traverse', pos)
+        self.move_to(pos, rapid=True, line=line)
 
     def rigid_tap(self, x, y, z):
         self.settle_tool()

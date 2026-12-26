@@ -84,6 +84,7 @@ class BackplotCanon(StatCanon):
         self._last_units_factor_log = None
         self._approach_lines = []
         self._anchored_wcs = set()
+        self._machine_moves = set()     # (wcs_index, record)
 
         self._active_wcs_index = 0
         self._rotary_axis_wrapped = {'A': False, 'B': False, 'C': False}
@@ -398,12 +399,18 @@ class BackplotCanon(StatCanon):
                 self.path_segments[-1],
                 len(self.path_segments[-1]['lines']) - 1,
                 self.tool_offsets))
+        return (self._active_wcs_index,
+                len(self.path_records[self._active_wcs_index]) - 1)
+
+    def mark_machine_move(self, line):
+        self._machine_moves.add(line)
 
     # -- geometry build -----------------------------------------------------
 
     def build_geometry(self) -> BackplotGeometry:
         """Turn the accumulated points into :class:`BackplotGeometry`."""
         self.settle_tool()
+        self.close_last_line()
         result = BackplotGeometry(
             added_segments=0,
             floating_wcs=self.get_floating_wcs(),
@@ -418,16 +425,19 @@ class BackplotCanon(StatCanon):
             points = array('f')
             colors = []
             line_numbers = []
+            machine_moves = []
             has_motion = False
             foam_z = float(self.foam_z) / 25.4
             foam_w = float(self.foam_w) / 25.4
 
-            for row in records:
+            for record, row in enumerate(records):
                 (line_type, line_data, switchkins_type, program_to_machine,
                  line_number, known_start) = row
 
                 start_point, end_point = line_data
                 rgba = self.role_colors.get(line_type, (255, 255, 255, 255))
+
+                machine_move = (wcs_index, record) in self._machine_moves
 
                 if is_foam:
                     self._emit_segment(points, colors, line_numbers,
@@ -458,6 +468,7 @@ class BackplotCanon(StatCanon):
 
                     if line_type in ('traverse', 'feed', 'arcfeed'):
                         has_motion = True
+                machine_moves += [machine_move] * (len(line_numbers) - len(machine_moves))
 
             path = PathGeometry(
                 wcs_index=wcs_index,
@@ -466,6 +477,7 @@ class BackplotCanon(StatCanon):
                 else np.zeros((0, 4), dtype=np.uint8),
                 line_numbers=np.asarray(line_numbers, dtype=np.int32) if line_numbers
                 else np.zeros((0,), dtype=np.int32),
+                machine_moves=np.asarray(machine_moves, dtype=bool),
             )
             result.paths[wcs_index] = path
 

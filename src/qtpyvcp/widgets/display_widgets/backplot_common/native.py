@@ -28,7 +28,8 @@ LOG = logger.getLogger(__name__)
 
 
 def build_native_geometry(filename, datasource, *, path_colors, startup_codes,
-                          tool_change_moves, parameter_file, write_parameters):
+                          tool_change_moves, machine_lines, parameter_file,
+                          write_parameters):
     """Load *filename* with the native canon and return ``BackplotGeometry``.
 
     Returns ``None`` when the native module is unavailable or the payload is
@@ -53,6 +54,7 @@ def build_native_geometry(filename, datasource, *, path_colors, startup_codes,
     try:
         canon = Canon(_native_colors(path_colors), tools)
         canon.set_tool_change_moves(tool_change_moves)
+        canon.set_machine_lines(machine_lines)
     except Exception:
         LOG.exception("failed to construct native canon")
         return None
@@ -186,6 +188,7 @@ def _payload_to_geometry(payload):
             points=points,
             colors=colors,
             line_numbers=line_numbers,
+            machine_moves=np.asarray(entry["machine_moves"], dtype=bool),
         )
 
     for transition in payload.get("offset_transitions") or ():

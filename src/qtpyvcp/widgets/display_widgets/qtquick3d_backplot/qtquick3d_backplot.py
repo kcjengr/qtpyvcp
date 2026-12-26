@@ -495,6 +495,8 @@ class Qt3D0(QWidget, VCPWidget):
         # Which side of the machine box each axis has its gridlines on.
         self._grid_walls = None
         self._program_bounds = None
+        self._show_rapids = True
+        self._show_g53_moves = True
         self._last_filename = ""
         # The offsets and tools the drawn program was read with, and the wait
         # before it is read again when they change.
@@ -831,8 +833,8 @@ class Qt3D0(QWidget, VCPWidget):
         self._set_highlight_segments(starts, ends)
 
     def _paths_along(self, origin, direction):
-        """How far each path's segments pass from a ray, and where along it."""
-        for row in self.path_groups.rows():
+        """How far each shown path's segments pass from a ray, and where along it."""
+        for row in self.path_groups.visible_rows():
             start = np.asarray(row.local_point(origin), dtype=np.float64)
             aim = np.asarray(row.local_point(origin + direction)) - start
             distances, depths = ray_segment_distances(
@@ -1234,7 +1236,9 @@ class Qt3D0(QWidget, VCPWidget):
     def _rebuild_offset_transitions(self):
         """Draw the link between the end of one WCS path and the next."""
         points = []
-        if self._geometry is not None:
+        # The link stands in for the rapids between the two.
+        if (self._geometry is not None
+                and self._show_rapids and self._show_g53_moves):
             for transition in self._geometry.offset_transitions:
                 from_transform = self._wcs_transform(transition.from_wcs)
                 to_transform = self._wcs_transform(transition.to_wcs)
@@ -1528,9 +1532,11 @@ class Qt3D0(QWidget, VCPWidget):
 
         Uses the current program bounds when available, else the machine
         bounds, so inch (small) and metric (large) machines both get a
-        proportional near/far range.
+        proportional near/far range. Hidden moves count too: a selected one is
+        still highlighted.
         """
-        boxes = [b for b in (self._program_bounds, self._machine_bounds) if b]
+        program_bounds = self.path_groups.world_bounds(self.path_groups.rows())
+        boxes = [b for b in (program_bounds, self._machine_bounds) if b]
         # The arm/tool can reach outside the Cartesian limits, so include the
         # machine-parts extent or the clip planes eat it front and back.
         if getattr(self, "machine_parts", None) is not None:
@@ -1727,6 +1733,8 @@ class Qt3D0(QWidget, VCPWidget):
         connectSetting("backplot.show-machine-labels", self.showMachineLabels)
         connectSetting("backplot.show-machine", self.showMachine)
         connectSetting("backplot.show-wcs-origins", self.showWcsOrigins)
+        connectSetting("backplot.show-rapids", self.showRapids)
+        connectSetting("backplot.show-g53-moves", self.showG53Moves)
         connectSetting("backplot.show-spindle", self.showSpindle)
         connectSetting("backplot.multitool-colors", self.showMultiColorPath)
         connectSetting("backplot.show-points-surface", self.showSurface)
@@ -2417,6 +2425,26 @@ class Qt3D0(QWidget, VCPWidget):
     @Slot(object)
     def showWcsOrigins(self, show):
         self.plot_data.wcsOriginsVisible = bool(show)
+
+    @Slot(bool)
+    @Slot(object)
+    def showRapids(self, show):
+        self._show_rapids = bool(show)
+        self._sync_shown_paths()
+
+    @Slot(bool)
+    @Slot(object)
+    def showG53Moves(self, show):
+        """Show or hide the rapids to, at and from a G53, G28 or G30 position."""
+        self._show_g53_moves = bool(show)
+        self._sync_shown_paths()
+
+    def _sync_shown_paths(self):
+        self.path_groups.show(rapids=self._show_rapids,
+                              machine_moves=self._show_g53_moves)
+        self._program_bounds = self.path_groups.world_bounds()
+        self._rebuild_program_bounds()
+        self._rebuild_offset_transitions()
 
     @Slot(bool)
     @Slot(object)

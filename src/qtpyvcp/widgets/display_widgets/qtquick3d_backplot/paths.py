@@ -115,6 +115,9 @@ class PathRow:
     ends: np.ndarray
     line_numbers: np.ndarray
     color: str
+    # Rapids to, at or from a position in machine coordinates (G53, G28, G30).
+    machine_move: bool = False
+    visible: bool = True
     local_low: np.ndarray = field(default_factory=lambda: np.zeros(3))
     local_high: np.ndarray = field(default_factory=lambda: np.zeros(3))
     position: QVector3D = field(default_factory=QVector3D)
@@ -215,10 +218,13 @@ class PathGroupModel(QAbstractListModel):
     ColorRole = Qt.ItemDataRole.UserRole + 2
     PosRole = Qt.ItemDataRole.UserRole + 3
     RotRole = Qt.ItemDataRole.UserRole + 4
+    VisibleRole = Qt.ItemDataRole.UserRole + 5
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self._rows = []
+        self._show_rapids = True
+        self._show_machine_moves = True
 
     # -- model interface ---------------------------------------------------
 
@@ -233,6 +239,7 @@ class PathGroupModel(QAbstractListModel):
             self.ColorRole: QByteArray(b"col"),
             self.PosRole: QByteArray(b"pos"),
             self.RotRole: QByteArray(b"rot"),
+            self.VisibleRole: QByteArray(b"vis"),
         }
 
     def data(self, index, role):
@@ -247,6 +254,8 @@ class PathGroupModel(QAbstractListModel):
             return row.position
         if role == self.RotRole:
             return row.rotation
+        if role == self.VisibleRole:
+            return row.visible
         return None
 
     # -- construction ------------------------------------------------------
@@ -300,8 +309,15 @@ class PathGroupModel(QAbstractListModel):
                 if line_numbers.shape[0] != segment_count:
                     line_numbers = np.full(segment_count, -1, dtype=np.int64)
 
-                for role_index, role in enumerate(ROLE_NAMES):
-                    mask = role_indices == role_index
+                machine_moves = np.asarray(path.machine_moves, dtype=bool)
+                if machine_moves.shape[0] != segment_count:
+                    machine_moves = np.zeros(segment_count, dtype=bool)
+
+                groups = [(role, machine_move) for role in ROLE_NAMES
+                          for machine_move in (False, True)]
+                for role, machine_move in groups:
+                    mask = ((role_indices == ROLE_NAMES.index(role))
+                            & (machine_moves == machine_move))
                     if not mask.any():
                         continue
                     selected = segment_points[mask]
@@ -321,6 +337,8 @@ class PathGroupModel(QAbstractListModel):
                         ends=ends,
                         line_numbers=line_numbers[mask],
                         color=role_colors[role],
+                        machine_move=machine_move,
+                        visible=self._shows(role, machine_move),
                         local_low=low.astype(np.float64),
                         local_high=high.astype(np.float64),
                     )
@@ -348,6 +366,20 @@ class PathGroupModel(QAbstractListModel):
                                   [self.PosRole, self.RotRole])
         return changed
 
+    def _shows(self, role, machine_move):
+        return role != "traverse" or (
+            self._show_rapids and (self._show_machine_moves or not machine_move))
+
+    def show(self, *, rapids, machine_moves):
+        """Show or hide the rapids. Cutting moves are always shown."""
+        self._show_rapids, self._show_machine_moves = rapids, machine_moves
+        for row in self._rows:
+            row.visible = self._shows(row.role, row.machine_move)
+        if self._rows:
+            self.dataChanged.emit(self.index(0, 0),
+                                  self.index(len(self._rows) - 1, 0),
+                                  [self.VisibleRole])
+
     def set_colors(self, role_colors):
         """Update the per-role material colours without touching geometry."""
         changed = False
@@ -372,9 +404,13 @@ class PathGroupModel(QAbstractListModel):
     def rows(self):
         return tuple(self._rows)
 
-    def world_bounds(self):
+    def visible_rows(self):
+        return tuple(row for row in self._rows if row.visible)
+
+    def world_bounds(self, rows=None):
+        """Bounds of the lines that are shown, or of the given rows."""
         low = high = None
-        for row in self._rows:
+        for row in self.visible_rows() if rows is None else rows:
             bounds = row.world_bounds()
             if bounds is None:
                 continue
