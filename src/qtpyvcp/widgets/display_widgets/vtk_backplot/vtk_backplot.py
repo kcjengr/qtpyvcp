@@ -401,6 +401,7 @@ class VTKBackPlot(QVTKRenderWindowInteractor, VCPWidget, BaseBackPlot):
         self.active_wcs_offset = self._datasource.getActiveWcsOffsets()
         self.g92_offset = self._datasource.getG92_offset()
         self.active_rotation = self._datasource.getRotationOfActiveWcs()
+        self._rotation_reported = False
         self.joints = self._datasource._status.joint
 
         self.rotation_xy_table = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
@@ -690,14 +691,7 @@ class VTKBackPlot(QVTKRenderWindowInteractor, VCPWidget, BaseBackPlot):
 
             self.renderer.AddActor(self.tool_actor)
             self.renderer.AddActor(self.tool_bit_actor)
-            tool_in_spindle = self._tool_in_spindle()
-
-            # Show the tool-database STL only when a tool is actually in the
-            # spindle. With nothing loaded the actor still parks a mesh at the
-            # machine TCP, which reads as a stray box on the table. The stock
-            # tool bit stays hidden (the machine-parts spindle is the real one).
-            self.tool_actor.SetVisibility(1 if (tool_in_spindle > 0 and not self._tool_cylinder) else 0)
-            self.tool_bit_actor.SetVisibility(1 if self._tool_cylinder else 0)
+            self._update_tool_visibility()
             self.renderer.AddActor(self.points_surface_actor)
             self.renderer.AddActor(self.machine_actor)
             self.renderer.AddActor(self.axes_actor)
@@ -3335,7 +3329,8 @@ class VTKBackPlot(QVTKRenderWindowInteractor, VCPWidget, BaseBackPlot):
                 if live_z < len(live):
                     z = live[live_z]
             rotation = float(self.active_rotation or 0.0)
-            if rotation == 0.0 and r_column is not None and r_column < len(current_offsets):
+            if (rotation == 0.0 and not self._rotation_reported
+                    and r_column is not None and r_column < len(current_offsets)):
                 # Startup fallback: stat.rotation_xy may not be populated yet
                 # because the LinuxCNC task hasn't finished loading the
                 # parameter file, while the offset table reads R directly
@@ -3346,6 +3341,7 @@ class VTKBackPlot(QVTKRenderWindowInteractor, VCPWidget, BaseBackPlot):
 
     def update_rotation_xy(self, rot):
         self.active_rotation = rot
+        self._rotation_reported = True
         self.rotation_xy_table[self.active_wcs_index] = rot
         
         self.rotate_and_translate()
@@ -3505,6 +3501,22 @@ class VTKBackPlot(QVTKRenderWindowInteractor, VCPWidget, BaseBackPlot):
             self._sync_gcode_line_highlight_transforms()
             self._request_render()
 
+    def _update_tool_visibility(self):
+        tool_loaded = self._tool_in_spindle() > 0
+
+        if self._tool_cylinder:
+            show_model, show_bit = False, True
+        elif self._machine_parts_dh_params:
+            # Robot arm: the built-in tool bit draws inverted, and with no tool
+            # loaded the cone reads as a stray box at the flange.
+            show_model, show_bit = tool_loaded, False
+        else:
+            # The cone marks an empty spindle.
+            show_model, show_bit = True, tool_loaded
+
+        self.tool_actor.SetVisibility(show_model)
+        self.tool_bit_actor.SetVisibility(show_bit)
+
     def update_tool(self, *_args):
         self._runtime_tool_offset = self._read_tool_offset()
 
@@ -3544,13 +3556,7 @@ class VTKBackPlot(QVTKRenderWindowInteractor, VCPWidget, BaseBackPlot):
         else:
             self.tool_bit_actor.SetUserTransform(tool_transform)
 
-        tool_in_spindle = self._tool_in_spindle()
-
-        # The built-in tool bit is a stock mill/lathe placeholder and draws
-        # inverted for this arm, so keep it hidden. The tool-database STL is
-        # shown only while something is actually in the spindle.
-        self.tool_actor.SetVisibility(1 if (tool_in_spindle > 0 and not self._tool_cylinder) else 0)
-        self.tool_bit_actor.SetVisibility(1 if self._tool_cylinder else 0)
+        self._update_tool_visibility()
 
         self.renderer.AddActor(self.tool_actor)
         self.renderer.AddActor(self.tool_bit_actor)

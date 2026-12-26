@@ -1,7 +1,13 @@
 import os
 import re
 import linuxcnc
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QComboBox
+
+try:
+    import hal
+except ImportError:
+    hal = None
 
 from qtpyvcp.utilities.settings import setting
 
@@ -28,6 +34,44 @@ CMD = linuxcnc.command()
 # -------------------------------------------------------------------------
 # E-STOP action
 # -------------------------------------------------------------------------
+# Time allowed for a reset request to reach task/HAL and be reflected in
+# stat.estop before re-syncing a checkable E-Stop widget.  Also the gap used
+# to clear a stale user-request-enable before pulsing reset again.
+_ESTOP_RESYNC_MS = 200
+_ESTOP_RESET_CLEAR_MS = 60
+
+
+def _hal_bool(pin):
+    """Read a HAL bool pin, or ``None`` if HAL/the pin is unavailable."""
+    if hal is None:
+        return None
+    try:
+        return bool(hal.get_value(pin))
+    except Exception:
+        return None
+
+
+def _estop_fault_active():
+    """True when any estop_latch fault input (physical E-stop) is active.
+
+    HALForge chains one ``estop_latch`` per external E-Stop; all of them must
+    be clear for a reset to succeed.  Configs without estop_latch keep the
+    normal LinuxCNC/LADDER handling and return False here.
+    """
+    for i in range(8):
+        value = _hal_bool("estop-latch.%d.fault-in" % i)
+        if value is None:
+            break
+        if value:
+            return True
+    return False
+
+
+def _estop_reset_requested():
+    """True when iocontrol's user-request-enable pin is still asserted."""
+    return bool(_hal_bool("iocontrol.0.user-request-enable"))
+
+
 class estop:
     """E-Stop action group"""
     @staticmethod
@@ -60,11 +104,31 @@ class estop:
 
             machine.estop.toggle
         """
+        try:
+            if STAT is not None:
+                STAT.poll()
+        except Exception:
+            LOG.debug("Unable to poll status before E-Stop toggle", exc_info=True)
 
-        if estop.is_activated():
-            estop.reset()
-        else:
+        if not estop.is_activated():
             estop.activate()
+            return
+
+        if _estop_fault_active():
+            # A physical E-Stop/fault is still active: estop_latch cannot
+            # reset.  Keep E-Stop asserted so user-request-enable is cleared
+            # and the next reset (after release) produces a fresh edge.
+            LOG.info("E-Stop reset ignored: external E-Stop/fault still active")
+            estop.activate()
+        elif _estop_reset_requested():
+            # A previous failed reset left user-request-enable high.  The
+            # latch is edge-triggered, so clear it through ESTOP first, then
+            # send the reset pulse.
+            LOG.debug("Clearing stale E-Stop reset request before retrying reset")
+            CMD.state(linuxcnc.STATE_ESTOP)
+            QTimer.singleShot(_ESTOP_RESET_CLEAR_MS, estop.reset)
+        else:
+            estop.reset()
 
     @staticmethod
     def is_activated():
@@ -75,14 +139,71 @@ class estop:
         """
         return bool(STAT.estop)
 
+
+def _estop_sync_widget(widget, poll=False):
+    """Set a bound E-Stop widget's checked state from ``stat.estop``.
+
+    Checked (green) means E-Stop is cleared; unchecked (red) means active.
+    """
+    if STAT is None:
+        return
+    if poll:
+        try:
+            STAT.poll()
+        except Exception:
+            LOG.debug("Unable to poll status while syncing E-Stop widget",
+                      exc_info=True)
+    try:
+        widget.setChecked(not bool(getattr(STAT, "estop", 0)))
+    except RuntimeError:
+        pass
+
+
+def _estop_on_click(widget):
+    """Re-sync after Qt's automatic checkable-button toggle.
+
+    Qt flips a checkable button before the action slot runs.  If E-Stop is
+    already active, undo that immediately so a refused reset never looks
+    green; then poll once the request has had time to reach task/HAL.
+    """
+    if STAT is not None and bool(getattr(STAT, "estop", 0)):
+        try:
+            widget.setChecked(False)
+        except RuntimeError:
+            pass
+    QTimer.singleShot(
+        _ESTOP_RESYNC_MS,
+        safe_qt_callback(
+            widget, lambda: _estop_sync_widget(widget, poll=True)),
+    )
+
+
 def _estop_ok(widget=None):
     # E-Stop is ALWAYS ok, but provide this method for consistency
     _estop_ok.msg = ""
     return True
 
+
 def _estop_bindOk(widget):
-    widget.setChecked(STAT.estop != linuxcnc.STATE_ESTOP)
-    STATUS.estop.onValueChanged(safe_qt_callback(widget, lambda v: widget.setChecked(not v)))
+    _estop_sync_widget(widget)
+    if STATUS is not None:
+        STATUS.estop.onValueChanged(
+            safe_qt_callback(widget, lambda v: widget.setChecked(not bool(v)))
+        )
+    # QPushButton/QCheckBox emit clicked; QAction (menu/shortcut) emits
+    # triggered.  Both toggle their check state before the slot chain runs.
+    for signal_name in ("clicked", "triggered"):
+        signal = getattr(widget, signal_name, None)
+        if signal is None:
+            continue
+        try:
+            signal.connect(
+                safe_qt_callback(widget, lambda *_args: _estop_on_click(widget))
+            )
+            break
+        except (AttributeError, TypeError):
+            continue
+
 
 estop.activate.ok = estop.reset.ok = estop.toggle.ok = _estop_ok
 estop.activate.bindOk = estop.reset.bindOk = estop.toggle.bindOk = _estop_bindOk
@@ -335,16 +456,71 @@ issue_mdi.bindOk = _issue_mdi_bindOk
 # WORK COORDINATES action
 # -------------------------------------------------------------------------
 
+# Work coordinate systems in LinuxCNC index order (G54 .. G59.3).
+WORK_COORDINATES = (
+    'G54', 'G55', 'G56', 'G57', 'G58',
+    'G59', 'G59.1', 'G59.2', 'G59.3',
+)
+
+
+def _normalize_work_coord(coord):
+    """Return a G54..G59.3 command from an index, label, or combo text.
+
+    A QComboBox bound to this action historically delivered its item *index*
+    through ``activated(int)``, which then reached ``issue_mdi`` as an int and
+    failed.  Both forms are accepted here, as well as labels with trailing
+    descriptions such as ``"G54: Part 1"``.
+    """
+    if isinstance(coord, bool):
+        return ''
+    if isinstance(coord, int):
+        if 0 <= coord < len(WORK_COORDINATES):
+            return WORK_COORDINATES[coord]
+        return ''
+
+    text = str(coord or '').strip().upper()
+    if not text:
+        return ''
+
+    token = re.split(r'[\s:;,\-]', text, maxsplit=1)[0]
+    if token in WORK_COORDINATES:
+        return token
+    if not token.startswith('G'):
+        token = 'G' + token
+    return token if token in WORK_COORDINATES else ''
+
+
 def set_work_coord(coord):
-    issue_mdi(coord)
+    coordinate = _normalize_work_coord(coord)
+    if not coordinate:
+        LOG.warning("Ignoring invalid work coordinate selection: %r", coord)
+        return False
+    return issue_mdi(coordinate)
+
+def _select_work_coord_combo(widget, coord):
+    """Select the combo row for *coord*, tolerating descriptive item text."""
+    target = _normalize_work_coord(coord)
+    if not target:
+        return
+    index = widget.findText(target)
+    if index < 0:
+        for row in range(widget.count()):
+            if _normalize_work_coord(widget.itemText(row)) == target:
+                index = row
+                break
+    if index >= 0 and index != widget.currentIndex():
+        widget.setCurrentIndex(index)
+
 
 def _set_work_coord_bindOk(coord='', widget=None):
-    coord = coord.upper()
+    coord = _normalize_work_coord(coord)
     _issue_mdi_bindOk(coord, widget=widget)
     if isinstance(widget, QComboBox):
-        widget.setCurrentText(coord)
-        widget.setCurrentText(STATUS.g5x_index.getString())
-        STATUS.g5x_index.notify(safe_qt_callback(widget, lambda g5x: widget.setCurrentText(g5x)), 'string')
+        _select_work_coord_combo(widget, STATUS.g5x_index.getString())
+        STATUS.g5x_index.notify(
+            safe_qt_callback(
+                widget, lambda g5x: _select_work_coord_combo(widget, g5x)),
+            'string')
     else:
         widget.setCheckable(True)
         widget.setChecked(STATUS.g5x_index.getString() == coord)
@@ -352,6 +528,9 @@ def _set_work_coord_bindOk(coord='', widget=None):
 
 set_work_coord.ok = _issue_mdi_ok
 set_work_coord.bindOk = _set_work_coord_bindOk
+# A QComboBox bound without an explicit argument should pass the selected item
+# text (e.g. "G54"), not its row index.
+set_work_coord.use_text = True
 
 # -------------------------------------------------------------------------
 # FEED HOLD action

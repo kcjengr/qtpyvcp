@@ -78,6 +78,11 @@ def load(fname, add_to_recents=True, isreload=False, _skip_preclear=False):
     if not isreload:
         STATUS.addLock()
     
+    # LinuxCNC does not report a file that is already the loaded one, so a
+    # program edited since then has to be announced here.
+    announced = STATUS.file.value
+    already_loaded = bool(announced) and os.path.abspath(str(announced)) == abs_fname
+
     filter_prog = INFO.getFilterProgram(fname)
     interp_start = perf_counter()
     PROGRAM_LOAD_PERF_SUMMARY.mark_phase(fname, phase='linuxcnc-open-wait-start', percent=10)
@@ -102,6 +107,9 @@ def load(fname, add_to_recents=True, isreload=False, _skip_preclear=False):
 
         interp_ms = (perf_counter() - interp_start) * 1000.0
         PROGRAM_LOAD_PERF_SUMMARY.add_linuxcnc_interp_time(fname, interp_ms=interp_ms)
+
+        if already_loaded and stat_file == abs_fname:
+            STATUS.file.signal.emit(announced)
     finally:
         if not file_event_seen['done']:
             QTimer.singleShot(500, _disconnect_file_signal)
