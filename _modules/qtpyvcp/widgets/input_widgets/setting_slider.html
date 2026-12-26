@@ -1052,7 +1052,7 @@
 
             <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span><span class="p">)</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'backplot.'</span><span class="p">):</span>
                 <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
-                    <span class="s2">"[vtk-diag] button </span><span class="si">%r</span><span class="s2"> bound to </span><span class="si">%s</span><span class="s2">, initial value </span><span class="si">%r</span><span class="s2">"</span><span class="p">,</span>
+                    <span class="s2">"[backplot-diag] button </span><span class="si">%r</span><span class="s2"> bound to </span><span class="si">%s</span><span class="s2">, initial value </span><span class="si">%r</span><span class="s2">"</span><span class="p">,</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">objectName</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span>
                 <span class="p">)</span>
 
@@ -1071,7 +1071,7 @@
             <span class="c1"># Proves the click reached the setting layer. Remove when resolved.</span>
             <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span><span class="p">)</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'backplot.'</span><span class="p">):</span>
                 <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
-                    <span class="s2">"[vtk-diag] button </span><span class="si">%r</span><span class="s2"> toggled -&gt; </span><span class="si">%s</span><span class="s2"> = </span><span class="si">%r</span><span class="s2"> (checked=</span><span class="si">%r</span><span class="s2">)"</span><span class="p">,</span>
+                    <span class="s2">"[backplot-diag] button </span><span class="si">%r</span><span class="s2"> toggled -&gt; </span><span class="si">%s</span><span class="s2"> = </span><span class="si">%r</span><span class="s2"> (checked=</span><span class="si">%r</span><span class="s2">)"</span><span class="p">,</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">objectName</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_setting_name</span><span class="p">,</span> <span class="n">value_to_store</span><span class="p">,</span> <span class="n">checked</span><span class="p">,</span>
                 <span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_setting</span><span class="o">.</span><span class="n">setValue</span><span class="p">(</span><span class="n">value_to_store</span><span class="p">)</span></div>

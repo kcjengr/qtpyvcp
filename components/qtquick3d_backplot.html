@@ -1,0 +1,369 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Qt Quick 3D Backplot &mdash; QtPyVCP 0.0.0</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=32bbf270"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Containers" href="containers.html" />
+    <link rel="prev" title="Action Sliders" href="action_sliders.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            QtPyVCP
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../install/index.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../install/basic_usage.html">Basic Usage</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../configuration/index.html">Configuration</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Components</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="action_buttons.html">Action Buttons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="action_sliders.html">Action Sliders</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Qt Quick 3D Backplot</a></li>
+<li class="toctree-l2"><a class="reference internal" href="containers.html">Containers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="stacked_widget.html">VCP Stacked Widget</a></li>
+<li class="toctree-l2"><a class="reference internal" href="status_items.html">Status Items</a></li>
+<li class="toctree-l2"><a class="reference internal" href="subcallbutton.html">Sub Call Button</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../showcase/index.html">VCP Showcase</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Designer Documentation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../designer/widgets/index.html">Widgets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../designer/plugins/index.html">Plugins</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">API Documentation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../plugins/index.html">Plugins</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../actions/index.html">Actions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../widgets/index.html">Widgets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../application.html">Application</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../hal.html">HAL Interface</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../hal.html#qtpyvcp.hal.component"><code class="docutils literal notranslate"><span class="pre">component()</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../hal.html#qtpyvcp.hal.getComponent"><code class="docutils literal notranslate"><span class="pre">getComponent()</span></code></a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Developers Corner</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../development/contribution_guide.html">Contribution Guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../development/dev_environment.html">Development Guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../development/native_widgets_consolidation_plan.html">Native Widgets Consolidation Plan</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../architecture.html">Project Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tools/index.html">Command-line Tools</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Update Release Notes</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../update_notes_stable.html">Stable Update Release Notes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../update_notes_develop.html">Develop Update Release Notes</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Acknowledgements</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../acknowledgements.html">Acknowledgements</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Links</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/kcjengr/qtpyvcp">QtPyVCP GitHub</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/linuxcnc/linuxcnc">LinuxCNC Github</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://forum.linuxcnc.org/qtpyvcp">LinuxCNC Forum</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">QtPyVCP</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Components</a></li>
+      <li class="breadcrumb-item active">Qt Quick 3D Backplot</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/components/qtquick3d_backplot.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="qt-quick-3d-backplot">
+<h1>Qt Quick 3D Backplot<a class="headerlink" href="#qt-quick-3d-backplot" title="Link to this heading"></a></h1>
+<p>Qt Quick 3D is the Qt-based backplot renderer. It is hosted in the existing
+QWidget panels through <code class="docutils literal notranslate"><span class="pre">QQuickWidget</span></code> and uses a QML <code class="docutils literal notranslate"><span class="pre">View3D</span></code> for the
+camera, scene, and materials. The widget is named <code class="docutils literal notranslate"><span class="pre">Qt3D0</span></code> in Python, Qt
+Designer, and <code class="docutils literal notranslate"><span class="pre">.ui</span></code> files. The earlier Qt 3D entity/buffer implementation has
+been removed; <code class="docutils literal notranslate"><span class="pre">Qt3D0</span></code> now always means the Qt Quick 3D renderer.</p>
+<section id="architecture">
+<h2>Architecture<a class="headerlink" href="#architecture" title="Link to this heading"></a></h2>
+<p>The G-code parser and CNC coordinate calculations are renderer-independent in
+<code class="docutils literal notranslate"><span class="pre">display_widgets/backplot_common</span></code>. Programs are parsed by the native C++
+canon (<code class="docutils literal notranslate"><span class="pre">native/backplot_cpp</span></code>) when available, with the Python canon as a
+fallback for table-rotary machines, foam/jet machines, or a missing build.</p>
+<p>The shared layer produces geometry in <strong>WCS-local machine coordinates</strong>. The
+renderer keeps it that way:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">qtquick3d_backplot/paths.py</span></code> builds one <code class="docutils literal notranslate"><span class="pre">Model</span></code> per
+(work-offset, motion-role) pair. The row holds a <code class="docutils literal notranslate"><span class="pre">QQuick3DGeometry</span></code> in the
+local frame plus a scene transform. Editing a G54..G59 offset, changing the
+active WCS, or editing the offset table only emits <code class="docutils literal notranslate"><span class="pre">dataChanged</span></code> for the
+transform roles. The program is read again half a second later, or when the
+machine stands still, because moves to a machine position (G53, G28, G30, a
+tool change) do not move with the work offset.</p></li>
+<li><p>Motion-role colours are material properties of those rows, so changing a
+path colour is also a material update rather than a reload.</p></li>
+<li><p>Incremental-only programs (G91 with no absolute move) are <em>floating</em>: the
+shared layer reports the affected WCS indices and the widget anchors them to
+the live machine position (latched while a program is running), matching the
+historical renderer instead of drawing them at WCS zero.</p></li>
+</ul>
+<p>The CNC’s Z-up points are converted to Qt Quick 3D’s Y-up scene coordinates at
+the renderer boundary. A work-offset rotation is mapped to a rotation about the
+scene’s +Y axis.</p>
+</section>
+<section id="picking">
+<h2>Picking<a class="headerlink" href="#picking" title="Link to this heading"></a></h2>
+<p>A left click is unprojected by <code class="docutils literal notranslate"><span class="pre">View3D.mapTo3DScene</span></code> into a scene-space ray
+and handed to Python. The ray is transformed into each row’s local frame and
+tested against the segment endpoints; the nearest segment within a small
+world-space tolerance wins, and ties are resolved by distance along the ray.
+This is independent of Qt Quick 3D’s mesh picking support for line primitives.
+<code class="docutils literal notranslate"><span class="pre">programLineSelected</span></code> / <code class="docutils literal notranslate"><span class="pre">programLinesSelected</span></code> are emitted with the G-code
+line, and the status channels <code class="docutils literal notranslate"><span class="pre">selected_program_line</span></code> /
+<code class="docutils literal notranslate"><span class="pre">selected_program_lines</span></code> are set so the G-code editor moves to it. Shift or
+Ctrl adds the line to the selection. The editor’s selected line(s) are
+highlighted in the plot. Releasing the mouse after turning or panning the view
+does not select a line, and nothing is selected in pan mode.</p>
+</section>
+<section id="features">
+<h2>Features<a class="headerlink" href="#features" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p>Coloured rapid/feed/arc/dwell/user paths, per-WCS placement, offset
+transitions between WCS paths.</p></li>
+<li><p>Program and machine bounds, gridlines on the sides of the machine box behind
+the work, axis indicators, and the live cutter-tip trail. The trail is
+snapped to the active G-code segment and is sampled at 60 Hz independently
+of the status plugin.</p></li>
+<li><p>The path, the tool and the trail are drawn at the tip of the tool in the
+spindle. A move in machine coordinates (G53) ends one tool length below the
+commanded position. After a tool change the path goes on from the tip of the
+new tool; without a G43 for that tool, its length comes from the tool table.
+G49 does not shorten the tool. A G43 with another tool’s H number is drawn
+with that number’s length.</p></li>
+<li><p>Rapids are drawn from the first position the program states. The first move
+of a program starts wherever the machine is, so it is not drawn. The same
+holds for the first moves after a tool change done by an M6 macro or at a
+<code class="docutils literal notranslate"><span class="pre">TOOL_CHANGE_POSITION</span></code>, which the preview does not see.</p></li>
+<li><p>The program is read again when a work offset, G92, G28, G30 or the tool table
+has changed.</p></li>
+<li><p>The path is drawn where the program will run with the G92 offset in effect.
+Changing G92 moves the drawing; it stays put while a program is running.</p></li>
+<li><p>The program is drawn again whenever LinuxCNC loads a file, also when the name
+has not changed, for example after saving it in the G-code editor. The drawing
+is cleared when a file cannot be parsed.</p></li>
+<li><p>View presets, orthographic/perspective projection, zoom/orbit/pan with the
+classic mouse model (left orbit, middle pan, right dolly, wheel zoom,
+pan-mode swap).</p></li>
+<li><p>The view turns about the point under the mouse pointer, which stays there
+while dragging. The nearest cutting move or the tool gives its distance; a
+rapid does so only without a cutting move nearby. A two-finger twist turns
+about the point between the fingers.</p></li>
+<li><p>Two-colour background (<code class="docutils literal notranslate"><span class="pre">backgroundColor</span></code> at the bottom,
+<code class="docutils literal notranslate"><span class="pre">backgroundColor2</span></code> at the top; the background is solid until
+<code class="docutils literal notranslate"><span class="pre">backgroundColor2</span></code> is set),
+MSAA, screen-space ambient occlusion, and a low-intensity camera-follow fill
+light so front-facing model surfaces are not left unlit.</p></li>
+<li><p>Active tool bit sized from the QtPyVCP tool table, following the live
+position with the runtime tool-length offset applied. Lathes draw the DB
+insert silhouette (<code class="docutils literal notranslate"><span class="pre">insert_profile.compute_insert_profile()</span></code>), or a plain
+outline from the tool-table orientation and angles for a tool without insert
+data; plasma, laser and waterjet machines draw no tool; mills draw
+a diameter/Z-offset cylinder, or a cone marker when no tool is loaded. A
+tool-table row (or its DB extras) may also set <code class="docutils literal notranslate"><span class="pre">model</span></code>/<code class="docutils literal notranslate"><span class="pre">stl</span></code>/<code class="docutils literal notranslate"><span class="pre">mesh</span></code> to
+an STL/glTF file for a per-tool model. The bit is drawn independently of the
+spindle: <code class="docutils literal notranslate"><span class="pre">backplot.show-spindle</span></code> only controls the <code class="docutils literal notranslate"><span class="pre">[VTK]</span> <span class="pre">SPINDLE</span></code>
+machine model, which follows the live machine position so the bit protrudes
+below it.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">[VTK]</span> <span class="pre">TABLE</span></code> and <code class="docutils literal notranslate"><span class="pre">[VTK]</span> <span class="pre">SPINDLE</span></code> models, with or without a
+<code class="docutils literal notranslate"><span class="pre">MACHINE_PARTS</span></code> file, and the isometric view direction from <code class="docutils literal notranslate"><span class="pre">[VTK]</span></code>
+<code class="docutils literal notranslate"><span class="pre">VIEW_X</span></code>, <code class="docutils literal notranslate"><span class="pre">VIEW_Y</span></code> and <code class="docutils literal notranslate"><span class="pre">VIEW_Z</span></code>. See <a class="reference internal" href="../configuration/ini_options.html"><span class="doc">INI Options</span></a>.</p></li>
+<li><p>STL models are drawn Z up, like the machine. glTF models are Y up in the file
+and are turned upright.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">MACHINE_PARTS</span></code> YAML: STL and glTF/GLB parts are parsed in Python and loaded
+as custom <code class="docutils literal notranslate"><span class="pre">QQuick3DGeometry</span></code> (Qt Quick 3D resolves <code class="docutils literal notranslate"><span class="pre">Model.source</span></code> only to
+<code class="docutils literal notranslate"><span class="pre">.mesh</span></code> at runtime), with node world transforms baked in for glTF. Each part
+is a <code class="docutils literal notranslate"><span class="pre">Model</span></code> fed by a list model, with the nested hierarchy composed into a
+world transform in Python; <code class="docutils literal notranslate"><span class="pre">showMachine</span></code> toggles the whole assembly.</p></li>
+<li><p>Robot-arm <code class="docutils literal notranslate"><span class="pre">MACHINE_PARTS</span></code> (parts with <code class="docutils literal notranslate"><span class="pre">mount</span></code> DH fields) are animated with
+modified-DH forward kinematics, driven by live joint feedback, so the arm
+follows the tool path.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">[VTK]</span> <span class="pre">SPINDLE</span></code> replaces any <code class="docutils literal notranslate"><span class="pre">spindle</span></code>-named machine-parts entry and is
+attached to the deepest joint’s DH frame.</p></li>
+<li><p>Solid meshes are lit by a key and fill <code class="docutils literal notranslate"><span class="pre">DirectionalLight</span></code> (flat normals for
+STL, vertex-averaged for glTF). Path lines stay unlit so colours remain exact.</p></li>
+<li><p>Settings: grid, program/machine bounds, program/machine ticks and labels, WCS
+origins, rapids, G53 moves, machine, spindle, multi-colour path, points surface, FPS, view, and
+perspective.</p></li>
+<li><p>Work-offset origins: a small amber square (aligned with the WCS rotation) and
+a <code class="docutils literal notranslate"><span class="pre">G54</span></code> .. <code class="docutils literal notranslate"><span class="pre">G59.3</span></code> label at every work offset the loaded program actually
+uses. An empty (or unloaded) program draws no part origins, and configured
+offsets that the program does not use are ignored. Labels are 2D overlays
+projected from the 3D scene, so they stay readable at any zoom. Toggle with
+the <code class="docutils literal notranslate"><span class="pre">backplot.show-wcs-origins</span></code> setting.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">backplot.show-g53-moves</span></code> turned off hides the rapids to a position in
+machine coordinates (G53, G28, G30 and LinuxCNC’s own move to the tool change
+height) and the rapids that lead from there back to the work.
+<code class="docutils literal notranslate"><span class="pre">backplot.show-rapids</span></code> turned off hides all rapids. Cutting moves are always
+drawn. The program box and the fitted view use the lines that are shown. The
+live trail is still drawn on hidden moves, and a hidden line selected in the
+G-code editor is still highlighted. Both settings are on again after a
+restart.</p></li>
+<li><p>Machine and program bounds can show cube-edge tick marks and numeric labels.
+Gridlines, ticks and numbers share the same spacing. A machine whose INI file
+leaves out an axis limit has no machine box, gridlines or machine numbers.
+The numbers on the machine box are machine positions; the numbers on the
+program box are its size, counted from its low corner. The program box shows
+its ticks and numbers with it; <code class="docutils literal notranslate"><span class="pre">backplot.show-program-ticks</span></code> and
+<code class="docutils literal notranslate"><span class="pre">backplot.show-program-labels</span></code> show them without the box.
+<code class="docutils literal notranslate"><span class="pre">backplot.show-machine-ticks</span></code> and <code class="docutils literal notranslate"><span class="pre">backplot.show-machine-labels</span></code> apply
+while the machine box is shown. <code class="docutils literal notranslate"><span class="pre">enableProgramTicks</span></code> turned off hides the
+program’s ticks and numbers altogether. Labels are kept inside the window and pushed
+apart when they collide, and an axis that points straight at the viewer shows
+none.</p></li>
+<li><p>Camera navigation includes a 2D orientation gizmo (“nav helper”). Enable it
+with <code class="docutils literal notranslate"><span class="pre">navHelperEnabled</span></code>; <code class="docutils literal notranslate"><span class="pre">navHelperAnchor</span></code>, <code class="docutils literal notranslate"><span class="pre">navHelperSize</span></code>,
+<code class="docutils literal notranslate"><span class="pre">navHelperPadding</span></code>, <code class="docutils literal notranslate"><span class="pre">navHelperLabels</span></code>, <code class="docutils literal notranslate"><span class="pre">navHelperLabelsVisible</span></code>,
+<code class="docutils literal notranslate"><span class="pre">navHelperPickable</span></code> and the X/Y/Z colours are honoured. Click an axis to
+snap to that view.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">enableMultiTouch</span></code> enables pinch zoom, two-finger pan and two-finger twist
+orbit on touch screens. <code class="docutils literal notranslate"><span class="pre">enableBreadcrumbs</span></code> toggles the live trail, and
+<code class="docutils literal notranslate"><span class="pre">setProgramViewWhenLoadingProgram(enabled,</span> <span class="pre">view)</span></code> chooses whether (and
+which) program view is fitted after a load.</p></li>
+</ul>
+</section>
+<section id="known-limitations">
+<h2>Known limitations<a class="headerlink" href="#known-limitations" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p>A linear axis on the table (<code class="docutils literal notranslate"><span class="pre">X</span> <span class="pre">=</span> <span class="pre">table</span></code> in <code class="docutils literal notranslate"><span class="pre">[VTK]</span></code>) does not move the
+drawn path or the machine model.</p></li>
+<li><p>Qt Quick 3D custom line geometry is always one pixel wide; there is no
+line-width control for it. MSAA is enabled to keep it crisp, but a thicker
+path option is still to be designed. This affects paths, grid, axes, bounds,
+ticks, origins, trail and highlight equally.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">showSurface</span></code> is retained as a setting/slot for configuration
+compatibility, but the legacy VTK implementation was a hard-coded probe demo
+rather than a data-driven height field, so it is not drawn. Use a
+<code class="docutils literal notranslate"><span class="pre">MACHINE_PARTS</span></code> model for a real surface.</p></li>
+<li><p>The nav-helper gizmo is a 2D projection: it has no depth handles and cannot
+be dragged/rolled like the VTK manipulator. <code class="docutils literal notranslate"><span class="pre">navHelperAnimate</span></code>,
+<code class="docutils literal notranslate"><span class="pre">navHelperDragable</span></code>, <code class="docutils literal notranslate"><span class="pre">navHelperHandle*</span></code> and the container/animator knobs
+are accepted but have no visual effect.</p></li>
+<li><p>Multi-touch is gestures only (pinch/pan/twist); it does not implement a
+separate touch cursor or long-press menu.</p></li>
+</ul>
+</section>
+<section id="migrating-from-vtkbackplot">
+<h2>Migrating from VTKBackPlot<a class="headerlink" href="#migrating-from-vtkbackplot" title="Link to this heading"></a></h2>
+<p>The existing <code class="docutils literal notranslate"><span class="pre">Qt3D0</span></code> widget can be dropped into a panel exactly like the old
+VTK widget. Screens that still name <code class="docutils literal notranslate"><span class="pre">VTKBackPlot</span></code>, in a <code class="docutils literal notranslate"><span class="pre">.ui</span></code> file or in
+Python (<code class="docutils literal notranslate"><span class="pre">qtpyvcp.widgets.display_widgets.vtk_backplot.vtk_backplot</span></code>), open
+with the same <code class="docutils literal notranslate"><span class="pre">Qt3D0</span></code> widget. Under the old name, <code class="docutils literal notranslate"><span class="pre">active_wcs_index</span></code>,
+<code class="docutils literal notranslate"><span class="pre">program_bounds_actors</span></code> and <code class="docutils literal notranslate"><span class="pre">machine_actor</span></code> can still be read, and their
+entries answer <code class="docutils literal notranslate"><span class="pre">GetBounds()</span></code> and <code class="docutils literal notranslate"><span class="pre">GetXAxisVisibility()</span></code>. Panel code that
+reaches any other VTK object of the old widget (cameras, actors, renderers) must
+be changed. Keeping the historical
+object name (for example <code class="docutils literal notranslate"><span class="pre">vtkbackplot</span></code>) is fine and keeps existing signal/slot
+wiring working.</p>
+</section>
+<section id="packaging">
+<h2>Packaging<a class="headerlink" href="#packaging" title="Link to this heading"></a></h2>
+<p>Qt Quick 3D is provided by the PySide6 Qt Quick 3D modules. Runtime packages
+must include <code class="docutils literal notranslate"><span class="pre">python3-pyside6.qtquickwidgets</span></code>,
+<code class="docutils literal notranslate"><span class="pre">python3-pyside6.qtquick3d</span></code> and the <code class="docutils literal notranslate"><span class="pre">qml6-module-qtquick3d</span></code> QML module (see
+<code class="docutils literal notranslate"><span class="pre">debian/control</span></code>). The QML scene is installed alongside the Python package.
+The Designer custom widget is named <code class="docutils literal notranslate"><span class="pre">Qt3D0</span></code>; its object name is <code class="docutils literal notranslate"><span class="pre">qt3d0</span></code>.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer>
+  
+    <div class="rst-footer-buttons" role="navigation" aria-label="footer navigation">
+      
+        <a href="containers.html" class="btn btn-neutral float-right" title="Containers" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right"></span></a>
+      
+      
+        <a href="action_sliders.html" class="btn btn-neutral float-left" title="Action Sliders" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left"></span> Previous</a>
+      
+    </div>
+  
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>
+        &copy; Copyright 2018-2023, Kurt Jacobson.
+    <br>
+
+    </p>
+  </div>
+
+  <!---->
+  <!--Built with <a href="http://sphinx-doc.org/">Sphinx</a> using a <a href="https://github.com/rtfd/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.-->
+  <!----> 
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
