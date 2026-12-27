@@ -26,7 +26,7 @@ windows:
   mainwindow:
     # Specify the class to use for the VCP's mainwindow
     #   Format: package.module:class
-    provider: video_tests.qtpyvcp_test.mainwindow:MyMainWindow
+    provider: qtpyvcp_video_tests.qtpyvcp_test.mainwindow:MyMainWindow
 
     # Keyword arguments to pass when initializing the class.
     kwargs:
@@ -38,6 +38,8 @@ windows:
       stylesheet: null
       # Set the window title from from the date in the vcp section above.
       title: ( vcp.name ) ( vcp.version)
+      # Set the size the window opens with.
+      size: 400x400
 
 application:
   kwargs:

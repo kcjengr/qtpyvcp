@@ -129,14 +129,6 @@ settings:
 windows:
 
   mainwindow:
-    provider: video_tests.widgets_test.mainwindow:MyMainWindow
-
+    # The window, its layout and its stylesheet come from the widgets_test VCP.
     kwargs:
-      menu: ( default_menubar )
-      ui_file: /home/g0704/Dev/qtpyvcp/src/video_tests/widgets_test/mainwindow.ui
-      stylesheet: /home/g0704/Dev/qtpyvcp/src/video_tests/widgets_test/style.qss
       title: QtPyVCP Widgets Test
-
-application:
-  kwargs:
-    stylesheet: {{ file.dir }}/style.qss

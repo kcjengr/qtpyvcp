@@ -42,6 +42,8 @@ windows:
       stylesheet: null
       # Set the window title from from the date in the vcp section above.
       title: ( vcp.name ) ( vcp.version)
+      # Set the size the window opens with.
+      size: 400x400
 
 application:
   kwargs:

@@ -674,6 +674,11 @@ class VCPMainWindow(QMainWindow):
             if loaded_icon is not None and not loaded_icon.isNull():
                 self.setWindowIcon(loaded_icon)
 
+            # The loader made the loaded window our central widget, and Qt
+            # deletes that one as soon as it is replaced.
+            if self.centralWidget() is loaded_ui:
+                self.takeCentralWidget()
+
             loaded_central = loaded_ui.centralWidget()
             if loaded_central is not None:
                 loaded_central.setParent(None)
