@@ -111,6 +111,17 @@ Features
   ``.mesh`` at runtime), with node world transforms baked in for glTF. Each part
   is a ``Model`` fed by a list model, with the nested hierarchy composed into a
   world transform in Python; ``showMachine`` toggles the whole assembly.
+* A ``linear`` or ``angular`` part follows the axis named by its ``axis`` entry
+  (``x``, ``-x``, ``a``, ``-a``) and carries the parts nested in it. An angular
+  part turns about its ``origin``, or about its ``position`` when it has no
+  ``origin``.
+* ``[VTK]`` ``X`` to ``C`` set to ``head`` or ``table`` say which side of the
+  machine an axis moves. A table axis moves its parts the opposite way and takes
+  the toolpath, the trail and the work offset origins along, turned about the
+  part of that axis. A head axis moves the tool. The machine box and the grid
+  shift with a sliding table and do not turn. When X, Y or Z is on the table,
+  the three are drawn from the joint positions, so the table is also right with
+  kinematics that hold the tool point.
 * Robot-arm ``MACHINE_PARTS`` (parts with ``mount`` DH fields) are animated with
   modified-DH forward kinematics, driven by live joint feedback, so the arm
   follows the tool path.

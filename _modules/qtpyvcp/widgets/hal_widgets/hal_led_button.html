@@ -247,7 +247,9 @@
             <span class="n">hal_pin</span> <span class="o">=</span> <span class="n">hal_status</span><span class="o">.</span><span class="n">getHALPin</span><span class="p">(</span><span class="n">flash_pin_name</span><span class="p">)</span>
         <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
             <span class="k">return</span>
-        <span class="n">hal_pin</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">updateState</span><span class="p">)</span>
+        <span class="n">hal_pin</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">updateFlashing</span><span class="p">)</span>
+        <span class="c1"># The pin only reports changes, so start from what it is now.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">updateFlashing</span><span class="p">(</span><span class="n">hal_pin</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
 
 
     <span class="nd">@Property</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">freset</span><span class="o">=</span><span class="n">reset_to</span><span class="p">(</span><span class="s1">'pinName'</span><span class="p">,</span> <span class="s1">''</span><span class="p">))</span>
@@ -275,7 +277,9 @@
             <span class="n">hal_pin</span> <span class="o">=</span> <span class="n">hal_status</span><span class="o">.</span><span class="n">getHALPin</span><span class="p">(</span><span class="n">pin_name</span><span class="p">)</span>
         <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
             <span class="k">return</span>
-        <span class="n">hal_pin</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">updateState</span><span class="p">)</span></div>
+        <span class="n">hal_pin</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">updateState</span><span class="p">)</span>
+        <span class="c1"># The pin only reports changes, so show what it is now.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">updateState</span><span class="p">(</span><span class="n">hal_pin</span><span class="o">.</span><span class="n">value</span><span class="p">)</span></div>
 
 </pre></div>
 

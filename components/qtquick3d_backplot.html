@@ -234,6 +234,17 @@ as custom <code class="docutils literal notranslate"><span class="pre">QQuick3DG
 <code class="docutils literal notranslate"><span class="pre">.mesh</span></code> at runtime), with node world transforms baked in for glTF. Each part
 is a <code class="docutils literal notranslate"><span class="pre">Model</span></code> fed by a list model, with the nested hierarchy composed into a
 world transform in Python; <code class="docutils literal notranslate"><span class="pre">showMachine</span></code> toggles the whole assembly.</p></li>
+<li><p>A <code class="docutils literal notranslate"><span class="pre">linear</span></code> or <code class="docutils literal notranslate"><span class="pre">angular</span></code> part follows the axis named by its <code class="docutils literal notranslate"><span class="pre">axis</span></code> entry
+(<code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">-x</span></code>, <code class="docutils literal notranslate"><span class="pre">a</span></code>, <code class="docutils literal notranslate"><span class="pre">-a</span></code>) and carries the parts nested in it. An angular
+part turns about its <code class="docutils literal notranslate"><span class="pre">origin</span></code>, or about its <code class="docutils literal notranslate"><span class="pre">position</span></code> when it has no
+<code class="docutils literal notranslate"><span class="pre">origin</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">[VTK]</span></code> <code class="docutils literal notranslate"><span class="pre">X</span></code> to <code class="docutils literal notranslate"><span class="pre">C</span></code> set to <code class="docutils literal notranslate"><span class="pre">head</span></code> or <code class="docutils literal notranslate"><span class="pre">table</span></code> say which side of the
+machine an axis moves. A table axis moves its parts the opposite way and takes
+the toolpath, the trail and the work offset origins along, turned about the
+part of that axis. A head axis moves the tool. The machine box and the grid
+shift with a sliding table and do not turn. When X, Y or Z is on the table,
+the three are drawn from the joint positions, so the table is also right with
+kinematics that hold the tool point.</p></li>
 <li><p>Robot-arm <code class="docutils literal notranslate"><span class="pre">MACHINE_PARTS</span></code> (parts with <code class="docutils literal notranslate"><span class="pre">mount</span></code> DH fields) are animated with
 modified-DH forward kinematics, driven by live joint feedback, so the arm
 follows the tool path.</p></li>
