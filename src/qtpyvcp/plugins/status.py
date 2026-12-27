@@ -1,3 +1,4 @@
+import math
 import os
 import linuxcnc
 
@@ -690,11 +691,11 @@ class Status(DataPlugin):
         """
         if anum is None:
             return STAT.homed
-        if int(anum) > len(INFO.AXIS_LETTER_LIST)-1:
+        # LinuxCNC numbers the axes X=0 Y=1 Z=2 A=3 ... on every machine
+        axis_ltr = INFO.AXIS_LETTERS[int(anum)]
+        if axis_ltr not in INFO.AXIS_LETTER_LIST:
             # looking for a ui element axis that machine does not have
-            LOG.warning(f'Homed axis anum={anum} will be outside INFO.AXIS_LETTER_LIST index range: 0 to {len(INFO.AXIS_LETTER_LIST)-1}')
             return False
-        axis_ltr = self.axis_mask.getValue(format='string')[anum]
         is_homed = []
         for ax in INFO.ALETTER_JNUM_DICT:
             if axis_ltr == ax[0]:
@@ -727,8 +728,9 @@ class Status(DataPlugin):
         if self.no_force_homing:
             all_homed = True
         else:
-            for anum in range(len(self.axis_mask.getValue(format='list'))):
-                if STAT.homed[anum] != 1:
+            # every joint, as LinuxCNC does: a gantry has more joints than axes
+            for jnum in range(STAT.joints):
+                if STAT.homed[jnum] != 1:
                     all_homed = False
                     break
             else:
@@ -745,7 +747,7 @@ class Status(DataPlugin):
     def allHomed(self):
         if self.no_force_homing:
             return True
-        for jnum in range(len(self.axis_mask.getValue(format='list'))):
+        for jnum in range(STAT.joints):
             if not STAT.joint[jnum]['homed']:
                 return False
         return True
@@ -793,7 +795,9 @@ class Status(DataPlugin):
         M5 for one that turns (GM_FLAG_SPINDLE_ON is inverted there).
         """
         mcodes = list(STAT.mcodes)
-        direction = STAT.spindle[0]['direction']
+        spindle = STAT.spindle[0]
+        # M4 S0 reads direction 1, only its speed (-0.0) keeps the sign.
+        direction = spindle['direction'] and math.copysign(1, spindle['speed'])
         mcodes[2] = 3 if direction > 0 else 4 if direction < 0 else 5
         return tuple(mcodes)
 
