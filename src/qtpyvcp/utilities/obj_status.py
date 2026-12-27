@@ -209,6 +209,18 @@ class Status(QObject):
 # HAL Status Monitor
 #==============================================================================
 
+class _PinSignal(QObject):
+    """The valueChanged signal of a HALPin, in an object of its own.
+
+    PySide 6.8 calls connect() and disconnect() of the object that owns a
+    signal, and HALPin has methods with those names.
+    """
+
+    # LinuxCNC sint/uint values are 64-bit. An object signal preserves their
+    # complete Python integer range instead of narrowing them to Qt's int.
+    valueChanged = Signal(object)
+
+
 class HALPin(QObject):
     """HALPin object, represents a single LinuxCNC HAL pin, enables reading.
         writing and connecting slots to be called when the HAL pin value changes.
@@ -222,10 +234,6 @@ class HALPin(QObject):
                                 HAL_PORT reports the current buffered byte count
         valueChanged (QtSignal): signal emitted when the HAL pin value changes
     """
-
-    # LinuxCNC sint/uint values are 64-bit. An object signal preserves their
-    # complete Python integer range instead of narrowing them to Qt's int.
-    valueChanged = Signal(object)
 
     def __init__(self, pin_name, pin_type, pin_direction, pin_value):
         super(HALPin, self).__init__()
@@ -247,6 +255,9 @@ class HALPin(QObject):
             raise ValueError(f"Unsupported HAL pin type: {pin_type!r}") from exc
         self.settable = pin_direction in ['IN', 'I/O']
         self.value = self.convertType(pin_value)
+
+        self._signal = _PinSignal()
+        self.valueChanged = self._signal.valueChanged
 
         self.log_change = False
 
