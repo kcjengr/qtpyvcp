@@ -133,10 +133,14 @@ class PathRow:
     def segments_of_lines(self, lines):
         """Indices of the segments made by the given G-code lines, in program
         order. The live trail asks at every sample, so it must not depend on
-        the size of the program."""
+        the size of the program; it asks for a range, answered line by line."""
         if self._line_order is None:
             self._line_order = np.argsort(self.line_numbers, kind="stable")
             self._sorted_lines = self.line_numbers[self._line_order]
+        if isinstance(lines, range):
+            first, last = np.searchsorted(self._sorted_lines,
+                                          (lines.start, lines.stop))
+            return self._line_order[first:last]
         lines = np.unique(np.asarray(list(lines), dtype=np.int64))
         first = np.searchsorted(self._sorted_lines, lines, side="left")
         last = np.searchsorted(self._sorted_lines, lines, side="right")

@@ -1309,18 +1309,18 @@ def test_trail_snaps_to_the_active_program_segment(monkeypatch):
         # Line 3 is (0,0,0) -> (10,0,0); line 4 is (10,0,0) -> (10,10,0).
         monkeypatch.setattr(widget, "_current_motion_line", lambda: 3)
 
-        # A live point 5 mm off the line is projected onto it.
-        widget.update_position((5.0, 5.0, 0.0))
+        # A live point 0.2 mm off the line is projected onto it.
+        widget.update_position((5.0, 0.2, 0.0))
         assert list(widget._trail) == [(5.0, 0.0, 0.0)]
 
         # A second sample that projects to the same point does not add a
         # zero-length segment.
-        widget.update_position((5.0, 4.9, 0.0))
+        widget.update_position((5.0, 0.1, 0.0))
         assert len(widget._trail) == 1
 
-        # Too far from the active line (10 mm > 5 mm tolerance): keep raw.
-        widget.update_position((5.0, 20.0, 0.0))
-        assert list(widget._trail)[-1] == (5.0, 20.0, 0.0)
+        # Too far from the active line (5 mm > 0.25 mm tolerance): keep raw.
+        widget.update_position((5.0, 5.0, 0.0))
+        assert list(widget._trail)[-1] == (5.0, 5.0, 0.0)
     finally:
         widget.close()
         widget.deleteLater()

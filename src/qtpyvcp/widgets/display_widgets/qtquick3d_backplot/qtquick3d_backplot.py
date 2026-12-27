@@ -91,6 +91,10 @@ UNLIMITED = 1e9
 # Live position sampling is independent of the (possibly slow) status plugin
 # cycle, so the trail is not limited to one segment per status poll.
 LIVE_POSITION_INTERVAL_MS = 16
+# How many of the last G-code lines LinuxCNC reported the trail looks back over.
+TRAIL_REPORTED_LINES = 4
+# Lines repeated more often than this (long loops) are not searched for the trail.
+TRAIL_MAX_SEGMENTS = 20000
 VIEW_DIRECTIONS = {
     "P": ((1.0, -1.0, 1.0), (0.0, 0.0, 1.0)),
     "X": ((0.0, -1.0, 0.0), (0.0, 0.0, 1.0)),
@@ -557,7 +561,8 @@ class Qt3D0(QWidget, VCPWidget):
         self._program_running = False
         self._highlighted_lines = []
         self._breadcrumbs_enabled = True
-        self._last_breadcrumb_motion_line = None
+        # The last lines LinuxCNC reported, oldest first (see _trail_lines).
+        self._reported_lines = deque(maxlen=TRAIL_REPORTED_LINES)
         self._program_view_on_load = True
         self._program_view_name = "p"
         self._last_wcs_origin_points = None
@@ -1981,19 +1986,39 @@ class Qt3D0(QWidget, VCPWidget):
         except (TypeError, ValueError):
             return 0
 
+    def _trail_lines(self):
+        """The G-code lines the tool may be on now, as a range.
+
+        LinuxCNC joins a run of short, nearly straight moves into one move
+        (G64 P) and reports only the last of their lines, so the tool can be
+        anywhere on the lines since the one reported before. The actual
+        position also lags the reported line, so a few reports are kept.
+        """
+        line = self._current_motion_line()
+        reported = self._reported_lines
+        if line > 0 and (not reported or line != reported[-1]):
+            if reported and line < reported[-1]:
+                # A loop, a subroutine or another program.
+                reported.clear()
+            reported.append(line)
+        if not reported:
+            return range(0)
+        return range(reported[0], reported[-1] + 1)
+
     def _nearest_on_motion_lines(self, point, lines):
         """The spot nearest to *point* on the segments of the given G-code lines,
-        and its squared distance; ``(None, None)`` when they draw nothing."""
-        wanted = {int(line) for line in lines
-                  if line is not None and int(line) > 0}
-        if not wanted or not hasattr(self, "path_groups"):
+        and its squared distance; ``(None, None)`` when they draw nothing, or
+        too much to search at every sample."""
+        if not lines or not hasattr(self, "path_groups"):
             return None, None
         point = np.asarray(point, dtype=np.float64)
         best_point = best_distance_sq = None
         for row in self.path_groups.rows():
-            indices = row.segments_of_lines(wanted)
+            indices = row.segments_of_lines(lines)
             if indices.size == 0:
                 continue
+            if indices.size > TRAIL_MAX_SEGMENTS:
+                return None, None
             starts = row.world_points(row.starts[indices])
             directions = row.world_points(row.ends[indices]) - starts
             length_sq = np.einsum("ij,ij->i", directions, directions)
@@ -2010,45 +2035,23 @@ class Qt3D0(QWidget, VCPWidget):
         return best_point, best_distance_sq
 
     def _snapped_trail_point(self, point):
-        """Project the live tip onto the active program segment.
+        """Project the live tip onto the program segment it is on.
 
         Actual-position feedback carries following error and encoder noise at
         speed, which makes a raw breadcrumb wander around the programmed path.
-        The old VTK plotter snapped each sample to the current (and adjacent)
-        motion line; doing the same here keeps the trail on the path.
-        Samples farther than 5 mm / 0.2 in from any candidate segment are kept
-        raw, so a jog or a bad line number cannot pull the trail onto the part.
+        Samples farther than 0.25 mm / 0.01 in from the path are kept raw, so
+        the trail always shows where the tool really is. A wider limit makes
+        it jump ahead to the next segment and wait there for the tool.
         """
-        line = self._current_motion_line()
-        previous = self._last_breadcrumb_motion_line
         try:
             metric = bool(self.datasource.isMachineMetric())
         except (AttributeError, RuntimeError, TypeError, ValueError):
             metric = True
-        tolerance = 5.0 if metric else 0.2
-        limit_sq = tolerance * tolerance
-        self._last_breadcrumb_motion_line = line or previous
-
-        # Prefer the line the interpreter says is executing. Adjacent/previous
-        # lines are only a fallback for the sample that lands just after a
-        # motion-line transition; using them outright made a point near a
-        # corner snap onto the next line too early.
-        best_point, best_distance_sq = self._nearest_on_motion_lines(
-            point, [line])
-        if best_point is not None and best_distance_sq <= limit_sq:
-            return best_point
-
-        fallback = []
-        if previous and previous != line:
-            fallback.append(previous)
-        if line > 1:
-            fallback.append(line - 1)
-        if line > 0:
-            fallback.append(line + 1)
-        best_point, best_distance_sq = self._nearest_on_motion_lines(
-            point, fallback)
-        if best_point is not None and best_distance_sq <= limit_sq:
-            return best_point
+        tolerance = 0.25 if metric else 0.01
+        snapped, distance_sq = self._nearest_on_motion_lines(
+            point, self._trail_lines())
+        if snapped is not None and distance_sq <= tolerance * tolerance:
+            return snapped
         return point
 
     def _extends_trail(self, point):
@@ -2133,7 +2136,7 @@ class Qt3D0(QWidget, VCPWidget):
     def clearLivePlot(self):
         self._trail.clear()
         self._trail_direction = None
-        self._last_breadcrumb_motion_line = None
+        self._reported_lines.clear()
         if hasattr(self, "plot_data"):
             self.plot_data.trail.replace(np.zeros((0, 3), dtype=np.float32))
 
