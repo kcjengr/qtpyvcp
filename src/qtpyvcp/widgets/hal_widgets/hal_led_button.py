@@ -157,3 +157,5 @@ class HALLEDButton(QPushButton):
         except ValueError:
             return
         hal_pin.connect(self.updateState)
+        # The pin only reports changes, so show what it is now.
+        self.updateState(hal_pin.value)
