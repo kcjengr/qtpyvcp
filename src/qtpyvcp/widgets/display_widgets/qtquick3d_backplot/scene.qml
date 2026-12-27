@@ -60,6 +60,7 @@ Item {
     Connections {
         target: plotData
         function onCameraChanged() { Qt.callLater(root.declutterAll) }
+        function onTableChanged() { Qt.callLater(root.declutterAll) }
         function onVisibilityChanged() { Qt.callLater(root.declutterAll) }
     }
     Connections {
@@ -147,29 +148,78 @@ Item {
             verticalMagnification: plotData.orthoMagnification
         }
 
-        // Program paths: one Model per (WCS, motion role). Geometry stays in
-        // WCS-local coordinates; the row's pos/rot carries the work offset, so
-        // editing an offset never re-uploads vertex data.
-        Repeater3D {
-            model: (typeof pathGroups !== "undefined") ? pathGroups : null
-            delegate: Model {
-                objectName: "pathGroup"
-                geometry: model.geometry
-                position: model.pos
-                rotation: model.rot
-                visible: model.vis
-                pickable: false
-                materials: [ PrincipledMaterial { baseColor: model.col; roughness: 1.0; lighting: PrincipledMaterial.NoLighting } ]
-            }
-        }
-
         // Line geometry has no normals, so every material is unlit
         // (PrincipledMaterial.NoLighting) to keep its base color exact.
-        Model {
-            geometry: plotData.grid
-            visible: plotData.gridVisible
-            pickable: false
-            materials: [ PrincipledMaterial { baseColor: plotData.gridColor; roughness: 1.0; lighting: PrincipledMaterial.NoLighting } ]
+
+        // What is on the work, in machine coordinates. An axis that moves the
+        // table moves all of it.
+        Node {
+            objectName: "work"
+            position: plotData.workPosition
+            rotation: plotData.workRotation
+
+            // Program paths: one Model per (WCS, motion role). Geometry stays in
+            // WCS-local coordinates; the row's pos/rot carries the work offset, so
+            // editing an offset never re-uploads vertex data.
+            Repeater3D {
+                model: (typeof pathGroups !== "undefined") ? pathGroups : null
+                delegate: Model {
+                    objectName: "pathGroup"
+                    geometry: model.geometry
+                    position: model.pos
+                    rotation: model.rot
+                    visible: model.vis
+                    pickable: false
+                    materials: [ PrincipledMaterial { baseColor: model.col; roughness: 1.0; lighting: PrincipledMaterial.NoLighting } ]
+                }
+            }
+            Model {
+                geometry: plotData.programBounds
+                visible: plotData.programBoundsVisible
+                pickable: false
+                materials: [ PrincipledMaterial { baseColor: plotData.boundsColor; roughness: 1.0; lighting: PrincipledMaterial.NoLighting } ]
+            }
+            Model {
+                geometry: plotData.programTicks
+                visible: plotData.programTicksVisible
+                pickable: false
+                materials: [ PrincipledMaterial { baseColor: plotData.boundsColor; roughness: 1.0; lighting: PrincipledMaterial.NoLighting } ]
+            }
+            Model {
+                geometry: plotData.transitions
+                pickable: false
+                materials: [ PrincipledMaterial { baseColor: plotData.transitionColor; roughness: 1.0; lighting: PrincipledMaterial.NoLighting } ]
+            }
+            Model {
+                geometry: plotData.origins
+                visible: plotData.wcsOriginsVisible
+                pickable: false
+                materials: [ PrincipledMaterial { baseColor: plotData.wcsOriginColor; roughness: 1.0; lighting: PrincipledMaterial.NoLighting } ]
+            }
+        }
+        // The box of the axis limits goes with the table, but does not turn.
+        Node {
+            objectName: "limits"
+            position: plotData.tableShift
+
+            Model {
+                geometry: plotData.grid
+                visible: plotData.gridVisible
+                pickable: false
+                materials: [ PrincipledMaterial { baseColor: plotData.gridColor; roughness: 1.0; lighting: PrincipledMaterial.NoLighting } ]
+            }
+            Model {
+                geometry: plotData.machineBounds
+                visible: plotData.machineBoundsVisible
+                pickable: false
+                materials: [ PrincipledMaterial { baseColor: plotData.boundsColor; roughness: 1.0; lighting: PrincipledMaterial.NoLighting } ]
+            }
+            Model {
+                geometry: plotData.machineTicks
+                visible: plotData.machineTicksVisible && plotData.machineBoundsVisible
+                pickable: false
+                materials: [ PrincipledMaterial { baseColor: plotData.boundsColor; roughness: 1.0; lighting: PrincipledMaterial.NoLighting } ]
+            }
         }
         Model {
             geometry: plotData.axesX
@@ -186,47 +236,13 @@ Item {
             pickable: false
             materials: [ PrincipledMaterial { baseColor: plotData.axesZColor; roughness: 1.0; lighting: PrincipledMaterial.NoLighting } ]
         }
-        Model {
-            geometry: plotData.machineBounds
-            visible: plotData.machineBoundsVisible
-            pickable: false
-            materials: [ PrincipledMaterial { baseColor: plotData.boundsColor; roughness: 1.0; lighting: PrincipledMaterial.NoLighting } ]
-        }
-        Model {
-            geometry: plotData.programBounds
-            visible: plotData.programBoundsVisible
-            pickable: false
-            materials: [ PrincipledMaterial { baseColor: plotData.boundsColor; roughness: 1.0; lighting: PrincipledMaterial.NoLighting } ]
-        }
-        Model {
-            geometry: plotData.machineTicks
-            visible: plotData.machineTicksVisible && plotData.machineBoundsVisible
-            pickable: false
-            materials: [ PrincipledMaterial { baseColor: plotData.boundsColor; roughness: 1.0; lighting: PrincipledMaterial.NoLighting } ]
-        }
-        Model {
-            geometry: plotData.programTicks
-            visible: plotData.programTicksVisible
-            pickable: false
-            materials: [ PrincipledMaterial { baseColor: plotData.boundsColor; roughness: 1.0; lighting: PrincipledMaterial.NoLighting } ]
-        }
-        Model {
-            geometry: plotData.transitions
-            pickable: false
-            materials: [ PrincipledMaterial { baseColor: plotData.transitionColor; roughness: 1.0; lighting: PrincipledMaterial.NoLighting } ]
-        }
-        Model {
-            geometry: plotData.origins
-            visible: plotData.wcsOriginsVisible
-            pickable: false
-            materials: [ PrincipledMaterial { baseColor: plotData.wcsOriginColor; roughness: 1.0; lighting: PrincipledMaterial.NoLighting } ]
-        }
         // The trail lies exactly on the program lines, so it is lifted toward the
         // camera to cover them, half as far as the highlight.
         Model {
             objectName: "trailLine"
             geometry: plotData.trail
-            position: plotData.highlightOffset.times(0.5)
+            position: plotData.workPosition.plus(plotData.highlightOffset.times(0.5))
+            rotation: plotData.workRotation
             visible: plotData.trailVisible
             pickable: false
             materials: [ PrincipledMaterial { baseColor: plotData.trailColor; roughness: 1.0; lighting: PrincipledMaterial.NoLighting } ]
@@ -238,7 +254,8 @@ Item {
             delegate: Model {
                 objectName: "highlightLine"
                 geometry: plotData.highlight
-                position: plotData.highlightOffset
+                rotation: plotData.workRotation
+                position: plotData.workPosition.plus(plotData.highlightOffset)
                           .plus(plotData.highlightRight.times(index % 3 - 1))
                           .plus(plotData.highlightUp.times(Math.floor(index / 3) - 1))
                 pickable: false
@@ -322,7 +339,9 @@ Item {
         onCountChanged: Qt.callLater(root.declutterAll)
         delegate: Text {
             objectName: "wcsOriginLabel"
-            property vector3d anchor: model.pos
+            property vector3d point: model.pos
+            property vector3d anchor: plotData.workRotation.times(point)
+                                      .plus(plotData.workPosition)
             property real stackOffset: 0
             // How far above its point the label starts.
             property real rise: height + 8
@@ -354,10 +373,16 @@ Item {
         onCountChanged: Qt.callLater(root.declutterAll)
         delegate: Text {
             objectName: "machineTickLabel"
-            property vector3d anchor: model.pos
+            property vector3d point: model.pos
+            property vector3d anchor: plotData.tableShift.plus(point)
             property real stackOffset: 0
             property real rise: height / 2
+            property bool shown: plotData.machineLabelsVisible && plotData.machineBoundsVisible
+                                 && model.tag !== plotData.endOnAxis
             property vector3d screenPos: {
+                // Follow the view and the table only while there is a use for it.
+                if (!shown)
+                    return Qt.vector3d(0, 0, 0)
                 plotData.cameraRevision
                 view3d.width
                 view3d.height
@@ -368,9 +393,7 @@ Item {
             font.pixelSize: 11
             style: Text.Outline
             styleColor: "#000000"
-            visible: plotData.machineLabelsVisible && plotData.machineBoundsVisible
-                     && model.tag !== plotData.endOnAxis
-                     && screenPos.x > -80 && screenPos.x < root.width + 80
+            visible: shown && screenPos.x > -80 && screenPos.x < root.width + 80
                      && screenPos.y > -30 && screenPos.y < root.height + 30
             x: root.keepInside(screenPos.x, width / 2, root.width)
             y: root.keepInside(screenPos.y, rise, root.height) + stackOffset
@@ -383,10 +406,17 @@ Item {
         onCountChanged: Qt.callLater(root.declutterAll)
         delegate: Text {
             objectName: "programTickLabel"
-            property vector3d anchor: model.pos
+            property vector3d point: model.pos
+            property vector3d anchor: plotData.workRotation.times(point)
+                                      .plus(plotData.workPosition)
             property real stackOffset: 0
             property real rise: height / 2
+            property bool shown: plotData.programLabelsVisible
+                                 && model.tag !== plotData.endOnAxis
             property vector3d screenPos: {
+                // Follow the view and the table only while there is a use for it.
+                if (!shown)
+                    return Qt.vector3d(0, 0, 0)
                 plotData.cameraRevision
                 view3d.width
                 view3d.height
@@ -397,9 +427,7 @@ Item {
             font.pixelSize: 11
             style: Text.Outline
             styleColor: "#000000"
-            visible: plotData.programLabelsVisible
-                     && model.tag !== plotData.endOnAxis
-                     && screenPos.x > -80 && screenPos.x < root.width + 80
+            visible: shown && screenPos.x > -80 && screenPos.x < root.width + 80
                      && screenPos.y > -30 && screenPos.y < root.height + 30
             x: root.keepInside(screenPos.x, width / 2, root.width)
             y: root.keepInside(screenPos.y, rise, root.height) + stackOffset

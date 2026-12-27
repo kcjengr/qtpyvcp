@@ -7,7 +7,7 @@ conversion in one small adapter makes the LinuxCNC parser and
 
 import numpy as np
 from PySide6.QtCore import Property, QObject, Signal, Slot
-from PySide6.QtGui import QVector3D
+from PySide6.QtGui import QQuaternion, QVector3D
 from PySide6.QtQuick3D import QQuick3DGeometry
 
 
@@ -113,6 +113,9 @@ class Quick3DPlotData(QObject):
         self._tool_mesh = None
         self._tool_position = QVector3D()
         self._tool_scale = QVector3D(1.0, 1.0, 1.0)
+        self._work_position = QVector3D()
+        self._work_rotation = QQuaternion()
+        self._table_shift = QVector3D()
         self._machine_visible = True
         self._wcs_origins_visible = True
         self._trail_visible = True
@@ -128,6 +131,7 @@ class Quick3DPlotData(QObject):
 
     colorChanged = Signal()
     toolChanged = Signal()
+    tableChanged = Signal()
     visibilityChanged = Signal()
     cameraChanged = Signal()
     endOnAxisChanged = Signal()
@@ -175,6 +179,29 @@ class Quick3DPlotData(QObject):
         if value != self._machine_visible:
             self._machine_visible = value
             self.toolChanged.emit()
+
+    @Property(QVector3D, notify=tableChanged)
+    def workPosition(self):
+        """Where the table has taken the work: the program, the work offsets
+        and the trail keep machine coordinates and are placed by this."""
+        return self._work_position
+
+    @Property(QQuaternion, notify=tableChanged)
+    def workRotation(self):
+        return self._work_rotation
+
+    @Property(QVector3D, notify=tableChanged)
+    def tableShift(self):
+        """How far the table has moved, without its rotation."""
+        return self._table_shift
+
+    def place_table(self, work_position, work_rotation, table_shift):
+        placed = work_position, work_rotation, table_shift
+        if placed != (self._work_position, self._work_rotation,
+                      self._table_shift):
+            (self._work_position, self._work_rotation,
+             self._table_shift) = placed
+            self.tableChanged.emit()
 
     def geometry(self, name):
         return self._geometries[name]

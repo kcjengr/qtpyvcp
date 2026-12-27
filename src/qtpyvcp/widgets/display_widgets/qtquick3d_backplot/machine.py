@@ -3,7 +3,8 @@
 Builds a flat list of parts from the ``MACHINE_PARTS`` YAML.  Part geometry is exposed to QML through a list model (one
 ``Model`` per row via ``Repeater3D``); because QML has no parent/child for the
 repeater rows, the nested YAML hierarchy is composed into a world transform per
-part in Python.  Rotary joints are re-composed from live joint feedback.
+part in Python.  The parts follow the machine's axes; robot arms follow live
+joint feedback.
 """
 
 import base64
@@ -24,6 +25,11 @@ try:
 except ImportError:  # standalone import (e.g. unit tests without QtPyVCP init)
     import logging
     LOG = logging.getLogger(__name__)
+
+LINEAR_AXES = ("X", "Y", "Z")
+# Each turns what the next one carries, in the order the path reader uses.
+ROTARY_AXES = ("A", "B", "C")
+AXES = LINEAR_AXES + ROTARY_AXES
 
 _AXIS_VECTOR = {
     "A": np.array((1.0, 0.0, 0.0)),
@@ -52,6 +58,13 @@ def _is_z_up(geometry):
     """True for a model drawn with Z up, like the machine: STL files are,
     glTF files have Y up by definition."""
     return geometry is not None and not geometry.property("yUp")
+
+
+def scene_pose(matrix):
+    """Position and rotation in the scene of a CNC placement matrix."""
+    scene = _world_to_scene(matrix)
+    return (QVector3D(*map(float, scene[:3, 3])),
+            MachinePartsModel._world_quaternion(scene))
 
 
 def _part_to_scene(part):
@@ -83,6 +96,7 @@ def _rgba(value):
 
 
 def _euler_matrix(rx, ry, rz):
+    """Rotation by the last three numbers of a part's ``position``."""
     rx, ry, rz = math.radians(rx), math.radians(ry), math.radians(rz)
     cx, sx = math.cos(rx), math.sin(rx)
     cy, sy = math.cos(ry), math.sin(ry)
@@ -90,16 +104,29 @@ def _euler_matrix(rx, ry, rz):
     mx = np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]])
     my = np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]])
     mz = np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])
-    return mz @ my @ mx
+    return mx @ my @ mz
 
 
-def _axis_matrix(axis, angle_deg):
-    axis = _AXIS_VECTOR.get(axis, _AXIS_VECTOR["C"])
-    a = math.radians(angle_deg)
-    c, s = math.cos(a), math.sin(a)
-    x, y, z = axis
+def moved_by(offset):
+    """Matrix that moves by *offset*."""
+    matrix = np.eye(4)
+    matrix[:3, 3] = offset
+    return matrix
+
+
+def turned_about(axis, degrees, pivot=(0.0, 0.0, 0.0)):
+    """Matrix that turns about rotary axis A, B or C through *pivot*."""
+    vector = _AXIS_VECTOR[axis]
+    radians = math.radians(degrees)
+    cosine, sine = math.cos(radians), math.sin(radians)
+    x, y, z = vector
     cross = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]])
-    return np.eye(3) * c + s * cross + (1 - c) * np.outer(axis, axis)
+    pivot = np.asarray(pivot, dtype=float)
+    matrix = np.eye(4)
+    matrix[:3, :3] = (np.eye(3) * cosine + sine * cross
+                      + (1 - cosine) * np.outer(vector, vector))
+    matrix[:3, 3] = pivot - matrix[:3, :3] @ pivot
+    return matrix
 
 
 def read_stl_triangles(path):
@@ -351,6 +378,7 @@ class _Part:
         "euler",
         "geometry",
         "joint",
+        "motion",
         "mount",
         "parent",
         "pivot",
@@ -371,6 +399,8 @@ class _Part:
         self.joint = None
         self.pivot = None
         self.parent = None
+        # How far the axes have moved the part, and where its model is drawn.
+        self.motion = np.eye(4)
         self.world = np.eye(4)
         self.visible = True
         self.type = ""
@@ -391,6 +421,7 @@ class MachinePartsModel(QAbstractListModel):
         super().__init__(parent)
         self._parts = []
         self._joint_values = None
+        self._axis_travel = {}
         self._enabled = True
         self._dh_params = {}
         self._skip_ids = ()
@@ -610,6 +641,26 @@ class MachinePartsModel(QAbstractListModel):
 
     # -- animation / visibility -------------------------------------------
 
+    @property
+    def is_robot(self):
+        """True for a robot arm, which is placed by its joints."""
+        return bool(self._dh_params)
+
+    def apply_axis_travel(self, travel):
+        """Move the parts of a machine by how far each axis takes them.
+
+        *travel* is by axis letter, see :class:`~.motion.MachineMotion`. A
+        robot arm follows its joints instead. Returns True when it moved.
+        """
+        if self._dh_params or not self._parts or travel == self._axis_travel:
+            return False
+        self._axis_travel = dict(travel)
+        self._recompute()
+        self.dataChanged.emit(self.index(0, 0),
+                              self.index(len(self._parts) - 1, 0),
+                              [self.PosRole, self.RotRole])
+        return True
+
     def apply_joint_values(self, joint_values):
         if not joint_values:
             return
@@ -729,15 +780,11 @@ class MachinePartsModel(QAbstractListModel):
             self._recompute_dh()
             return
         for part in self._parts:
-            angle = None
-            if part.axis in _AXIS_VECTOR and part.joint is not None:
-                try:
-                    angle = float(self._joint_values[int(part.joint)])
-                except (IndexError, TypeError, ValueError):
-                    angle = None
-            local = self._local_matrix(part, angle)
-            parent = part.parent.world if part.parent is not None else np.eye(4)
-            part.world = parent @ local
+            part.motion = self._axis_motion(part)
+            if part.parent is not None:
+                part.motion = part.parent.motion @ part.motion
+            # A part's own position places its model, not the parts it carries.
+            part.world = part.motion @ self._model_matrix(part)
         self._apply_spindle_position()
 
     def _recompute_dh(self):
@@ -772,10 +819,7 @@ class MachinePartsModel(QAbstractListModel):
                 if joint > tool_joint:
                     tool_joint, tool_world = joint, part.world
             else:
-                local = np.eye(4)
-                local[:3, :3] = _euler_matrix(*part.euler)
-                local[:3, 3] = part.position
-                part.world = local
+                part.world = self._model_matrix(part)
         # The INI spindle rides the deepest joint (the tool / 6th link), exactly
         # where the yaml spindle used to sit.
         if self._spindle is not None and tool_world is not None:
@@ -789,17 +833,25 @@ class MachinePartsModel(QAbstractListModel):
             return None
 
     @staticmethod
-    def _local_matrix(part, joint_angle):
-        matrix = np.eye(4)
+    def _model_matrix(part):
+        """The part's ``position``: where its model belongs with the axes at 0."""
+        matrix = moved_by(part.position)
         matrix[:3, :3] = _euler_matrix(*part.euler)
-        matrix[:3, 3] = part.position
-        if joint_angle is not None and part.pivot is not None:
-            pivot = np.asarray(part.pivot, dtype=float)
-            rotate = np.eye(4)
-            rotate[:3, :3] = _axis_matrix(part.axis, joint_angle)
-            pre = np.eye(4)
-            pre[:3, 3] = pivot
-            post = np.eye(4)
-            post[:3, 3] = -pivot
-            matrix = pre @ rotate @ post @ matrix
         return matrix
+
+    def _axis_motion(self, part):
+        """How far the part's own axis has moved it. An axis written ``-x``
+        moves it the other way."""
+        axis = part.axis.removeprefix("-")
+        travel = self._axis_travel.get(axis, 0.0)
+        if part.axis != axis:
+            travel = -travel
+        if part.type == "linear" and axis in LINEAR_AXES:
+            offset = [0.0, 0.0, 0.0]
+            offset[LINEAR_AXES.index(axis)] = travel
+            return moved_by(offset)
+        if part.type == "angular" and axis in ROTARY_AXES:
+            # Without an origin it turns about its own position.
+            return turned_about(axis, travel, part.position
+                                if part.pivot is None else part.pivot)
+        return np.eye(4)

@@ -212,14 +212,14 @@ def test_machine_parts_model_composes_and_animates():
     model = MachinePartsModel()
     model.load({
         "base": {"position": [10.0, 0.0, 0.0]},
-        "table": {"position": [0.0, 0.0, 0.0], "axis": "C", "joint": 0,
-                  "origin": [0.0, 0.0, 0.0]},
+        "table": {"position": [0.0, 0.0, 0.0], "type": "angular",
+                  "axis": "c", "origin": [0.0, 0.0, 0.0]},
     })
     assert model.rowCount() == 2
     assert model.data(model.index(0, 0), model.PosRole) == QVector3D(10.0, 0.0, 0.0)
 
     before = model.data(model.index(1, 0), model.RotRole)
-    model.apply_joint_values([90.0])
+    model.apply_axis_travel({"C": 90.0})
     after = model.data(model.index(1, 0), model.RotRole)
     assert isinstance(after, QQuaternion)
     assert after != before

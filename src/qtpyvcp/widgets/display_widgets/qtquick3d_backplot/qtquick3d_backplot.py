@@ -43,6 +43,7 @@ from .geometry import (
     map_points_to_quick3d,
     map_vector_to_quick3d,
 )
+from .motion import MachineMotion
 from .navigation import BackplotNavigation
 from .paths import (
     ROLE_NAMES,
@@ -514,6 +515,10 @@ class Qt3D0(QWidget, VCPWidget):
         # back tool, or whichever of the two the screen last asked for.
         self._lathe_plan_view = "XZ2"
         self._position = (0.0, 0.0, 0.0)
+        # What the axes move: the head, or the table with the work on it.
+        self._motion = MachineMotion()
+        # The joints that drive X, Y and Z, on a machine with a sliding table.
+        self._table_joints = None
         self._trail = deque(maxlen=4000)
         self._tip_tool = None
         self._tip_offset = (0.0,) * 9
@@ -644,6 +649,11 @@ class Qt3D0(QWidget, VCPWidget):
         if self._is_lathe and self.datasource.isBackToolLathe():
             self._lathe_plan_view = "XZ"
         self._read_isometric_direction()
+        self._motion = MachineMotion(
+            self.datasource.getAxisMotionOwners(),
+            getattr(self.datasource, "getRotaryAxisOrigins", dict)())
+        if self._motion.slides_table:
+            self._table_joints = self._read_linear_joints()
         self._seed_g92_state()
         self._seed_wcs_state()
         self._initialize_geometry()
@@ -671,6 +681,13 @@ class Qt3D0(QWidget, VCPWidget):
             self.setViewProgram("p")
         else:
             self.setViewMachine()
+
+    def _read_linear_joints(self):
+        """The joint numbers of X, Y and Z, or None when one has no joint."""
+        axes = self.datasource._info.JOINT_AXIS_DICT
+        joints = [min((joint for joint, axis in axes.items() if axis == number),
+                      default=None) for number in range(3)]
+        return None if None in joints else joints
 
     def _read_isometric_direction(self):
         """Apply [VTK] VIEW_X, VIEW_Y and VIEW_Z."""
@@ -794,7 +811,7 @@ class Qt3D0(QWidget, VCPWidget):
         return None
 
     def _apply_joint_feedback(self):
-        if self.machine_parts.rowCount() == 0:
+        if not self.machine_parts.is_robot:
             return
         status = getattr(self.datasource, "_status", None)
         stat = getattr(status, "stat", None)
@@ -840,6 +857,9 @@ class Qt3D0(QWidget, VCPWidget):
 
     def _paths_along(self, origin, direction):
         """How far each shown path's segments pass from a ray, and where along it."""
+        target = self._motion.on_work(origin + direction)
+        origin = np.asarray(self._motion.on_work(origin))
+        direction = target - origin
         for row in self.path_groups.visible_rows():
             start = np.asarray(row.local_point(origin), dtype=np.float64)
             aim = np.asarray(row.local_point(origin + direction)) - start
@@ -1097,9 +1117,10 @@ class Qt3D0(QWidget, VCPWidget):
             return (0.0,) * 9
 
     def _head_position(self):
-        """Live machine position. A plasma, laser or waterjet head is shown at
-        the height of the active work zero, level with the path."""
-        x, y, z = self._position
+        """Where the head is drawn: the live machine position, without the axes
+        that move the table. A plasma, laser or waterjet head is shown at the
+        height of the active work zero, level with the path."""
+        x, y, z = self._motion.head
         if self._is_jet:
             z = self._active_work_zero()[2]
         return x, y, z
@@ -1149,10 +1170,10 @@ class Qt3D0(QWidget, VCPWidget):
         return self._tip_offset
 
     def _tool_tip_position(self):
-        """Live machine position of the tool's tip.
+        """Where the tool's tip is drawn.
 
         The trail and the cutter bit must use this position, while the spindle
-        model stays at the raw machine position (the tool top).
+        model stays at the head's own position (the tool top).
         """
         x, y, z = self._head_position()
         if self._is_jet:
@@ -1165,8 +1186,8 @@ class Qt3D0(QWidget, VCPWidget):
         )
 
     def _update_tool_transform(self):
-        # The spindle model is the head, not the cutter: keep it at the live
-        # machine position even when no tool bit is loaded. Robot/DH assemblies
+        # The spindle model is the head, not the cutter: keep it at the head's
+        # position even when no tool bit is loaded. Robot/DH assemblies
         # position the spindle from their tool frame instead.
         if hasattr(self, "machine_parts"):
             self.machine_parts.set_spindle_position(self._head_position())
@@ -1542,7 +1563,9 @@ class Qt3D0(QWidget, VCPWidget):
         still highlighted.
         """
         program_bounds = self.path_groups.world_bounds(self.path_groups.rows())
-        boxes = [b for b in (program_bounds, self._machine_bounds) if b]
+        boxes = [b for b in (
+            self._motion.drawn_work_box(program_bounds),
+            self._motion.drawn_limits_box(self._machine_bounds)) if b]
         # The arm/tool can reach outside the Cartesian limits, so include the
         # machine-parts extent or the clip planes eat it front and back.
         if getattr(self, "machine_parts", None) is not None:
@@ -2112,19 +2135,41 @@ class Qt3D0(QWidget, VCPWidget):
         else:
             self.plot_data.trail.replace(np.zeros((0, 3), dtype=np.float32))
 
+    def _axis_position(self, position):
+        """Where the axes are for a position reported by LinuxCNC.
+
+        Kinematics that hold the tool point report that point, which is not
+        where X, Y and Z are. A sliding table is drawn where its joints are.
+        """
+        if self._table_joints is None:
+            return position
+        joints = (self._stat.joint_actual_position if self._use_actual_position
+                  else self._stat.joint_position)
+        return (*(joints[joint] for joint in self._table_joints), *position[3:])
+
+    def _place_table(self):
+        """Draw the table, the head and the work where the axes have moved them."""
+        self.plot_data.place_table(
+            *machine.scene_pose(self._motion.work),
+            map_vector_to_quick3d(self._motion.shift))
+        if (self.machine_parts.apply_axis_travel(self._motion.travel)
+                or self._motion.moves_table):
+            self._update_clip_reference()
+
     def update_position(self, position):
         if self._designer or position is None:
             return
-        x, y, z = map(float, position[:3])
-        self._position = (x, y, z)
+        self._position = tuple(map(float, position[:3]))
+        if self._motion.move_to(self._axis_position(position)):
+            self._place_table()
         self._update_tool_transform()
         self._update_floating_anchor()
         self._apply_joint_feedback()
         if self._breadcrumbs_enabled:
             # Breadcrumbs follow the cutter tip, not the spindle/tool top.
             # Snap to the active program segment to suppress following-error
-            # wander at speed.
-            tip = self._tool_tip_position()
+            # wander at speed. The trail is on the work and moves with it.
+            tip = self._motion.on_work(self._tool_tip_position())
             if self._trail and self._tip_offset != self._trail_tip_offset:
                 # Another tool, or another length: the tip did not travel there.
                 self._trail.append(None)
@@ -2148,8 +2193,13 @@ class Qt3D0(QWidget, VCPWidget):
             return self._lathe_plan_view
         return self._active_view if self._active_view in FLAT_VIEWS else "P"
 
+    def _drawn_program_box(self):
+        """The box of the program, or of the machine without one, as drawn."""
+        return (self._motion.drawn_work_box(self._program_bounds)
+                or self._motion.drawn_limits_box(self._machine_bounds))
+
     def _active_center(self):
-        bounds = self._program_bounds or self._machine_bounds
+        bounds = self._drawn_program_box()
         if bounds is None:
             return (0.0, 0.0, 0.0)
         return tuple((bounds[i] + bounds[i + 1]) / 2.0 for i in (0, 2, 4))
@@ -2194,13 +2244,14 @@ class Qt3D0(QWidget, VCPWidget):
         self._sync_machine_bounds()
         view = self._facing_view()
         self._active_view = "M"
-        self.rig.fit_bounds(self._machine_bounds, view=view)
+        self.rig.fit_bounds(
+            self._motion.drawn_limits_box(self._machine_bounds), view=view)
 
     @Slot()
     def setViewPath(self):
         """Look at the active work zero without changing the zoom."""
         self.rig.set_view(self._lathe_plan_view if self._is_lathe else "P",
-                          self._active_work_zero())
+                          self._motion.drawn(self._active_work_zero()))
 
     def _active_work_zero(self):
         index = self._active_wcs_index
@@ -2215,8 +2266,7 @@ class Qt3D0(QWidget, VCPWidget):
         view = str(view or "p").upper()
         if view == "P" or view not in VIEW_DIRECTIONS:
             view = self._facing_view()
-        self.rig.fit_bounds(self._program_bounds or self._machine_bounds,
-                            view=view)
+        self.rig.fit_bounds(self._drawn_program_box(), view=view)
         self.clearLivePlot()
 
     def _show_loaded_program(self):
@@ -2225,7 +2275,7 @@ class Qt3D0(QWidget, VCPWidget):
             self.setViewProgram(self._program_view_name)
             return
         self._sync_machine_bounds()
-        self.rig.fit_bounds(self._program_bounds or self._machine_bounds)
+        self.rig.fit_bounds(self._drawn_program_box())
         self.clearLivePlot()
 
     @Slot()
