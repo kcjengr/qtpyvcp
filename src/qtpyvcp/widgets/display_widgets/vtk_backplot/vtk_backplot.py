@@ -288,6 +288,7 @@ class VTKBackPlot(QVTKRenderWindowInteractor, VCPWidget, BaseBackPlot):
 
         self._lathe_mode = (lathe_val not in ["0", "false", "no", "n", ""]) or (back_tool_val not in ["0", "false", "no", "n", ""])
         self._back_tool_lathe = back_tool_val not in ["0", "false", "no", "n", ""]
+        self._lathe_plan_view = 'XZ' if self._back_tool_lathe else 'XZ2'
         
         # Keyboard jogging is handled at the global level.
         if self._datasource.getKeyboardJog().lower() in ['true', '1', 't', 'y', 'yes']:
