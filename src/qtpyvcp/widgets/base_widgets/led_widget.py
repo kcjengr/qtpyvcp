@@ -18,9 +18,10 @@ class LEDWidget(QWidget):
         self._state = True
         self._flashing = False
         self._flashRate = 200
+        self._flashLit = True
 
         self._timer = QTimer()
-        self._timer.timeout.connect(self.toggleState)
+        self._timer.timeout.connect(self._flash)
 
         self.setDiameter(self._diameter)
 
@@ -51,7 +52,11 @@ class LEDWidget(QWidget):
         # ensure the border/halo is same color as gradient
         draw_color = QColor(self._color)
 
-        if not self._state:
+        # flashing does not change the state, so the light is right when it stops
+        flashing = self._flashRate > 0 and self._flashing
+        lit = self._flashLit if flashing else self._state
+
+        if not lit:
             # cut to black @ 70% for darker effect
             draw_color = QColor(Qt.black)
 
@@ -68,7 +73,7 @@ class LEDWidget(QWidget):
         painter.setBrush(brush)
         painter.drawEllipse(int(x) + 1, int(y) + 1, int(self._diameter) - 2, int(self._diameter) - 2)
 
-        if self._flashRate > 0 and self._flashing:
+        if flashing:
             self._timer.start(self._flashRate)
         else:
             self._timer.stop()
@@ -119,6 +124,10 @@ class LEDWidget(QWidget):
     @Slot()
     def toggleState(self):
         self._state = not self._state
+        self.update()
+
+    def _flash(self):
+        self._flashLit = not self._flashLit
         self.update()
 
     def isFlashing(self):

@@ -128,7 +128,9 @@ class HALLEDButton(QPushButton):
             hal_pin = hal_status.getHALPin(flash_pin_name)
         except ValueError:
             return
-        hal_pin.connect(self.updateState)
+        hal_pin.connect(self.updateFlashing)
+        # The pin only reports changes, so start from what it is now.
+        self.updateFlashing(hal_pin.value)
 
 
     @Property(str, freset=reset_to('pinName', ''))
