@@ -35,7 +35,7 @@ from qtpyvcp.utilities.config_loader import load_config_files
 
 # import pydevd;pydevd.settrace()
 
-PREPROC_VERSION = '00.30'
+PREPROC_VERSION = '00.31'
 
 INI = linuxcnc.ini(os.environ['INI_FILE_NAME'])
 preprocessor_log_name = normalizePath(path='gcode_preprocessor.log', base=os.getenv('CONFIG_DIR', '~/'))
@@ -65,6 +65,15 @@ LOG.info("Initialising ExceptionHook.")
 # Set over arching converstion fact. All thinking and calcs are in mm so need
 # convert and arbirary values to bannas when they are in use
 UNITS, PRECISION, UNITS_PER_MM = ['in',6,25.4] if INI.find('TRAJ', 'LINEAR_UNITS') == 'inch' else ['mm',4,1]
+
+# LinuxCNC keeps the work offsets (#5221...) in machine units, but G10 reads its
+# numbers in the units that are active when it runs, G20 or G21. That can differ
+# from the machine units, before the loaded program as well as after it. This
+# G-code expression is the factor from the one to the other.
+if (INI.find('TRAJ', 'LINEAR_UNITS') or '').strip().lower() in ('inch', 'in', 'imperial'):
+    MACHINE_TO_ACTIVE_UNITS = '[#<_imperial> + #<_metric> * 25.4]'
+else:
+    MACHINE_TO_ACTIVE_UNITS = '[#<_metric> + #<_imperial> / 25.4]'
 
 # force the python HAL lib to load/init. Not doing this causes a silent "crash"
 # when trying to set a hal pin
@@ -1555,6 +1564,14 @@ class PreProcessor:
                                     next.type = Commands.REMOVE
                                     break
                             
+                        elif None in (self.active_thickness, self.active_feedrate):
+                            # The material thickness and the cut feed of a smart
+                            # hole come from the cut process. Without one, the
+                            # hole is cut the way the program has it.
+                            LOG.warning("No cut process selected in the program. Smart Hole processing skipped.")
+                            line.is_hole = False
+                            line.hole_builder = None
+                            line.comment = f'{line.comment} (No cut process selected.  Smart Hole processing skipped.)'.strip()
                         elif (diameter <= self.active_thickness * thickness_ratio) or \
                            (diameter <= max_hole_size):
                             LOG.debug("Build a normal hole using UI params")
@@ -1649,9 +1666,12 @@ class PreProcessor:
         self._parsed.append(CodeLine( '(--------------------------------------------------)', parent=self))
         # Build inputs for scale, tiles, flip, mirror and rotation
         self._parsed.append(CodeLine( ';inputs', parent=self))
-        self._parsed.append(CodeLine( '#<ucs_x_offset> = [#5221 + [[#5220-1] * 20]]', parent=self))
-        self._parsed.append(CodeLine( '#<ucs_y_offset> = [#5222 + [[#5220-1] * 20]]', parent=self))
-        self._parsed.append(CodeLine( '#<ucs_r_offset> = [#5230 + [[#5220-1] * 20]]', parent=self))
+        # The work offset that is active when the program starts, 1 for G54 to 9 for
+        # G59.3. The offsets of each one are 20 parameters after those of the last.
+        self._parsed.append(CodeLine( '#<ucs_index> = #5220', parent=self))
+        self._parsed.append(CodeLine( '#<ucs_x_offset> = #[5221 + [[#<ucs_index>-1] * 20]]', parent=self))
+        self._parsed.append(CodeLine( '#<ucs_y_offset> = #[5222 + [[#<ucs_index>-1] * 20]]', parent=self))
+        self._parsed.append(CodeLine( '#<ucs_r_offset> = #[5230 + [[#<ucs_index>-1] * 20]]', parent=self))
         self._parsed.append(CodeLine( f'#<array_x_offset> = {hal.get_value("qtpyvcp.column-separation.out")}', parent=self))
         self._parsed.append(CodeLine( f'#<array_y_offset> = {hal.get_value("qtpyvcp.row-separation.out")}', parent=self))
         self._parsed.append(CodeLine( f'#<array_columns> = {hal.get_value("qtpyvcp.tile-columns.out")}', parent=self))
@@ -1691,7 +1711,7 @@ class PreProcessor:
         self._parsed.append(CodeLine( '#<shape_x_start> = [[#<this_col> * #<x_cos>] - [#<this_row> * #<y_sin>] + #<blk_x_offset>]', parent=self))
         self._parsed.append(CodeLine( '#<shape_y_start> = [[#<this_row> * #<y_cos>] + [#<this_col> * #<x_sin>] + #<blk_y_offset>]', parent=self))
         self._parsed.append(CodeLine( '#<blk_angle> = [#<shape_angle> + #<array_rot>]', parent=self))
-        self._parsed.append(CodeLine( 'G10 L2 P0 X#<shape_x_start> Y#<shape_y_start> R#<blk_angle>', parent=self))     
+        self._parsed.append(CodeLine( f'G10 L2 P#<ucs_index> X[#<shape_x_start> * {MACHINE_TO_ACTIVE_UNITS}] Y[#<shape_y_start> * {MACHINE_TO_ACTIVE_UNITS}] R#<blk_angle>', parent=self))
         
         # setup any global default modal groups that we need to be aware of
         self.set_active_g_modal('G91.1')
@@ -1737,7 +1757,7 @@ class PreProcessor:
             if line.type in [Commands.COMMENT, Commands.MAGIC_MATERIAL]:
                 out = line.comment
                 if out == ';end post-amble':
-                    out += """
+                    out += f"""
                     
 #<this_col> = [#<this_col> + 1]
 o<count> if [#<this_col> EQ #<array_columns>]
@@ -1746,7 +1766,7 @@ o<count> if [#<this_col> EQ #<array_columns>]
 o<count> endif
 o<loop> endwhile
 
-G10 L2 P0 X[#<ucs_x_offset> * 1] Y[#<ucs_y_offset> * 1] R#<ucs_r_offset>
+G10 L2 P#<ucs_index> X[#<ucs_x_offset> * {MACHINE_TO_ACTIVE_UNITS}] Y[#<ucs_y_offset> * {MACHINE_TO_ACTIVE_UNITS}] R#<ucs_r_offset>
                     """
             elif line.type is Commands.OTHER:
                 # Other at the moment means not recognised
