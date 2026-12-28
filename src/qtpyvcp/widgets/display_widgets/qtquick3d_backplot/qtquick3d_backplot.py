@@ -176,14 +176,12 @@ class QuickCameraRig:
     def _clip_planes(self):
         eye = max(self._offset.length(), 1e-6)
         radius = self._scene_radius if self._scene_radius else max(eye * 0.5, 1.0)
-        # Generous window: the near plane is pulled well in front of the scene
-        # and the far plane well behind it, so orbiting/zooming never clips the
-        # front or back of the arm.
-        near = eye - radius * 2.5
-        if near <= 0.0 or near > eye * 0.5:
-            near = max(radius * 1e-3, eye * 1e-3, 1e-4)
-        far = max(eye + radius * 10.0, near + radius * 10.0,
-                  eye * 8.0, near * 100.0)
+        # The scene lies within `radius` of the view centre. Keep the near
+        # plane as large as safely possible and the far plane proportional to
+        # the camera distance: a tiny near/far ratio destroys depth-buffer
+        # precision and makes near-coplanar material layers z-fight.
+        near = max(eye - radius * 1.5, eye * 0.01, 1e-3)
+        far = eye + radius * 1.5
         return near, far
 
     def _apply(self):

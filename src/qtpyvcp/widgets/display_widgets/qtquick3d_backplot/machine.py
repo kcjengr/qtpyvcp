@@ -207,19 +207,6 @@ def _flat_normals(triangles):
     return np.repeat(normals / lengths, 3, axis=0)
 
 
-def _smooth_normals(vertices, indices):
-    """Area-weighted vertex normals from an indexed triangle mesh."""
-    triangles = np.asarray(indices, dtype=np.int64).reshape(-1, 3)
-    p0, p1, p2 = vertices[triangles[:, 0]], vertices[triangles[:, 1]], vertices[triangles[:, 2]]
-    face = np.cross(p1 - p0, p2 - p0)
-    normals = np.zeros_like(vertices, dtype=np.float64)
-    for corner in range(3):
-        np.add.at(normals, triangles[:, corner], face)
-    lengths = np.linalg.norm(normals, axis=1, keepdims=True)
-    lengths[lengths == 0.0] = 1.0
-    return (normals / lengths).astype(np.float32)
-
-
 def _stl_geometry(path):
     triangles = read_stl_triangles(path)
     if triangles is None or len(triangles) == 0:
@@ -232,9 +219,8 @@ def _stl_geometry(path):
 #
 # Qt Quick 3D resolves ``Model.source`` only to ``.mesh`` (or built-ins) at
 # runtime, so ``.glb``/``.gltf`` from the Blender addon are parsed here into a
-# ``QQuick3DGeometry``.  Positions and indices of the default scene are read;
-# node world transforms are baked in and normals are left out (the parts render
-# unlit).
+# ``QQuick3DGeometry``.  Positions and indices of the default scene are read,
+# node world transforms are baked in, and flat per-face normals are derived.
 
 _COMPONENT_DTYPE = {5120: "i1", 5121: "u1", 5122: "i2", 5123: "u2",
                     5125: "u4", 5126: "f4"}
@@ -358,8 +344,13 @@ def _gltf_geometry(path):
         return None
     vertices = np.concatenate(positions)
     combined = np.concatenate(indices)
-    normals = _smooth_normals(vertices.astype(np.float64), combined)
-    geometry = _geometry_from_arrays(vertices, combined, normals=normals)
+    # These meshes share vertices across hard edges (e.g. a cylinder wall and
+    # its end caps).  Averaging normals over the shared index ring tilts the
+    # normals wildly and shows up as dark vertical streaks in the shading, so
+    # expand to per-face vertices with flat normals like the STL loader.
+    triangles = vertices[combined.reshape(-1, 3)].astype(np.float64)
+    geometry = _geometry_from_arrays(
+        triangles.reshape(-1, 3), normals=_flat_normals(triangles))
     if geometry is not None:
         geometry.setProperty("yUp", True)
     return geometry

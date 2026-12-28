@@ -134,16 +134,16 @@ Item {
         PerspectiveCamera {
             id: perspectiveCamera
             objectName: "perspectiveCamera"
-            clipNear: 0.01
-            clipFar: 1000000
+            clipNear: 1.0
+            clipFar: 100000
             fieldOfView: 35
         }
 
         OrthographicCamera {
             id: orthographicCamera
             objectName: "orthographicCamera"
-            clipNear: 0.01
-            clipFar: 1000000
+            clipNear: 1.0
+            clipFar: 100000
             horizontalMagnification: plotData.orthoMagnification
             verticalMagnification: plotData.orthoMagnification
         }
