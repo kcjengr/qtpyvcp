@@ -39,7 +39,7 @@ def _spindle_ok(speed=None, spindle=0, widget=None):
     elif STAT.task_mode == linuxcnc.MODE_AUTO:
         ok = False
         msg = "Mode must be MAN or MDI"
-    elif len(widget.rules) > 2:  # check if widget has enable rules
+    elif not hasattr(widget, 'setActionOk') and len(widget.rules) > 2:  # check if widget has enable rules
         # print(widget)
         rule_list = json.loads(widget.rules)
         for rule in rule_list:
