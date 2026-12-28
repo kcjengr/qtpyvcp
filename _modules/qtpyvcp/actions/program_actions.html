@@ -411,15 +411,8 @@
         <span class="n">STAT</span><span class="o">.</span><span class="n">feed_hold_enabled</span><span class="p">,</span>
     <span class="p">)</span>
 
-    <span class="c1"># MDI exception path: cycle-start is often used by operators as "resume" while</span>
-    <span class="c1"># running queued MDI lines; in this case prefer clearing feed hold over AUTO start.</span>
-    <span class="k">if</span> <span class="n">STAT</span><span class="o">.</span><span class="n">task_mode</span> <span class="o">==</span> <span class="n">linuxcnc</span><span class="o">.</span><span class="n">MODE_MDI</span> <span class="ow">and</span> <span class="n">STAT</span><span class="o">.</span><span class="n">feed_hold_enabled</span><span class="p">:</span>
-        <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"program.run: clearing feed hold in MDI mode"</span><span class="p">)</span>
-        <span class="n">CMD</span><span class="o">.</span><span class="n">set_feed_hold</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">mdi_exec</span> <span class="ow">and</span> <span class="p">(</span><span class="n">STAT</span><span class="o">.</span><span class="n">paused</span> <span class="ow">or</span> <span class="n">interp_paused</span><span class="p">):</span>
-            <span class="n">CMD</span><span class="o">.</span><span class="n">auto</span><span class="p">(</span><span class="n">linuxcnc</span><span class="o">.</span><span class="n">AUTO_RESUME</span><span class="p">)</span>
-        <span class="k">return</span>
-
+    <span class="c1"># Cycle start is also "resume" for a paused MDI command. STAT.feed_hold_enabled</span>
+    <span class="c1"># does not tell that: it is M53, whether the motion.feed-hold pin is obeyed.</span>
     <span class="k">if</span> <span class="n">mdi_exec</span> <span class="ow">and</span> <span class="p">(</span><span class="n">STAT</span><span class="o">.</span><span class="n">paused</span> <span class="ow">or</span> <span class="n">interp_paused</span><span class="p">):</span>
         <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"program.run: attempting MDI resume path"</span><span class="p">)</span>
         <span class="n">CMD</span><span class="o">.</span><span class="n">auto</span><span class="p">(</span><span class="n">linuxcnc</span><span class="o">.</span><span class="n">AUTO_RESUME</span><span class="p">)</span>
@@ -459,7 +452,7 @@
     <span class="n">interp_paused</span> <span class="o">=</span> <span class="n">STAT</span><span class="o">.</span><span class="n">interp_state</span> <span class="o">==</span> <span class="n">linuxcnc</span><span class="o">.</span><span class="n">INTERP_PAUSED</span>
     <span class="n">mdi_resume_ready</span> <span class="o">=</span> <span class="p">(</span>
         <span class="n">STAT</span><span class="o">.</span><span class="n">task_mode</span> <span class="o">==</span> <span class="n">linuxcnc</span><span class="o">.</span><span class="n">MODE_MDI</span>
-        <span class="ow">and</span> <span class="p">(</span><span class="n">STAT</span><span class="o">.</span><span class="n">feed_hold_enabled</span> <span class="ow">or</span> <span class="n">STAT</span><span class="o">.</span><span class="n">paused</span> <span class="ow">or</span> <span class="n">interp_paused</span><span class="p">)</span>
+        <span class="ow">and</span> <span class="p">(</span><span class="n">STAT</span><span class="o">.</span><span class="n">paused</span> <span class="ow">or</span> <span class="n">interp_paused</span><span class="p">)</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">STAT</span><span class="o">.</span><span class="n">estop</span><span class="p">:</span>
