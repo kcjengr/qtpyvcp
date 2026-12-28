@@ -240,52 +240,60 @@ class BackplotPlaceholder(QWidget):
     # nav-helper camera-gizmo qproperties (mirrored by the real widget when a
     # Designer placeholder is replaced).
     @staticmethod
-    def _nav_prop(qt_type, key):
+    def _nav_prop(qt_type, key, default):
         def _get(self):
-            return self._nav_helper_props.get(key)
+            value = self._nav_helper_props.get(key)
+            if value is None:
+                return default() if callable(default) else default
+            return value
 
         def _set(self, value):
             self._nav_helper_props[key] = value
 
         def _reset(self):
-            # Back to "not set", the fresh state, which the gizmo config
-            # fills with its own default. See reset_to() in base_widget for
-            # why every Property needs a reset function.
+            # Back to the default value (stored sparsely as "not set").
+            # See reset_to() in base_widget for why every Property needs a
+            # reset function.
             self._nav_helper_props.pop(key, None)
 
         return Property(qt_type, _get, _set, freset=_reset)
 
-    navHelperEnabled = _nav_prop(bool, "enabled")
-    navHelperAnimate = _nav_prop(bool, "animate")
-    navHelperShouldResetCamera = _nav_prop(bool, "should_reset_camera")
-    navHelperKeyActivation = _nav_prop(str, "key_activation")
-    navHelperAnchor = _nav_prop(str, "anchor")
-    navHelperPadding = _nav_prop(QSize, "padding")
-    navHelperSize = _nav_prop(QSize, "size")
-    navHelperTotalLength = _nav_prop(float, "total_length")
-    navHelperHandleSize = _nav_prop(float, "handle_size")
-    navHelperNormalizedHandleDia = _nav_prop(float, "normalized_handle_dia")
-    navHelperContainerVisibility = _nav_prop(bool, "container_visibility")
-    navHelperDragable = _nav_prop(bool, "dragable")
-    navHelperPickable = _nav_prop(bool, "pickable")
-    navHelperShaftResolution = _nav_prop(int, "shaft_resolution")
-    navHelperHandleResolution = _nav_prop(int, "handle_resolution")
-    navHelperXAxisColor = _nav_prop(QColor, "x_axis_color")
-    navHelperYAxisColor = _nav_prop(QColor, "y_axis_color")
-    navHelperZAxisColor = _nav_prop(QColor, "z_axis_color")
+    navHelperEnabled = _nav_prop(bool, "enabled", False)
+    navHelperAnimate = _nav_prop(bool, "animate", False)
+    navHelperShouldResetCamera = _nav_prop(bool, "should_reset_camera", False)
+    navHelperKeyActivation = _nav_prop(str, "key_activation", "")
+    navHelperAnchor = _nav_prop(str, "anchor", "lower-left")
+    navHelperPadding = _nav_prop(QSize, "padding", lambda: QSize(12, 12))
+    navHelperSize = _nav_prop(QSize, "size", lambda: QSize(96, 96))
+    navHelperTotalLength = _nav_prop(float, "total_length", 0.0)
+    navHelperHandleSize = _nav_prop(float, "handle_size", 0.0)
+    navHelperNormalizedHandleDia = _nav_prop(float, "normalized_handle_dia", 0.0)
+    navHelperContainerVisibility = _nav_prop(bool, "container_visibility", False)
+    navHelperDragable = _nav_prop(bool, "dragable", False)
+    navHelperPickable = _nav_prop(bool, "pickable", True)
+    navHelperShaftResolution = _nav_prop(int, "shaft_resolution", 0)
+    navHelperHandleResolution = _nav_prop(int, "handle_resolution", 0)
+    navHelperXAxisColor = _nav_prop(QColor, "x_axis_color",
+                                    lambda: QColor(255, 60, 60))
+    navHelperYAxisColor = _nav_prop(QColor, "y_axis_color",
+                                    lambda: QColor(60, 220, 60))
+    navHelperZAxisColor = _nav_prop(QColor, "z_axis_color",
+                                    lambda: QColor(80, 120, 255))
     # show/hide + extra behavior knobs
-    navHelperHandleVisibility = _nav_prop(bool, "handle_visibility")
-    navHelperLabelsVisible = _nav_prop(bool, "labels_visible")
-    navHelperLabels = _nav_prop("QStringList", "labels")
-    navHelperAxisColor = _nav_prop(QColor, "axis_color")
+    navHelperHandleVisibility = _nav_prop(bool, "handle_visibility", False)
+    navHelperLabelsVisible = _nav_prop(bool, "labels_visible", True)
+    navHelperLabels = _nav_prop("QStringList", "labels",
+                                lambda: ["X", "Y", "Z"])
+    navHelperAxisColor = _nav_prop(QColor, "axis_color",
+                                   lambda: QColor("#b8c2cc"))
     navHelperContainerCircumferentialResolution = _nav_prop(
-        int, "container_circumferential_resolution")
+        int, "container_circumferential_resolution", 0)
     navHelperContainerRadialResolution = _nav_prop(
-        int, "container_radial_resolution")
-    navHelperAnimatorTotalFrames = _nav_prop(int, "animator_total_frames")
-    navHelperProcessEvents = _nav_prop(bool, "process_events")
-    navHelperManagesCursor = _nav_prop(bool, "manages_cursor")
-    navHelperPriority = _nav_prop(float, "priority")
+        int, "container_radial_resolution", 0)
+    navHelperAnimatorTotalFrames = _nav_prop(int, "animator_total_frames", 0)
+    navHelperProcessEvents = _nav_prop(bool, "process_events", False)
+    navHelperManagesCursor = _nav_prop(bool, "manages_cursor", False)
+    navHelperPriority = _nav_prop(float, "priority", 0.0)
 
 
 from .notification_widget import NotificationWidget

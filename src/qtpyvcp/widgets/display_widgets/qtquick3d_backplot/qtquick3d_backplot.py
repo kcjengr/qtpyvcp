@@ -2757,9 +2757,12 @@ class Qt3D0(QWidget, VCPWidget):
         self._sync_nav_helper()
 
     @staticmethod
-    def _nav_prop(qt_type, key):
+    def _nav_prop(qt_type, key, default):
         def getter(self):
-            return self._nav_helper_props.get(key)
+            value = self._nav_helper_props.get(key)
+            if value is None:
+                return default() if callable(default) else default
+            return value
 
         def setter(self, value):
             self._nav_helper_props[key] = value
@@ -2773,30 +2776,32 @@ class Qt3D0(QWidget, VCPWidget):
 
     # Retained for panels and helper widgets. Values are retained
     # for panels and helper widgets that configure these through Designer.
-    navHelperEnabled = _nav_prop(bool, "enabled")
-    navHelperAnimate = _nav_prop(bool, "animate")
-    navHelperShouldResetCamera = _nav_prop(bool, "should_reset_camera")
-    navHelperKeyActivation = _nav_prop(str, "key_activation")
-    navHelperAnchor = _nav_prop(str, "anchor")
-    navHelperPadding = _nav_prop(QSize, "padding")
-    navHelperSize = _nav_prop(QSize, "size")
-    navHelperTotalLength = _nav_prop(float, "total_length")
-    navHelperHandleSize = _nav_prop(float, "handle_size")
-    navHelperNormalizedHandleDia = _nav_prop(float, "normalized_handle_dia")
-    navHelperContainerVisibility = _nav_prop(bool, "container_visibility")
-    navHelperDragable = _nav_prop(bool, "dragable")
-    navHelperPickable = _nav_prop(bool, "pickable")
-    navHelperShaftResolution = _nav_prop(int, "shaft_resolution")
-    navHelperHandleResolution = _nav_prop(int, "handle_resolution")
-    navHelperHandleVisibility = _nav_prop(bool, "handle_visibility")
-    navHelperLabelsVisible = _nav_prop(bool, "labels_visible")
-    navHelperLabels = _nav_prop("QStringList", "labels")
-    navHelperAxisColor = _nav_prop(QColor, "axis_color")
+    navHelperEnabled = _nav_prop(bool, "enabled", False)
+    navHelperAnimate = _nav_prop(bool, "animate", False)
+    navHelperShouldResetCamera = _nav_prop(bool, "should_reset_camera", False)
+    navHelperKeyActivation = _nav_prop(str, "key_activation", "")
+    navHelperAnchor = _nav_prop(str, "anchor", "lower-left")
+    navHelperPadding = _nav_prop(QSize, "padding", lambda: QSize(12, 12))
+    navHelperSize = _nav_prop(QSize, "size", lambda: QSize(96, 96))
+    navHelperTotalLength = _nav_prop(float, "total_length", 0.0)
+    navHelperHandleSize = _nav_prop(float, "handle_size", 0.0)
+    navHelperNormalizedHandleDia = _nav_prop(float, "normalized_handle_dia", 0.0)
+    navHelperContainerVisibility = _nav_prop(bool, "container_visibility", False)
+    navHelperDragable = _nav_prop(bool, "dragable", False)
+    navHelperPickable = _nav_prop(bool, "pickable", True)
+    navHelperShaftResolution = _nav_prop(int, "shaft_resolution", 0)
+    navHelperHandleResolution = _nav_prop(int, "handle_resolution", 0)
+    navHelperHandleVisibility = _nav_prop(bool, "handle_visibility", False)
+    navHelperLabelsVisible = _nav_prop(bool, "labels_visible", True)
+    navHelperLabels = _nav_prop("QStringList", "labels",
+                                lambda: ["X", "Y", "Z"])
+    navHelperAxisColor = _nav_prop(QColor, "axis_color",
+                                   lambda: QColor("#b8c2cc"))
     navHelperContainerCircumferentialResolution = _nav_prop(
-        int, "container_circumferential_resolution")
+        int, "container_circumferential_resolution", 0)
     navHelperContainerRadialResolution = _nav_prop(
-        int, "container_radial_resolution")
-    navHelperAnimatorTotalFrames = _nav_prop(int, "animator_total_frames")
-    navHelperProcessEvents = _nav_prop(bool, "process_events")
-    navHelperManagesCursor = _nav_prop(bool, "manages_cursor")
-    navHelperPriority = _nav_prop(float, "priority")
+        int, "container_radial_resolution", 0)
+    navHelperAnimatorTotalFrames = _nav_prop(int, "animator_total_frames", 0)
+    navHelperProcessEvents = _nav_prop(bool, "process_events", False)
+    navHelperManagesCursor = _nav_prop(bool, "manages_cursor", False)
+    navHelperPriority = _nav_prop(float, "priority", 0.0)
