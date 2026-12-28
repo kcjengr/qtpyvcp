@@ -235,7 +235,7 @@
     <span class="n">DEFAULT_RULE_PROPERTY</span> <span class="o">=</span> <span class="s1">'None'</span>
     <span class="n">RULE_PROPERTIES</span> <span class="o">=</span> <span class="p">{</span>
         <span class="s1">'None'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'None'</span><span class="p">,</span> <span class="kc">None</span><span class="p">],</span>
-        <span class="s1">'Enable'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'setEnabled'</span><span class="p">,</span> <span class="nb">bool</span><span class="p">],</span>
+        <span class="s1">'Enable'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'setRuleEnabled'</span><span class="p">,</span> <span class="nb">bool</span><span class="p">],</span>
         <span class="s1">'Visible'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'setVisible'</span><span class="p">,</span> <span class="nb">bool</span><span class="p">],</span>
         <span class="s1">'Style Class'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'setStyleClass'</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span>
         <span class="s1">'Style Sheet'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'setStyleSheet'</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span>
@@ -518,6 +518,13 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_rules</span> <span class="o">=</span> <span class="n">rules</span> <span class="ow">or</span> <span class="s1">'[]'</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">registerRules</span><span class="p">()</span>
 
+<div class="viewcode-block" id="VCPBaseWidget.setRuleEnabled">
+<a class="viewcode-back" href="../../../../widgets/base_widget.html#qtpyvcp.widgets.base_widgets.base_widget.VCPBaseWidget.setRuleEnabled">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setRuleEnabled</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">enabled</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Called by an Enable rule with the result of its expression."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">setEnabled</span><span class="p">(</span><span class="n">enabled</span><span class="p">)</span></div>
+
+
     <span class="k">def</span><span class="w"> </span><span class="nf">registerRules</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">rules</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_rules</span><span class="p">)</span>
         <span class="n">params</span> <span class="o">=</span> <span class="n">read_parameter_values</span><span class="p">()</span>
@@ -678,11 +685,42 @@
         <span class="s1">'Checked'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'setChecked'</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]</span>
     <span class="p">})</span>
 
+    <span class="c1"># A button can be held back by its Enable rule and by the action it</span>
+    <span class="c1"># triggers. It is enabled only while both allow it.</span>
+    <span class="n">_rule_enabled</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">_action_ok</span> <span class="o">=</span> <span class="kc">None</span>
+
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">VCPButton</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">status</span> <span class="o">=</span> <span class="n">getPlugin</span><span class="p">(</span><span class="s1">'status'</span><span class="p">)</span>
         <span class="c1"># stop focus that will interfere with keyboard jog</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setFocusPolicy</span><span class="p">(</span><span class="n">Qt</span><span class="o">.</span><span class="n">FocusPolicy</span><span class="o">.</span><span class="n">NoFocus</span><span class="p">)</span>
+
+<div class="viewcode-block" id="VCPButton.setActionOk">
+<a class="viewcode-back" href="../../../../widgets/base_widget.html#qtpyvcp.widgets.base_widgets.base_widget.VCPButton.setActionOk">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setActionOk</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">action_ok</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Give the button the check of the action it triggers.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            action_ok (callable) : Takes no arguments, checks whether the action</span>
+<span class="sd">                is possible now and calls ``setEnabled`` with the answer.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_action_ok</span> <span class="o">=</span> <span class="n">action_ok</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">setEnabled</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">enabled</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">(</span><span class="n">VCPButton</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">setEnabled</span><span class="p">(</span><span class="nb">bool</span><span class="p">(</span><span class="n">enabled</span><span class="p">)</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rule_enabled</span><span class="p">)</span>
+
+<div class="viewcode-block" id="VCPButton.setRuleEnabled">
+<a class="viewcode-back" href="../../../../widgets/base_widget.html#qtpyvcp.widgets.base_widgets.base_widget.VCPButton.setRuleEnabled">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setRuleEnabled</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">enabled</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_rule_enabled</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">enabled</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rule_enabled</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_action_ok</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># The rule no longer holds the button back, so the action decides.</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_action_ok</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">setEnabled</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_rule_enabled</span><span class="p">)</span></div>
+
 
     <span class="k">def</span><span class="w"> </span><span class="nf">mousePressEvent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
         <span class="c1"># Test for UI LOCK and consume event but do nothing if LOCK in place</span>

@@ -238,6 +238,12 @@ selector:  WidgetClass[style=”error”] { color: red; }</p>
 <span class="sig-name descname"><span class="pre">rules</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;PySide6.QtCore.Property</span> <span class="pre">object&gt;</span></span><a class="headerlink" href="#qtpyvcp.widgets.base_widgets.base_widget.VCPBaseWidget.rules" title="Link to this definition"></a></dt>
 <dd></dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="qtpyvcp.widgets.base_widgets.base_widget.VCPBaseWidget.setRuleEnabled">
+<span class="sig-name descname"><span class="pre">setRuleEnabled</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">enabled</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/qtpyvcp/widgets/base_widgets/base_widget.html#VCPBaseWidget.setRuleEnabled"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#qtpyvcp.widgets.base_widgets.base_widget.VCPBaseWidget.setRuleEnabled" title="Link to this definition"></a></dt>
+<dd><p>Called by an Enable rule with the result of its expression.</p>
+</dd></dl>
+
 </dd></dl>
 
 <dl class="py class">
@@ -276,6 +282,24 @@ ToDo: Implement HAL functionality.</p>
 <dd><p>VCP Button Widget</p>
 <p>This is a general purpose button widget for displaying data
 and other uses that do not involve user interaction.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="qtpyvcp.widgets.base_widgets.base_widget.VCPButton.setActionOk">
+<span class="sig-name descname"><span class="pre">setActionOk</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">action_ok</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/qtpyvcp/widgets/base_widgets/base_widget.html#VCPButton.setActionOk"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#qtpyvcp.widgets.base_widgets.base_widget.VCPButton.setActionOk" title="Link to this definition"></a></dt>
+<dd><p>Give the button the check of the action it triggers.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>action_ok</strong> (<em>callable</em>) – Takes no arguments, checks whether the action
+is possible now and calls <code class="docutils literal notranslate"><span class="pre">setEnabled</span></code> with the answer.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="qtpyvcp.widgets.base_widgets.base_widget.VCPButton.setRuleEnabled">
+<span class="sig-name descname"><span class="pre">setRuleEnabled</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">enabled</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/qtpyvcp/widgets/base_widgets/base_widget.html#VCPButton.setRuleEnabled"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#qtpyvcp.widgets.base_widgets.base_widget.VCPButton.setRuleEnabled" title="Link to this definition"></a></dt>
+<dd><p>Called by an Enable rule with the result of its expression.</p>
+</dd></dl>
+
 </dd></dl>
 
 

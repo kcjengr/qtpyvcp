@@ -166,6 +166,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_mdi_cmd</span> <span class="o">=</span> <span class="n">command</span>
 
         <span class="n">issue_mdi</span><span class="o">.</span><span class="n">bindOk</span><span class="p">(</span><span class="n">widget</span><span class="o">=</span><span class="bp">self</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">setActionOk</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">issue_mdi</span><span class="o">.</span><span class="n">ok</span><span class="p">(</span><span class="n">widget</span><span class="o">=</span><span class="bp">self</span><span class="p">))</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">clicked</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">issueMDI</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">issueMDI</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>

@@ -1781,8 +1781,9 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_current_tool_bg</span> <span class="o">=</span> <span class="kc">None</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">setSortingEnabled</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">verticalHeader</span><span class="p">()</span><span class="o">.</span><span class="n">setSectionResizeMode</span><span class="p">(</span>
-            <span class="n">QHeaderView</span><span class="o">.</span><span class="n">ResizeMode</span><span class="o">.</span><span class="n">ResizeToContents</span><span class="p">)</span>
+        <span class="c1"># The rows and columns are fitted to their contents when the table is</span>
+        <span class="c1"># first shown, see showEvent().</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_fitted_to_contents</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="c1"># Center the tool numbers (the styled default is left/vcenter) and</span>
         <span class="c1"># give them 3px of breathing room on the right -- ResizeToContents</span>
         <span class="c1"># sizes the header to the text alone, which left the numbers</span>
@@ -1805,8 +1806,6 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">setSelectionBehavior</span><span class="p">(</span><span class="n">QTableView</span><span class="o">.</span><span class="n">SelectRows</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setSelectionMode</span><span class="p">(</span><span class="n">QTableView</span><span class="o">.</span><span class="n">SingleSelection</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">setWordWrap</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">horizontalHeader</span><span class="p">()</span><span class="o">.</span><span class="n">setSectionResizeMode</span><span class="p">(</span>
-            <span class="n">QHeaderView</span><span class="o">.</span><span class="n">ResizeMode</span><span class="o">.</span><span class="n">ResizeToContents</span><span class="p">)</span>
         <span class="c1"># NOT unconditionally setStretchLastSection(True): it forces the</span>
         <span class="c1"># last visible column to exactly fill whatever space remains after</span>
         <span class="c1"># the others take their content-sized width -- shrinking it *below*</span>
@@ -1839,6 +1838,22 @@
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_updateLastColumnStretch</span><span class="p">()</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">showEvent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Fit the rows and columns to their contents, once, before the table</span>
+<span class="sd">        is first seen.</span>
+
+<span class="sd">        ResizeToContents measures every cell again whenever a style, a parent</span>
+<span class="sd">        or a header setting changes. A VCP changes all of those many times</span>
+<span class="sd">        while it starts, with the table still hidden on its tab.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fitted_to_contents</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_fitted_to_contents</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="k">for</span> <span class="n">header</span> <span class="ow">in</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">verticalHeader</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">horizontalHeader</span><span class="p">()):</span>
+                <span class="n">header</span><span class="o">.</span><span class="n">setSectionResizeMode</span><span class="p">(</span>
+                    <span class="n">QHeaderView</span><span class="o">.</span><span class="n">ResizeMode</span><span class="o">.</span><span class="n">ResizeToContents</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_updateLastColumnStretch</span><span class="p">()</span>
+        <span class="nb">super</span><span class="p">(</span><span class="n">ToolTableEditor</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">showEvent</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">resizeEvent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">ToolTableEditor</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">resizeEvent</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_updateLastColumnStretch</span><span class="p">()</span>
@@ -1852,6 +1867,9 @@
 <span class="sd">        table with several extras/custom columns visible often already</span>
 <span class="sd">        exceeds it) -- not fixed, so this recomputes on every resize</span>
 <span class="sd">        rather than being decided once from the backend alone."""</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fitted_to_contents</span><span class="p">:</span>
+            <span class="k">return</span>
+
         <span class="n">header</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">horizontalHeader</span><span class="p">()</span>
         <span class="n">count</span> <span class="o">=</span> <span class="n">header</span><span class="o">.</span><span class="n">count</span><span class="p">()</span>
         <span class="k">if</span> <span class="n">count</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
