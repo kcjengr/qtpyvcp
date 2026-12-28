@@ -5,6 +5,13 @@ windows:
       confirm_exit: false
 
 settings:
+  # Probe Basic's View menu entries
+  backplot.show-program-labels:
+    default_value: false
+
+  backplot.show-program-ticks:
+    default_value: false
+
   # G-code syntax highlighting settings
   gcode-syntax.gcode-enabled:
     default_value: true
