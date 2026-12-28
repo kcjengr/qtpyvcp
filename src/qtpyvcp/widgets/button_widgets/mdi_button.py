@@ -47,6 +47,7 @@ class MDIButton(VCPButton):
         self._mdi_cmd = command
 
         issue_mdi.bindOk(widget=self)
+        self.setActionOk(lambda: issue_mdi.ok(widget=self))
         self.clicked.connect(self.issueMDI)
 
     def issueMDI(self):

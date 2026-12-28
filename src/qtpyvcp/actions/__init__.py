@@ -120,6 +120,8 @@ def bindWidget(widget, action):
         # Set the initial widget OK state and update on changes
         method.ok(*args, widget=widget, **kwargs)
         method.bindOk(*args, widget=widget, **kwargs)
+        if hasattr(widget, 'setActionOk'):
+            widget.setActionOk(lambda: method.ok(*args, widget=widget, **kwargs))
     except Exception as e:
         msg = "%s raised while trying to bind '%s' action to '%s'" % \
               (e, action, widget)

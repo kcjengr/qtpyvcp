@@ -98,7 +98,7 @@ class VCPBaseWidget(VCPPrimitiveWidget):
     DEFAULT_RULE_PROPERTY = 'None'
     RULE_PROPERTIES = {
         'None': ['None', None],
-        'Enable': ['setEnabled', bool],
+        'Enable': ['setRuleEnabled', bool],
         'Visible': ['setVisible', bool],
         'Style Class': ['setStyleClass', str],
         'Style Sheet': ['setStyleSheet', str],
@@ -375,6 +375,10 @@ class VCPBaseWidget(VCPPrimitiveWidget):
         self._rules = rules or '[]'
         self.registerRules()
 
+    def setRuleEnabled(self, enabled):
+        """Called by an Enable rule with the result of its expression."""
+        self.setEnabled(enabled)
+
     def registerRules(self):
         rules = json.loads(self._rules)
         params = read_parameter_values()
@@ -523,11 +527,36 @@ class VCPButton(QPushButton, CMDWidget):
         'Checked': ['setChecked', bool]
     })
 
+    # A button can be held back by its Enable rule and by the action it
+    # triggers. It is enabled only while both allow it.
+    _rule_enabled = True
+    _action_ok = None
+
     def __init__(self, parent=None):
         super(VCPButton, self).__init__(parent)
         self.status = getPlugin('status')
         # stop focus that will interfere with keyboard jog
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+
+    def setActionOk(self, action_ok):
+        """Give the button the check of the action it triggers.
+
+        Args:
+            action_ok (callable) : Takes no arguments, checks whether the action
+                is possible now and calls ``setEnabled`` with the answer.
+        """
+        self._action_ok = action_ok
+
+    def setEnabled(self, enabled):
+        super(VCPButton, self).setEnabled(bool(enabled) and self._rule_enabled)
+
+    def setRuleEnabled(self, enabled):
+        self._rule_enabled = bool(enabled)
+        if self._rule_enabled and self._action_ok is not None:
+            # The rule no longer holds the button back, so the action decides.
+            self._action_ok()
+        else:
+            self.setEnabled(self._rule_enabled)
 
     def mousePressEvent(self, event):
         # Test for UI LOCK and consume event but do nothing if LOCK in place

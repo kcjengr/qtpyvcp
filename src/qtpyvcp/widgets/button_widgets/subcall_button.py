@@ -57,6 +57,7 @@ class SubCallButton(VCPButton):
 
         if not IN_DESIGNER:
             issue_mdi.bindOk(widget=self)
+            self.setActionOk(lambda: issue_mdi.ok(widget=self))
         
         self.clicked.connect(self.callSub)
 
