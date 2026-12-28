@@ -135,12 +135,21 @@ def launch_designer(opts=DotDict()) -> None:
         for vcp in vcps:
             entry_points2[vcp.name] = vcp
 
-        try:
-            vcp = entry_points2[fname.lower()].load()
-            fname = vcp.VCP_CONFIG_FILE
-            inferred_ini_for_render = _maybe_set_default_ini_file(vcp_name, fname)
-        except KeyError:
-            pass
+        entry_point = entry_points2.get(fname.lower())
+        if entry_point is not None:
+            try:
+                vcp = entry_point.load()
+            except Exception as e:
+                LOG.warning("Skipping VCP entry point '%s': failed to load module: %s",
+                            entry_point.name, e)
+            else:
+                vcp_config_file = getattr(vcp, 'VCP_CONFIG_FILE', None)
+                if vcp_config_file is None:
+                    LOG.warning("Skipping VCP entry point '%s': module does not define VCP_CONFIG_FILE",
+                                entry_point.name)
+                else:
+                    fname = vcp_config_file
+                    inferred_ini_for_render = _maybe_set_default_ini_file(vcp_name, fname)
 
     cmd = ["pyside6-designer"]
 

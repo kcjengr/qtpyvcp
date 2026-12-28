@@ -1,3 +1,4 @@
+import logging
 import os
 import yaml
 from importlib.metadata import entry_points
@@ -19,6 +20,8 @@ CHOOSER_DIR = os.path.abspath(os.path.dirname(__file__))
 
 CUSTOM_VCP_DIR = os.path.expanduser('~/linuxcnc/vcps')
 EXAMPLE_VCP_DIR = os.path.join(TOP_DIR, 'qtpyvcp_examples')
+
+LOG = logging.getLogger(__name__)
 
 class VCPChooser(QDialog):
     def __init__(self, opts):
@@ -53,8 +56,11 @@ class VCPChooser(QDialog):
         # add example VCPs to the treeview
         example_vcps = eps.select(group='qtpyvcp.example_vcp')
         for entry_point in example_vcps:
+            vcp_name = self.get_vcp_data(entry_point)
+            if vcp_name is None:
+                continue
             child = QTreeWidgetItem(category)
-            child.setText(0, self.get_vcp_data(entry_point))
+            child.setText(0, vcp_name)
 
         # test VCP section
         category = QTreeWidgetItem(self.ui.vcpTreeView)
@@ -65,8 +71,11 @@ class VCPChooser(QDialog):
         
         test_vcps = eps.select(group='qtpyvcp.test_vcp')
         for entry_point in test_vcps:
+            vcp_name = self.get_vcp_data(entry_point)
+            if vcp_name is None:
+                continue
             child = QTreeWidgetItem(category)
-            child.setText(0, self.get_vcp_data(entry_point))
+            child.setText(0, vcp_name)
 
 
         # installed VCP section
@@ -78,8 +87,11 @@ class VCPChooser(QDialog):
         # add installed VCPs to the treeview
         vcps = eps.select(group='qtpyvcp.vcp')
         for entry_point in vcps:
+            vcp_name = self.get_vcp_data(entry_point)
+            if vcp_name is None:
+                continue
             child = QTreeWidgetItem(category)
-            child.setText(0, self.get_vcp_data(entry_point))
+            child.setText(0, vcp_name)
             category.setHidden(False)
 
         if os.path.exists(CUSTOM_VCP_DIR):
@@ -97,10 +109,20 @@ class VCPChooser(QDialog):
         self.selection.selectionChanged.connect(self.on_selection_changed)
 
     def get_vcp_data(self, entry_point):
-        vcp_data = {'entry_point_name': entry_point.name}
-        vcp = entry_point.load()
-        vcp_config_file = vcp.VCP_CONFIG_FILE
+        try:
+            vcp = entry_point.load()
+        except Exception as e:
+            LOG.warning("Skipping VCP entry point '%s': failed to load module: %s",
+                        entry_point.name, e)
+            return None
 
+        vcp_config_file = getattr(vcp, 'VCP_CONFIG_FILE', None)
+        if vcp_config_file is None:
+            LOG.warning("Skipping VCP entry point '%s': module does not define VCP_CONFIG_FILE",
+                        entry_point.name)
+            return None
+
+        vcp_data = {'entry_point_name': entry_point.name}
         if os.path.exists(vcp_config_file):
             with open(vcp_config_file, 'r') as fh:
                 lines = fh.readlines()
