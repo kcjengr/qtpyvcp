@@ -285,15 +285,8 @@ def run(start_line=0):
         STAT.feed_hold_enabled,
     )
 
-    # MDI exception path: cycle-start is often used by operators as "resume" while
-    # running queued MDI lines; in this case prefer clearing feed hold over AUTO start.
-    if STAT.task_mode == linuxcnc.MODE_MDI and STAT.feed_hold_enabled:
-        LOG.debug("program.run: clearing feed hold in MDI mode")
-        CMD.set_feed_hold(0)
-        if mdi_exec and (STAT.paused or interp_paused):
-            CMD.auto(linuxcnc.AUTO_RESUME)
-        return
-
+    # Cycle start is also "resume" for a paused MDI command. STAT.feed_hold_enabled
+    # does not tell that: it is M53, whether the motion.feed-hold pin is obeyed.
     if mdi_exec and (STAT.paused or interp_paused):
         LOG.debug("program.run: attempting MDI resume path")
         CMD.auto(linuxcnc.AUTO_RESUME)
@@ -332,7 +325,7 @@ def _run_ok(widget=None):
     interp_paused = STAT.interp_state == linuxcnc.INTERP_PAUSED
     mdi_resume_ready = (
         STAT.task_mode == linuxcnc.MODE_MDI
-        and (STAT.feed_hold_enabled or STAT.paused or interp_paused)
+        and (STAT.paused or interp_paused)
     )
 
     if STAT.estop:
