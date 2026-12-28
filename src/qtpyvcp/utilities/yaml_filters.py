@@ -1,5 +1,6 @@
 import os
 import configparser
+import functools
 import subprocess
 
 
@@ -15,9 +16,21 @@ def _read_ini_config():
     if not ini_file:
         return None
 
+    try:
+        mtime = os.stat(ini_file).st_mtime_ns
+    except OSError:
+        mtime = None
+    return _parse_ini(ini_file, mtime)
+
+
+@functools.lru_cache(maxsize=1)
+def _parse_ini(ini_file, mtime):
+    """The parsed INI file, kept until the file changes. A config template asks
+    for a value dozens of times while it loads."""
     config = configparser.ConfigParser(strict=False)
     config.read(ini_file)
     return config
+
 
 def from_ini():
     config = _read_ini_config()
@@ -67,6 +80,12 @@ def _detect_system_theme(default='light'):
     if 'dark' in xdg_theme.lower():
         return 'dark'
 
+    return _detect_desktop_theme(fallback)
+
+
+@functools.lru_cache(maxsize=None)
+def _detect_desktop_theme(fallback):
+    """Ask the desktop once: each question starts a program."""
     try:
         proc = subprocess.run(
             ['gsettings', 'get', 'org.gnome.desktop.interface', 'color-scheme'],

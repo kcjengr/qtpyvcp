@@ -424,15 +424,29 @@ class VCPMainWindow(QMainWindow):
                 except Exception:
                     LOG.exception("Failed wiring button group slot: %s", slot_name)
 
-        def _register_ui_custom_widgets(loader, path):
-            import importlib
+        def _parse_ui(path):
             import xml.etree.ElementTree as ET
 
             try:
-                tree = ET.parse(path)
-                root = tree.getroot()
+                return ET.parse(path).getroot()
             except Exception:
-                LOG.exception("Unable to parse UI for custom widget registration: %s", path)
+                LOG.exception("Unable to parse UI file: %s", path)
+                return None
+
+        def _root_is_main_window(root):
+            """True when the .ui file's own top widget is a main window."""
+            top = root.find('widget') if root is not None else None
+            if top is None:
+                return False
+            extends = {c.findtext('class'): c.findtext('extends')
+                       for c in root.iter('customwidget')}
+            class_name = top.get('class')
+            return 'QMainWindow' in (class_name, extends.get(class_name))
+
+        def _register_ui_custom_widgets(loader, root):
+            import importlib
+
+            if root is None:
                 return
 
             customwidgets = root.find('customwidgets')
@@ -619,7 +633,8 @@ class VCPMainWindow(QMainWindow):
 
         LOG.info("QUiLoader plugin paths: %s", ', '.join(loader.pluginPaths()))
 
-        _register_ui_custom_widgets(loader, ui_file)
+        ui_root = _parse_ui(ui_file)
+        _register_ui_custom_widgets(loader, ui_root)
 
         # Register essential QtPyVCP custom widgets
         try:
@@ -662,8 +677,10 @@ class VCPMainWindow(QMainWindow):
         except ImportError:
             pass
 
-        
-        loaded_ui = loader.load(ui_file_obj, self)
+        # Every change of parent styles the whole screen again. A main window
+        # is loaded on its own, and its contents move to this window once.
+        ui_parent = None if _root_is_main_window(ui_root) else self
+        loaded_ui = loader.load(ui_file_obj, ui_parent)
 
         if isinstance(loaded_ui, QMainWindow) and loaded_ui is not self:
             loaded_title = loaded_ui.windowTitle()
@@ -681,7 +698,6 @@ class VCPMainWindow(QMainWindow):
 
             loaded_central = loaded_ui.centralWidget()
             if loaded_central is not None:
-                loaded_central.setParent(None)
                 self.setCentralWidget(loaded_central)
 
             loaded_status = loaded_ui.statusBar()

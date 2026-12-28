@@ -1,8 +1,26 @@
 #import pydevd; pydevd.settrace()
 
+import os
 import subprocess
 import sys
 import xml.etree.ElementTree as xml
+
+import PySide6
+
+
+def _uic_command():
+    """The command that converts a .ui file to Python.
+
+    ``pyside6-uic`` is a Python script around the ``uic`` program that comes
+    with PySide6. Where PySide6 has it in its own folder it is called directly,
+    which saves starting a second Python for every dialog.
+    """
+    uic = os.path.join(os.path.dirname(PySide6.__file__), 'Qt', 'libexec', 'uic')
+    if os.path.isfile(uic):
+        return [uic, '-g', 'python']
+    return ['pyside6-uic']
+
+
 class PySide6Ui:
     """
         class to load .ui files to memory or
@@ -21,7 +39,7 @@ class PySide6Ui:
         self.__ui_file = ui_file
 
     def __getUi(self):
-        proc = subprocess.Popen(['pyside6-uic', self.__ui_file], 
+        proc = subprocess.Popen(_uic_command() + [self.__ui_file],
                                stdout=subprocess.PIPE, 
                                stderr=subprocess.PIPE)
         stdout, stderr = proc.communicate()

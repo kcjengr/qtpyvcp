@@ -336,15 +336,18 @@ class HALPoller(QObject):
         self.pin_dict = {}
         self.sig_dict = {}
 
-        # Create a thread for checking the HAL pins and sigs
+        # Create a thread for checking the HAL pins and sigs. It starts with the
+        # first pin that is asked for, see getHALPin(): it runs halcmd over and
+        # over, and most VCPs have no widget that needs it.
         self.hal_mutex = threading.Lock()
         self.hal_thread = threading.Thread(target=self.hal_poll_thread)
         self.hal_thread.daemon = True
+
+    def _startPolling(self):
         # Do not start the poll thread in Qt Designer — it emits Qt signals
         # from a background thread which is illegal in Qt6 and causes SIGSEGV.
-        if not os.getenv('DESIGNER'):
+        if self.hal_thread.ident is None and not os.getenv('DESIGNER'):
             self.hal_thread.start()
-
 
     # halcmd can take 200ms or more to run, so run poll updates in a thread so as not to slow the server
     # requests for hal pins and sigs will read the results from the most recent update
@@ -432,6 +435,7 @@ class HALPoller(QObject):
             log.debug("Adding new HALStatusItem for pin '{}'".format(pin_name))
             si = HALPin(pin_name, pin_type, pin_direction, pin_value)
             self.status_items[pin_name] = si
+            self._startPolling()
         return si
 
 class HALStatus(QObject):

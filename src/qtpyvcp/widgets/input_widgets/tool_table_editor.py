@@ -1662,8 +1662,9 @@ class ToolTableEditor(QTableView):
         self._current_tool_bg = None
 
         self.setSortingEnabled(True)
-        self.verticalHeader().setSectionResizeMode(
-            QHeaderView.ResizeMode.ResizeToContents)
+        # The rows and columns are fitted to their contents when the table is
+        # first shown, see showEvent().
+        self._fitted_to_contents = False
         # Center the tool numbers (the styled default is left/vcenter) and
         # give them 3px of breathing room on the right -- ResizeToContents
         # sizes the header to the text alone, which left the numbers
@@ -1686,8 +1687,6 @@ class ToolTableEditor(QTableView):
         self.setSelectionBehavior(QTableView.SelectRows)
         self.setSelectionMode(QTableView.SingleSelection)
         self.setWordWrap(False)
-        self.horizontalHeader().setSectionResizeMode(
-            QHeaderView.ResizeMode.ResizeToContents)
         # NOT unconditionally setStretchLastSection(True): it forces the
         # last visible column to exactly fill whatever space remains after
         # the others take their content-sized width -- shrinking it *below*
@@ -1720,6 +1719,22 @@ class ToolTableEditor(QTableView):
 
         self._updateLastColumnStretch()
 
+    def showEvent(self, event):
+        """Fit the rows and columns to their contents, once, before the table
+        is first seen.
+
+        ResizeToContents measures every cell again whenever a style, a parent
+        or a header setting changes. A VCP changes all of those many times
+        while it starts, with the table still hidden on its tab.
+        """
+        if not self._fitted_to_contents:
+            self._fitted_to_contents = True
+            for header in (self.verticalHeader(), self.horizontalHeader()):
+                header.setSectionResizeMode(
+                    QHeaderView.ResizeMode.ResizeToContents)
+            self._updateLastColumnStretch()
+        super(ToolTableEditor, self).showEvent(event)
+
     def resizeEvent(self, event):
         super(ToolTableEditor, self).resizeEvent(event)
         self._updateLastColumnStretch()
@@ -1733,6 +1748,9 @@ class ToolTableEditor(QTableView):
         table with several extras/custom columns visible often already
         exceeds it) -- not fixed, so this recomputes on every resize
         rather than being decided once from the backend alone."""
+        if not self._fitted_to_contents:
+            return
+
         header = self.horizontalHeader()
         count = header.count()
         if count == 0:
