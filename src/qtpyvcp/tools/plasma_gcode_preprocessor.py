@@ -35,7 +35,7 @@ from qtpyvcp.utilities.config_loader import load_config_files
 
 # import pydevd;pydevd.settrace()
 
-PREPROC_VERSION = '00.33'
+PREPROC_VERSION = '00.34'
 
 INI = linuxcnc.ini(os.environ['INI_FILE_NAME'])
 preprocessor_log_name = normalizePath(path='gcode_preprocessor.log', base=os.getenv('CONFIG_DIR', '~/'))
@@ -99,10 +99,17 @@ WORD_FACTORS = {
 
 def code_only(line):
     """The G-code of a line in upper case, as LinuxCNC reads it: without comments,
-    spaces and line number, and with G1 for G01."""
-    code = re.sub(r"\s", "", COMMENTS.sub("", line)).upper()
-    code = re.sub(r"^N\d+(\.\d+)?", "", code)
-    return re.sub(r"(?<![A-Z<])([GM])0+(?=\d)", r"\1", code)
+    spaces and line number, and with G1 for G01. Names, such as #<_hal[pin]>, stay
+    as they are."""
+    parts = re.split(r"(<[^>]*>)", re.sub(r"\s", "", COMMENTS.sub("", line)))
+    parts[::2] = [re.sub(r"(?<![A-Z])([GM])0+(?=\d)", r"\1", part.upper())
+                  for part in parts[::2]]
+    return re.sub(r"^N\d+(\.\d+)?", "", "".join(parts))
+
+
+def without_names(code):
+    """The code with #<> for each #<name>, as a name can hold any letters."""
+    return re.sub(r"<[^>]*>", "<>", code)
 
 
 def bracket_end(code, start):
@@ -118,11 +125,11 @@ def bracket_end(code, start):
 def value_end(code, start):
     """Where the value that begins at *start* ends. None when there is none.
 
-    A value is a number or a formula: [#1+5], #1, #[#1+1], -#1, SIN[30] or
-    ATAN[1]/[2].
+    A value is a number or a formula: [#1+5], #1, #<name>, #[#1+1], -#1, SIN[30]
+    or ATAN[1]/[2].
     """
     start = re.compile(r"[-+#]*").match(code, start).end()
-    number = re.compile(r"\d+\.?\d*|\.\d+").match(code, start)
+    number = re.compile(r"\d+\.?\d*|\.\d+|(?<=#)<[^>]+>").match(code, start)
     if number:
         return number.end()
     function = re.compile(r"[A-Z]*").match(code, start)
@@ -274,8 +281,10 @@ class CodeLine:
         # The line number has no use after this. In front of a code it hides it.
         self.raw = line = re.sub(r"^\s*[Nn]\s*\d+(\.\d+)?\s*", "", line)
         self.code = code_only(line)
-        # Lines with named parameters are passed through as they are, see below.
-        self.words = None if '#<' in self.code else read_words(self.code.lstrip('/'))
+        # A line that has the scale, mirror or flip in it already is passed through
+        # as it is. With another factor it would be scaled or mirrored twice.
+        own_factors = re.search(r"#<(blk_scale|shape_mirror|shape_flip)>", self.code, re.I)
+        self.words = None if own_factors else read_words(self.code.lstrip('/'))
         # What is written for a line that is passed through, if that is not the line
         self.output = None
         self.errors = {}
@@ -366,7 +375,7 @@ class CodeLine:
         # [1] Recognise it is there
         # [2] Scan for any illegal codes, set any error codes if needed
         # [3] Mark line for pass through
-        multi_codes = re.findall(r"G\d+(?:\.\d+)?|T\d+|M\d+", self.code)
+        multi_codes = re.findall(r"G\d+(?:\.\d+)?|T\d+|M\d+", without_names(self.code))
         if self.parse_move():
             # A line with nothing but one move
             LOG.debug(f'Codeline: Move: {line}')
@@ -411,9 +420,9 @@ class CodeLine:
                     r = re.search(pattern, self.code)
                 
                 # we need to do an over ride check for a line that has gcode
-                # variables in it.  These lines need to be passed through with
-                # no further processing else the intent of the gcode progam
-                # could be ruined.
+                # variables in it.  Other than the moves, these lines need to be
+                # passed through with no further processing else the intent of
+                # the gcode progam could be ruined.
                 override = re.search('#<', self.code)
                 if override is not None:
                     # found gcode variables, force r to None
@@ -491,8 +500,8 @@ class CodeLine:
         else:
             self.type = Commands.XY
         for letter, value in self.words:
-            if letter in 'GZ':
-                # The height of the torch is not set by the program
+            if letter == 'G' or letter == 'Z' and '#<' not in value:
+                # The height of the torch is not set by the numbers of a program
                 continue
             self.params[letter] = number_or_formula(value) if letter in WORD_FACTORS else value
         if 'F' in self.params:
@@ -506,7 +515,7 @@ class CodeLine:
         Next to other codes the words of a move are scaled and mirrored as well.
         Where the line leads to is None when that is not known here.
         """
-        code = re.sub(r"#<[^>]*>|EXISTS|EXP|FIX|XOR", "", self.code)
+        code = re.sub(r"EXISTS|EXP|FIX|XOR", "", without_names(self.code))
         for axis in 'XY':
             if code.startswith('O') or axis in code:
                 self.params[axis] = None
@@ -1681,7 +1690,8 @@ class PreProcessor:
         ends = []
         for step in (-1, 1):
             i = index
-            while 0 <= i < len(self._parsed) and not re.search(r"^O|M[35](?![\d.])", self._parsed[i].code):
+            while 0 <= i < len(self._parsed) and not re.search(
+                    r"^O|M[35](?![\d.])", without_names(self._parsed[i].code)):
                 i += step
             token = 'M3' if step < 0 else 'M5'
             if not 0 <= i < len(self._parsed) or self._parsed[i].token != token:
@@ -1867,7 +1877,7 @@ class PreProcessor:
     @staticmethod
     def code_of(line):
         """The G-code of a line in upper case, without comments."""
-        return line.code
+        return line.code.upper()
 
     def array_loop_end_index(self):
         """The line that the end of the array loop goes in front of.
