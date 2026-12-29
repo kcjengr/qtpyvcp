@@ -534,7 +534,7 @@ class CodeLine:
             self._parent.process_name = parts.get('na', 'Automatic Process')
             self._parent.thc = int(parts.get('th', 0))
             self._parent.volts = float(parts.get('cv', 99))
-            self._parent.kerf_width = float(parts.get('kw', 1.5/UNITS_PER_MM))
+            self._parent.active_kerf = self._parent.kerf_width = float(parts.get('kw', 1.5/UNITS_PER_MM))
             self._parent.plunge_rate = 100
             self._parent.puddle_height = float(parts.get('jh', 0))
             self._parent.puddle_delay = float(parts.get('jd', 0))
@@ -588,7 +588,14 @@ class CodeLine:
         else:
             self.cutchart_id = tool
             self._parent.active_cutchart = tool
-            self._parent.active_feedrate = cut_process[0].cut_speed
+            if tool == 99999 and self._parent.cut_speed is not None:
+                # The values of the magic comment are not in the DB yet, it still
+                # has those of the last program with such a comment.
+                self._parent.active_feedrate = self._parent.cut_speed
+                self._parent.active_kerf = self._parent.kerf_width
+            else:
+                self._parent.active_feedrate = cut_process[0].cut_speed
+                self._parent.active_kerf = cut_process[0].kerf_width
             if tool != 99999:
                 # only change tool if not magic tool as already set as part of magic comment
                 self._parent.active_thickness = cut_process[0].thickness.thickness
@@ -1273,6 +1280,7 @@ class PreProcessor:
         self.active_cutchart = None
         self.active_feedrate = None
         self.active_thickness = None
+        self.active_kerf = None
         self.active_machineid = None
         self.active_thicknessid = None
         # self.active_materialid = hal.get_value('qtpyvcp.material-id')
@@ -1362,7 +1370,16 @@ class PreProcessor:
         # leadin_feed_percent = hal.get_value('qtpyvcp.plasma-leadin-percent.out')/100
         leadin_radius = hal.get_value('qtpyvcp.plasma-leadin-radius.out')
         
-        kerf_width = hal.get_value('qtpyvcp.param-kerfwidth.out')
+        # The kerf on the screen belongs to this program only if the screen already
+        # has its cut process, and then it can be a value the operator has set. The
+        # screen gets a new process, or the values of a magic comment, after the
+        # holes are built, so until then the kerf comes from the process itself.
+        if self.active_cutchart is None or \
+           (self.active_cutchart != 99999 and self.active_cutchart == hal.get_value('qtpyvcp.cutchart-id')):
+            kerf_width = hal.get_value('qtpyvcp.param-kerfwidth.out')
+        else:
+            kerf_width = self.active_kerf
+            LOG.debug(f"Kerf from cut process {self.active_cutchart}.  Kerf={kerf_width}")
         hole_kerf = hal.get_value('qtpyvcp.plasma-hole-kerf.out')
         if hole_kerf != 0:
             kerf_width = hole_kerf
