@@ -28,7 +28,7 @@ qtpy = "^2.4.3"
 # its own Qt and shadows the system one -- breaking Qt Designer (editvcp), whose
 # binary is linked against system Qt and cannot resolve the wheel's private symbols.
 pyqt5 = ">=5.15.9"
-hiyapyco = "^0.7.0"
+hiyapyco = "^0.8.0"
 
 
 [tool.poetry.group.dev.dependencies]
