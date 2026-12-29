@@ -4,6 +4,7 @@ import sys
 import hiyapyco
 
 from jinja2.nativetypes import NativeEnvironment
+from jinja2.sandbox import SandboxedEnvironment
 from jinja2 import Environment, FileSystemLoader, Undefined, make_logging_undefined
 
 from qtpyvcp.utilities.logger import getLogger, logLevelFromName
@@ -16,6 +17,10 @@ hiyapyco_logger.setLevel(os.getenv('HIYAPYCO_LOG_LEVEL', 'ERROR'))
 hiyapyco.logger = hiyapyco_logger
 
 LogUndefined = make_logging_undefined(logger=LOG, base=Undefined)
+
+class SandboxedNativeEnvironment(SandboxedEnvironment, NativeEnvironment):
+    """combined jinja2 Environment"""
+    pass
 
 def load_config_files(*files):
     """Load and merge YAML config files.
@@ -43,7 +48,7 @@ def load_config_files(*files):
 
     expanded_files = process_templates(files)
 
-    hiyapyco.jinja2env = NativeEnvironment(variable_start_string='(',
+    hiyapyco.jinja2env = SandboxedNativeEnvironment(variable_start_string='(',
                                            variable_end_string=')',
                                            undefined=LogUndefined)
     
