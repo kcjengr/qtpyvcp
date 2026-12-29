@@ -27,8 +27,14 @@ import logging
 from enum import Enum, auto
 # from typing import List, Dict, Tuple, Union
 
-import hal
-import linuxcnc
+try:
+    import hal
+except ImportError:  # pragma: no cover - allows headless imports/tests
+    hal = None
+try:
+    import linuxcnc
+except ImportError:  # pragma: no cover - allows headless imports/tests
+    linuxcnc = None
 from qtpyvcp.plugins.plasma_processes import PlasmaProcesses
 from qtpyvcp.utilities.misc import normalizePath
 from qtpyvcp.utilities.config_loader import load_config_files
@@ -37,15 +43,50 @@ from qtpyvcp.utilities.config_loader import load_config_files
 
 PREPROC_VERSION = '00.34'
 
-INI = linuxcnc.ini(os.environ['INI_FILE_NAME'])
-preprocessor_log_name = normalizePath(path='gcode_preprocessor.log', base=os.getenv('CONFIG_DIR', '~/'))
-# Construct LOG from qtpyvcp standard logging framework
-formatter = "%(asctime)s; %(levelname)s; %(message)s"
-logging.basicConfig(filename=preprocessor_log_name, level=logging.DEBUG, format=formatter)
+# Filled in by configure_units()/configure() at startup. Defaults keep the
+# module importable without LinuxCNC, HAL, a DB or environment variables.
+INI = None
+# Set over arching converstion fact. All thinking and calcs are in mm so need
+# convert and arbirary values to bannas when they are in use
+UNITS, PRECISION, UNITS_PER_MM = 'mm', 4, 1
+# LinuxCNC keeps the work offsets (#5221...) in machine units, but G10 reads its
+# numbers in the units that are active when it runs, G20 or G21. That can differ
+# from the machine units, before the loaded program as well as after it. This
+# G-code expression is the factor from the one to the other.
+MACHINE_TO_ACTIVE_UNITS = '[#<_metric> + #<_imperial> / 25.4]'
+PLASMADB = None
+DEBUG_COMMENTS = True
 LOG = logging.getLogger(__name__)
-LOG.info('---------------------------------------------------')
-LOG.info('------------- Initialising log system -------------')
-LOG.info('---------------------------------------------------')
+_UNSET = object()
+# Must stay referenced: the HAL component has to outlive init_hal() so the
+# python HAL wrapper can read and write pins later.
+_hal_component = None
+
+
+def configure_units(ini):
+    """Read units from *ini* and set the unit globals used by the filter."""
+    global INI, UNITS, PRECISION, UNITS_PER_MM, MACHINE_TO_ACTIVE_UNITS
+    INI = ini
+    linear_units = ini.find('TRAJ', 'LINEAR_UNITS')
+    if linear_units == 'inch':
+        UNITS, PRECISION, UNITS_PER_MM = 'in', 6, 25.4
+    else:
+        UNITS, PRECISION, UNITS_PER_MM = 'mm', 4, 1
+    if (linear_units or '').strip().lower() in ('inch', 'in', 'imperial'):
+        MACHINE_TO_ACTIVE_UNITS = '[#<_imperial> + #<_metric> * 25.4]'
+    else:
+        MACHINE_TO_ACTIVE_UNITS = '[#<_metric> + #<_imperial> / 25.4]'
+
+
+def configure(ini=None, db=_UNSET, hal_module=_UNSET):
+    """Inject the runtime dependencies (used by main() and the tests)."""
+    global PLASMADB, hal
+    if ini is not None:
+        configure_units(ini)
+    if db is not _UNSET:
+        PLASMADB = db
+    if hal_module is not _UNSET:
+        hal = hal_module
 
 
 # Catch unhandled exceptions
@@ -58,22 +99,35 @@ def excepthook(exc_type, exc_msg, exc_tb):
         LOG.info(f"Exception hook: {e}")
 
 
-sys.excepthook = excepthook
-LOG.info("Initialising ExceptionHook.")
+def init_logging():
+    """Configure the file logger and exception hook for the CLI filter."""
+    preprocessor_log_name = normalizePath(
+        path='gcode_preprocessor.log', base=os.getenv('CONFIG_DIR', '~/'))
+    formatter = "%(asctime)s; %(levelname)s; %(message)s"
+    logging.basicConfig(filename=preprocessor_log_name, level=logging.DEBUG,
+                        format=formatter)
+    LOG.info('---------------------------------------------------')
+    LOG.info('------------- Initialising log system -------------')
+    LOG.info('---------------------------------------------------')
+    sys.excepthook = excepthook
+    LOG.info("Initialising ExceptionHook.")
 
 
-# Set over arching converstion fact. All thinking and calcs are in mm so need
-# convert and arbirary values to bannas when they are in use
-UNITS, PRECISION, UNITS_PER_MM = ['in',6,25.4] if INI.find('TRAJ', 'LINEAR_UNITS') == 'inch' else ['mm',4,1]
-
-# LinuxCNC keeps the work offsets (#5221...) in machine units, but G10 reads its
-# numbers in the units that are active when it runs, G20 or G21. That can differ
-# from the machine units, before the loaded program as well as after it. This
-# G-code expression is the factor from the one to the other.
-if (INI.find('TRAJ', 'LINEAR_UNITS') or '').strip().lower() in ('inch', 'in', 'imperial'):
-    MACHINE_TO_ACTIVE_UNITS = '[#<_imperial> + #<_metric> * 25.4]'
-else:
-    MACHINE_TO_ACTIVE_UNITS = '[#<_metric> + #<_imperial> / 25.4]'
+def init_hal():
+    """Force the Python HAL library to load; without it setting pins crashes."""
+    global hal, _hal_component
+    if hal is None:
+        try:
+            import hal as _hal
+            hal = _hal
+        except ImportError as e:
+            LOG.warning(f'Python HAL is NOT available: {e}')
+            return
+    try:
+        _hal_component = hal.component('dummy')
+        LOG.debug('Python HAL is available')
+    except Exception as e:
+        LOG.warning(f'Python HAL is NOT available: {e}')
 
 # The comments of a line: in parentheses, or from a semicolon to the end.
 COMMENTS = re.compile(r"\([^)]*\)?|;.*")
@@ -159,20 +213,6 @@ def number_or_formula(text):
     """A number as float. A formula stays the text that it is."""
     return float(text) if re.fullmatch(r"[-+]?(\d+\.?\d*|\.\d+)", text) else text
 
-
-# force the python HAL lib to load/init. Not doing this causes a silent "crash"
-# when trying to set a hal pin
-try:
-    h = hal.component('dummy')
-    LOG.debug('Python HAL is available')
-except Exception as e:
-    LOG.warning(f'Python HAL is NOT available: {e}')
-
-
-# Define some globals that will be referenced from anywhere
-# assumption is MM's is the base unit of reference.
-PLASMADB = None
-DEBUG_COMMENTS = True
 
 G_MODAL_GROUPS = {
     1: ('G0','G1','G2','G3','G33','G38.n','G73','G76','G80','G81',\
@@ -731,8 +771,9 @@ class CodeLine:
         # cutter compensation detected.  Not supported by processor
         self.errors['compError'] = "Cutter compensation detected. \
                                     Ensure all compensation is baked into the tool path."
-        print('ERROR:CUTTER_COMP:INVALID GCODE FOUND',file=sys.stderr)
-        sys.stderr.flush()
+        err = getattr(self._parent, 'err', None) or sys.stderr
+        print('ERROR:CUTTER_COMP:INVALID GCODE FOUND', file=err)
+        err.flush()
         self.type = Commands.REMOVE
 
     def get_active_feedrate(self):
@@ -744,7 +785,8 @@ class CodeLine:
 
 
 class HoleBuilder:
-    def __init__(self):
+    def __init__(self, out=None):
+        self.out = out if out is not None else sys.stdout
         self.torch_on = False
         self.elements = []
 
@@ -1217,23 +1259,26 @@ class HoleBuilder:
     def generate_hole_gcode(self):
         for e in self.elements:
             if e['code'] is not None:
-                print(self.element_to_gcode_line(e), file=sys.stdout)
-                sys.stdout.flush()
+                self.out.write(self.element_to_gcode_line(e) + '\n')
+                self.out.flush()
 
 
 class PierceBuilder:
+    def __init__(self, out=None):
+        self.out = out if out is not None else sys.stdout
+
     def generate_pierce_gcode(self, line):
-        print('M3 $0', file=sys.stdout)
+        self.out.write('M3 $0\n')
         if line.active_g_modal_groups[3] == 'G90':
             # shift from absolute to relative
-            print('G91', file=sys.stdout)
+            self.out.write('G91\n')
         # small wiggle
-        print('G1 X0.0001', file=sys.stdout)
+        self.out.write('G1 X0.0001\n')
         if line.active_g_modal_groups[3] == 'G90':
             # shift back to absolute
-            print('G90', file=sys.stdout)
-        print('M5 $0', file=sys.stdout)
-        sys.stdout.flush()
+            self.out.write('G90\n')
+        self.out.write('M5 $0\n')
+        self.out.flush()
 
 
 class HiDefHole:
@@ -1369,7 +1414,9 @@ class HiDefHole:
     
 
 class PreProcessor:
-    def __init__(self, inCode):
+    def __init__(self, inCode, out=None, err=None):
+        self.out = out if out is not None else sys.stdout
+        self.err = err if err is not None else sys.stderr
         self._new_gcode = []
         self._parsed = []
         self.preparsed = False
@@ -1558,7 +1605,7 @@ class PreProcessor:
                     # hole definition.  Nomally <= 5 * thickness
                     if line.is_hole:
                         LOG.debug("Found a Hole. Start HoleBuilder")
-                        line.hole_builder = HoleBuilder()
+                        line.hole_builder = HoleBuilder(out=self.out)
                         centre_x = endx + arc_i
                         centre_y = endy + arc_j
                         radius = line.hole_builder.line_length(centre_x, centre_y,endx, endy)
@@ -1724,7 +1771,7 @@ class PreProcessor:
                 if line.command[0] == 'M' and line.command[1] == 3:
                     # this is a torce start so must be a pierce.
                     line.is_pierce = True
-                    line.pierce_builder = PierceBuilder()
+                    line.pierce_builder = PierceBuilder(out=self.out)
                             
                     # scan forward to find the M5 and remove all the 
                     # stuff in the moddle using Coammands.REMOVE
@@ -1950,8 +1997,8 @@ G10 L2 P#<ucs_index> X[#<ucs_x_offset> * {MACHINE_TO_ACTIVE_UNITS}] Y[#<ucs_y_of
     def dump_raw(self):
         LOG.debug('Dump raw gcode to stdio')
         for line in self._orig_gcode:
-            print(line, file=sys.stdout, end="")
-            sys.stdout.flush()
+            self.out.write(line)
+            self.out.flush()
             
 
     def dump_parsed(self):
@@ -1959,18 +2006,18 @@ G10 L2 P#<ucs_index> X[#<ucs_x_offset> * {MACHINE_TO_ACTIVE_UNITS}] Y[#<ucs_y_of
         loop_end = self.array_loop_end_index()
         for index, line in enumerate(self._parsed):
             if index == loop_end:
-                print(self.array_loop_end(marked=False))
+                self.out.write(self.array_loop_end(marked=False) + '\n')
             #print(f'{l.type}\t\t -- {l.command} \
             #    {l.params} {l.comment}')
             # build up line to go to stdout
             if line.is_hole:
-                print('(---- Smart Hole Start ----)')
+                self.out.write('(---- Smart Hole Start ----)\n')
                 line.hole_builder.generate_hole_gcode()
-                print('(---- Smart Hole End ----)')
-                print()
+                self.out.write('(---- Smart Hole End ----)\n')
+                self.out.write('\n')
                 continue
             if line.is_pierce:
-                print('(---- Pierce ----)')
+                self.out.write('(---- Pierce ----)\n')
                 line.pierce_builder.generate_pierce_gcode(line)
                 continue
             if line.type in [Commands.COMMENT, Commands.MAGIC_MATERIAL]:
@@ -2014,10 +2061,10 @@ G10 L2 P#<ucs_index> X[#<ucs_x_offset> * {MACHINE_TO_ACTIVE_UNITS}] Y[#<ucs_y_of
                     LOG.info(f'GCode parse issue: {e}')
                     out = ''
             #LOG.debug(f"Dump line >>> {out}")
-            print(out, file=sys.stdout)
-            sys.stdout.flush()
+            self.out.write(out + '\n')
+            self.out.flush()
         if loop_end == len(self._parsed):
-            print(self.array_loop_end(marked=False))
+            self.out.write(self.array_loop_end(marked=False) + '\n')
 
     def set_ui_hal_cutchart_pin(self):
         if self.active_cutchart is not None and self.active_cutchart != 99999:
@@ -2097,16 +2144,19 @@ def main():
 
     try:
         inCode = sys.argv[1]
-        LOG.debug(f'File to process: {inCode}')
     except Exception as e:
         # no arg found, probably being run from command line and someone forgot a file
-        LOG.info(f'Arg call issue: {e}')
         print(__doc__)
         return
 
     if len(inCode) == 0 or '-h' == inCode:
         print(__doc__)
         return
+
+    init_logging()
+    LOG.debug(f'File to process: {inCode}')
+    configure_units(linuxcnc.ini(os.environ['INI_FILE_NAME']))
+    init_hal()
 
     custom_config_yaml_file_name = normalizePath(path='custom_config.yml', base=os.getenv('CONFIG_DIR', '~/'))
     cfg_dic = load_config_files(custom_config_yaml_file_name)
