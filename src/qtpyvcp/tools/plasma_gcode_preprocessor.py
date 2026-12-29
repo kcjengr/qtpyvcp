@@ -35,7 +35,7 @@ from qtpyvcp.utilities.config_loader import load_config_files
 
 # import pydevd;pydevd.settrace()
 
-PREPROC_VERSION = '00.31'
+PREPROC_VERSION = '00.32'
 
 INI = linuxcnc.ini(os.environ['INI_FILE_NAME'])
 preprocessor_log_name = normalizePath(path='gcode_preprocessor.log', base=os.getenv('CONFIG_DIR', '~/'))
@@ -203,6 +203,8 @@ class CodeLine:
         self.cutchart_id = None
         self.hole_builder = None
         self.pierce_builder = None
+        # where a full circle starts, when it is to be written as two halves
+        self.circle_start = None
 
 
         # token mapping for line commands
@@ -458,17 +460,12 @@ class CodeLine:
         self.command = ('M', int(self.token[1:]))
         # split the raw line at the token
         line = self.strip_inline_comment(self.raw).upper().split(self.token,1)[1].strip()
-        params = re.findall(r"\$\d+|S\d+", line)
-        if len(params) == 2:
-            self.params['$'] = int(params[0][1:])
-            self.params['S'] = int(params[1][1:])
-        elif len(params) == 1:
-            self.params['$'] = int(params[0][1:])
-            self.params['S'] = int(1)
-        elif len(params) == 0:
-            # no spindle reference found so assume $0
-            self.params['$'] = int(0)
-            self.params['S'] = int(1)
+        # Both words are optional and can come in either order. Without $ it is
+        # spindle 0, the torch, also when there is an S.
+        spindle = re.search(r"\$\s*(\d+)", line)
+        speed = re.search(r"S\s*(\d*\.?\d+)", line)
+        self.params['$'] = int(spindle.group(1)) if spindle else 0
+        self.params['S'] = speed.group(1) if speed else 1
     
     def parse_spindle_off(self):
         self.type = Commands.SPINDLE_OFF
@@ -1748,6 +1745,135 @@ class PreProcessor:
             cline.save_g_modal_group(self.active_g_modal_grps)
             self._parsed.append(cline)
 
+    def flag_full_circles(self):
+        """Mark the full circles that are written as two half circles.
+
+        LinuxCNC can stop a fraction of a micron short after a very short move,
+        such as the "tiny extension" some post processors add to a cut. When the
+        next cut is a full circle, its start is then no longer exactly its end,
+        and LinuxCNC can take it for an arc of that fraction: the hole is not cut.
+        A half circle does not end near its start, so it is always cut.
+        """
+        x = y = None
+        absolute = arc_relative = xy_plane = blending = True
+        for line in self._parsed:
+            code = self.code_of(line)
+            if not code or code.startswith(('#', '%')):
+                continue
+            if line.type is Commands.REMOVE or line.is_hole or code.startswith('O'):
+                # Other moves take the place of this line, or it can hold any move.
+                x = y = None
+                continue
+            g_codes = re.findall(r"G\s*0*(\d+(?:\.\d+)?)", code)
+            for g in g_codes:
+                if g in ('90', '91'):
+                    absolute = g == '90'
+                elif g in ('90.1', '91.1'):
+                    arc_relative = g == '91.1'
+                elif g in ('17', '18', '19', '17.1', '18.1', '19.1'):
+                    xy_plane = g == '17'
+                elif g in ('61', '61.1', '64'):
+                    # With an exact stop the torch would stop between the halves.
+                    blending = g == '64'
+            words = {}
+            for axis in 'XY':
+                if axis in code:
+                    number = re.search(axis + r"\s*([-+]?(?:\d+\.?\d*|\.\d+))(?=\s|[A-Z]|$)", code)
+                    words[axis] = float(number.group(1)) if number else None
+            if (not absolute
+                    or any(re.fullmatch(r"28|30|5[3-9](\.\d)?", g) for g in g_codes)
+                    or (any(g in ('10', '52', '92') for g in g_codes)
+                        and re.search(r"[XYR]", code))):
+                # The program position after this line is not known here.
+                x = y = None
+                continue
+            end_x, end_y = words.get('X', x), words.get('Y', y)
+            if (line.type is Commands.MOVE_ARC and None not in (x, y)
+                    and (end_x, end_y) == (x, y)
+                    and (line.params.get('I') or line.params.get('J'))
+                    and 'P' not in line.params
+                    and arc_relative and xy_plane and blending):
+                line.circle_start = (x, y)
+            x, y = end_x, end_y
+
+    @staticmethod
+    def code_of(line):
+        """The G-code of a line in upper case, without comments."""
+        return re.sub(r"\(.*?\)|;.*", "", line.raw).upper().strip()
+
+    def array_loop_end_index(self):
+        """The line that the end of the array loop goes in front of.
+
+        None when the program has the ;end post-amble comment of the Monokrom
+        post processor, which marks the place. In any other program that is
+        before its M2 or M30: nothing after those is run.
+        """
+        if any(line.type is Commands.COMMENT and line.comment == ';end post-amble'
+               for line in self._parsed):
+            return None
+        # The first O-word is the array loop itself. An M2 or M30 inside a further
+        # one, such as an if, is not the end of the program.
+        open_blocks = []
+        last = None
+        for i, line in enumerate(self._parsed):
+            code = self.code_of(line)
+            if not code:
+                continue
+            last = i
+            o_word = re.match(r"O\s*(<[^>]*>|\d+)\s*([A-Z]+)", code)
+            if o_word:
+                label, word = o_word.groups()
+                if word.startswith('END') or (word == 'WHILE' and (label, 'DO') in open_blocks):
+                    if open_blocks:
+                        open_blocks.pop()
+                elif word in ('SUB', 'IF', 'WHILE', 'DO', 'REPEAT'):
+                    open_blocks.append((label, word))
+            elif len(open_blocks) == 1 and re.search(r"M\s*0*(?:2|30)(?!\d)", code):
+                return i
+        if last is not None and self._parsed[last].raw.strip() == '%':
+            return last
+        return len(self._parsed)
+
+    def array_loop_end(self, marked=True):
+        """The G-code that ends the array loop and puts the work offset back.
+
+        *marked* is False for a program without the ;end post-amble comment. Such a
+        program can set its own work offset, so that is only put back when the loop
+        has moved or turned it.
+        """
+        # An M2 or M30 would have stopped the torch where this is written.
+        loop_end = '' if marked else 'M5 $-1'
+        loop_end += """
+                    
+#<this_col> = [#<this_col> + 1]
+o<count> if [#<this_col> EQ #<array_columns>]
+    #<this_col> = 0
+    #<this_row> = [#<this_row> + 1]
+o<count> endif
+o<loop> endwhile
+"""
+        if (marked or hal.get_value("qtpyvcp.tile-columns.out") > 1
+                or hal.get_value("qtpyvcp.tile-rows.out") > 1
+                or hal.get_value("qtpyvcp.gcode-rotation.out") != 0):
+            loop_end += f"""
+G10 L2 P#<ucs_index> X[#<ucs_x_offset> * {MACHINE_TO_ACTIVE_UNITS}] Y[#<ucs_y_offset> * {MACHINE_TO_ACTIVE_UNITS}] R#<ucs_r_offset>
+                    """
+        return loop_end
+
+    @staticmethod
+    def number_text(value):
+        """A number the way it is written to the parsed program."""
+        return f'{value:.6f}' if value < 0.001 else f'{value:.3f}'
+
+    def half_circles(self, line):
+        """The parameters of the two halves of a full circle."""
+        # From the numbers as they are written, so that both halves have
+        # exactly the center and the radius of the circle.
+        x, y, i, j = (float(self.number_text(value)) for value in
+                      (*line.circle_start, line.params.get('I', 0.0), line.params.get('J', 0.0)))
+        return ({'X': x + 2 * i, 'Y': y + 2 * j, 'I': i, 'J': j},
+                {'X': x, 'Y': y, 'I': -i, 'J': -j})
+
     def dump_raw(self):
         LOG.debug('Dump raw gcode to stdio')
         for line in self._orig_gcode:
@@ -1757,7 +1883,10 @@ class PreProcessor:
 
     def dump_parsed(self):
         LOG.debug('Dump parsed gcode to stdio')
-        for line in self._parsed:
+        loop_end = self.array_loop_end_index()
+        for index, line in enumerate(self._parsed):
+            if index == loop_end:
+                print(self.array_loop_end(marked=False))
             #print(f'{l.type}\t\t -- {l.command} \
             #    {l.params} {l.comment}')
             # build up line to go to stdout
@@ -1774,17 +1903,7 @@ class PreProcessor:
             if line.type in [Commands.COMMENT, Commands.MAGIC_MATERIAL]:
                 out = line.comment
                 if out == ';end post-amble':
-                    out += f"""
-                    
-#<this_col> = [#<this_col> + 1]
-o<count> if [#<this_col> EQ #<array_columns>]
-    #<this_col> = 0
-    #<this_row> = [#<this_row> + 1]
-o<count> endif
-o<loop> endwhile
-
-G10 L2 P#<ucs_index> X[#<ucs_x_offset> * {MACHINE_TO_ACTIVE_UNITS}] Y[#<ucs_y_offset> * {MACHINE_TO_ACTIVE_UNITS}] R#<ucs_r_offset>
-                    """
+                    out += self.array_loop_end()
             elif line.type is Commands.OTHER:
                 # Other at the moment means not recognised
                 out = "; >>  "+line.raw
@@ -1794,6 +1913,13 @@ G10 L2 P#<ucs_index> X[#<ucs_x_offset> * {MACHINE_TO_ACTIVE_UNITS}] Y[#<ucs_y_of
                 # skip line as not to be used
                 out = ''
                 continue
+            elif line.circle_start is not None:
+                out = '\n'.join(
+                    f"{line.command[0]}{line.command[1]}" + ''.join(
+                        f' {p}[{value:.6f}*#<blk_scale>*{"#<shape_mirror>" if p in "XI" else "#<shape_flip>"}]'
+                        for p, value in half.items())
+                    for half in self.half_circles(line))
+                out = f'{out} {line.comment}'.strip()
             else:
                 try:
                     out = f"{line.command[0]}{line.command[1]}"
@@ -1812,10 +1938,7 @@ G10 L2 P#<ucs_index> X[#<ucs_x_offset> * {MACHINE_TO_ACTIVE_UNITS}] Y[#<ucs_y_of
                         elif p == 'J':
                             vars = '#<blk_scale>*#<shape_flip>'
                         if isinstance(line.params[p], float):
-                            if line.params[p] < 0.001:
-                                out += f' {p}[{line.params[p]:.6f}*{vars}]'
-                            else:
-                                out += f' {p}[{line.params[p]:.3f}*{vars}]'
+                            out += f' {p}[{self.number_text(line.params[p])}*{vars}]'
                         else:
                             out += f' {p}{line.params[p]}'
                     out += f' {line.comment}'
@@ -1826,6 +1949,8 @@ G10 L2 P#<ucs_index> X[#<ucs_x_offset> * {MACHINE_TO_ACTIVE_UNITS}] Y[#<ucs_y_of
             #LOG.debug(f"Dump line >>> {out}")
             print(out, file=sys.stdout)
             sys.stdout.flush()
+        if loop_end == len(self._parsed):
+            print(self.array_loop_end(marked=False))
 
     def set_ui_hal_cutchart_pin(self):
         if self.active_cutchart is not None and self.active_cutchart != 99999:
@@ -1966,6 +2091,9 @@ def main():
             p.flag_pierce()
             LOG.debug('... Flag piercing done')
     
+        # Full circles that are still cut as the program has them
+        p.flag_full_circles()
+
         # Set hal pin on UI for cutchart.id
         LOG.debug('Set UI param data via cutchart pin')
         p.set_ui_hal_cutchart_pin()
