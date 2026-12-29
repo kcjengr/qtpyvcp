@@ -110,3 +110,5 @@ tests/*.db-shm
 *.project
 *.cproject
 *.so
+
+opencode.json
