@@ -35,7 +35,7 @@ from qtpyvcp.utilities.config_loader import load_config_files
 
 # import pydevd;pydevd.settrace()
 
-PREPROC_VERSION = '00.32'
+PREPROC_VERSION = '00.33'
 
 INI = linuxcnc.ini(os.environ['INI_FILE_NAME'])
 preprocessor_log_name = normalizePath(path='gcode_preprocessor.log', base=os.getenv('CONFIG_DIR', '~/'))
@@ -74,6 +74,84 @@ if (INI.find('TRAJ', 'LINEAR_UNITS') or '').strip().lower() in ('inch', 'in', 'i
     MACHINE_TO_ACTIVE_UNITS = '[#<_imperial> + #<_metric> * 25.4]'
 else:
     MACHINE_TO_ACTIVE_UNITS = '[#<_metric> + #<_imperial> / 25.4]'
+
+# The comments of a line: in parentheses, or from a semicolon to the end.
+COMMENTS = re.compile(r"\([^)]*\)?|;.*")
+# The codes that can be on a line together with the X and Y of a move
+MOVE_CODES = ('G0', 'G1', 'G2', 'G3')
+CODES_WITH_MOVE = MOVE_CODES + (
+    'G7', 'G8', 'G17', 'G18', 'G19', 'G20', 'G21', 'G40', 'G43', 'G49',
+    'G54', 'G55', 'G56', 'G57', 'G58', 'G59', 'G59.1', 'G59.2', 'G59.3',
+    'G61', 'G61.1', 'G64', 'G80', 'G90', 'G91', 'G90.1', 'G91.1',
+    'G93', 'G94', 'G95', 'G96', 'G97', 'G98', 'G99')
+# With these X and Y are in the coordinates of the program too, but the line does
+# not end there. With any other code, such as G10 or G53, X and Y are something else.
+CODES_WITH_POINT = ('G28', 'G30', 'G52', 'G92')
+# What the words of a move are multiplied with
+WORD_FACTORS = {
+    'X': '#<blk_scale>*#<shape_mirror>',
+    'Y': '#<blk_scale>*#<shape_flip>',
+    'I': '#<blk_scale>*#<shape_mirror>',
+    'J': '#<blk_scale>*#<shape_flip>',
+    'R': '#<blk_scale>',
+}
+
+
+def code_only(line):
+    """The G-code of a line in upper case, as LinuxCNC reads it: without comments,
+    spaces and line number, and with G1 for G01."""
+    code = re.sub(r"\s", "", COMMENTS.sub("", line)).upper()
+    code = re.sub(r"^N\d+(\.\d+)?", "", code)
+    return re.sub(r"(?<![A-Z<])([GM])0+(?=\d)", r"\1", code)
+
+
+def bracket_end(code, start):
+    """Where the [..] that begins at *start* ends. None when there is none."""
+    depth = 0
+    for i in range(start, len(code)):
+        depth += {'[': 1, ']': -1}.get(code[i], 0)
+        if depth == 0:
+            return i + 1 if i > start else None
+    return None
+
+
+def value_end(code, start):
+    """Where the value that begins at *start* ends. None when there is none.
+
+    A value is a number or a formula: [#1+5], #1, #[#1+1], -#1, SIN[30] or
+    ATAN[1]/[2].
+    """
+    start = re.compile(r"[-+#]*").match(code, start).end()
+    number = re.compile(r"\d+\.?\d*|\.\d+").match(code, start)
+    if number:
+        return number.end()
+    function = re.compile(r"[A-Z]*").match(code, start)
+    end = bracket_end(code, function.end())
+    if end and function.group() == 'ATAN':
+        end = bracket_end(code, end + 1) if code[end:end + 1] == '/' else None
+    return end
+
+
+def read_words(code):
+    """The words of a line, such as [('G', '1'), ('X', '[#1+5]')].
+
+    None when the line holds anything else, such as #1=5 or an O-word.
+    """
+    words = []
+    start = 0
+    while start < len(code):
+        end = value_end(code, start + 1) if re.match(r"[A-NP-Z$]", code[start]) else None
+        if end is None:
+            return None
+        words.append((code[start], code[start + 1:end]))
+        start = end
+    return words
+
+
+def number_or_formula(text):
+    """A number as float. A formula stays the text that it is."""
+    return float(text) if re.fullmatch(r"[-+]?(\d+\.?\d*|\.\d+)", text) else text
+
 
 # force the python HAL lib to load/init. Not doing this causes a silent "crash"
 # when trying to set a hal pin
@@ -193,7 +271,13 @@ class CodeLine:
         self.command = ()
         self.params = {}
         self.comment = ''
-        self.raw = line
+        # The line number has no use after this. In front of a code it hides it.
+        self.raw = line = re.sub(r"^\s*[Nn]\s*\d+(\.\d+)?\s*", "", line)
+        self.code = code_only(line)
+        # Lines with named parameters are passed through as they are, see below.
+        self.words = None if '#<' in self.code else read_words(self.code.lstrip('/'))
+        # What is written for a line that is passed through, if that is not the line
+        self.output = None
         self.errors = {}
         self.type = None
         self.is_hole = False
@@ -207,15 +291,11 @@ class CodeLine:
         self.circle_start = None
 
 
-        # token mapping for line commands
+        # token mapping for line commands. The moves, G0 to G3, are read by parse_move.
         tokens = {
-            'G0':(Commands.MOVE_LINEAR, self.parse_linear),
             'G10':(Commands.PASSTHROUGH, self.parse_raw),
-            'G1':(Commands.MOVE_LINEAR, self.parse_linear),
             'G20':(Commands.UNITS, self.set_inches),
             'G21':(Commands.UNITS, self.set_mms),
-            'G2':(Commands.MOVE_ARC, self.parse_arc),
-            'G3':(Commands.MOVE_ARC, self.parse_arc),
             #'M3$0':Commands.BEGIN_CUT,
             #'M5$0':Commands.END_CUT,
             #'M3$1':Commands.BEGIN_SCRIBE,
@@ -286,8 +366,11 @@ class CodeLine:
         # [1] Recognise it is there
         # [2] Scan for any illegal codes, set any error codes if needed
         # [3] Mark line for pass through
-        multi_codes = re.findall(r"G\d+|T\s*\d+|M\d+", line.upper().strip())
-        if len(multi_codes) > 1:
+        multi_codes = re.findall(r"G\d+(?:\.\d+)?|T\d+|M\d+", self.code)
+        if self.parse_move():
+            # A line with nothing but one move
+            LOG.debug(f'Codeline: Move: {line}')
+        elif len(multi_codes) > 1 or self.has_coordinates():
             LOG.debug(f'Codeline: Multi codes on line detected: {line}')
             # we have multiple codes on the line
             self.type = Commands.PASSTHROUGH
@@ -296,20 +379,13 @@ class CodeLine:
                 if code in ('G41','G42','G41.1','G42.1'):
                     # we have an error state
                     self.cutter_comp_error()
-                # look for G90
-                if code == 'G90':
-                    self._parent.set_active_g_modal('G90')
-                # look for G91
-                if code == 'G91':
-                    self._parent.set_active_g_modal('G91')
+                # remember G90, G91, G0, G1 ...
+                self._parent.set_active_g_modal(code)
             # look for Tx M6 combo
-            if re.fullmatch(r"T\s*\d+\s*M6", line.upper().strip()):
-                f = re.findall(r"T\s*\d+|M6", line.upper().strip())
-            else:
-                f = []
-            if len(f) == 2:
+            if re.fullmatch(r"T\d+M6", self.code):
                 # we have a tool change combo. Assume in form Tx M6
                 self.parse_toolchange(combo=True)
+            self.parse_coordinates()
         else:
             # not a multi code on single line situation so process line
             # to set line type
@@ -320,20 +396,25 @@ class CodeLine:
                 if k == '(':
                     # deal with escaping the '(' which is special char in regex
                     pattern = r"^\({1}"
-                    r = re.search(pattern, line.upper().strip())
+                    r = re.search(pattern, line.strip()) if not self.code else None
                 elif k == '(o=':
                     pattern = r"^\(o={1}"
                     # magic = True
-                    r = re.search(pattern, line.lower().strip())
+                    r = re.search(pattern, line.lower().strip()) if not self.code else None
+                elif k == ';':
+                    r = re.search(r"^;", line.strip())
+                elif re.match(r"[GM]\d", k):
+                    # The whole code: G1 is not G17, and M5 is not M53
+                    r = re.search(r"^" + re.escape(k) + r"(?![\d.])", self.code)
                 else:
                     pattern = r"^"+k + r"{1}"
-                    r = re.search(pattern, line.upper().strip())
+                    r = re.search(pattern, self.code)
                 
                 # we need to do an over ride check for a line that has gcode
                 # variables in it.  These lines need to be passed through with
                 # no further processing else the intent of the gcode progam
                 # could be ruined.
-                override = re.search('#<', line.upper().strip())
+                override = re.search('#<', self.code)
                 if override is not None:
                     # found gcode variables, force r to None
                     r = None
@@ -353,24 +434,9 @@ class CodeLine:
                 else:
                     # nothing of interest just mark the line for pass through processing
                     self.type = Commands.PASSTHROUGH
-            if self.type is Commands.PASSTHROUGH:
-                LOG.debug('Codeline: Command type = PASSTHROUGH: Do further checks, e.g. XY line/')
-                # If the result was seen as 'OTHER' do some further checks
-                # As soon as we shift off being type OTHER, exit the method
-                # 1. is it an XY line
-                override = re.search('#<', line.upper().strip())
-                if override is None:
-                    self.parse_XY_line()
-                #if self.type is not Commands.OTHER: return
+            if self.type in (Commands.PASSTHROUGH, Commands.RAW):
+                self.parse_coordinates()
 
-
-    def strip_inline_comment(self, line):
-        s = re.split(r";|\(", line, 1)
-        try:
-            return s[0].strip()
-        except Exception as e:
-            LOG.info(f'Strip inline issue: {e}')
-            return line
 
     def save_g_modal_group(self, grp):
         self.active_g_modal_groups = grp.copy()
@@ -383,18 +449,8 @@ class CodeLine:
 
 
     def parse_inline_comment(self):
-        # look for possible inline comment
-        s = re.split(r";|\(",self.raw[1:],1)
-        robj = re.search(r";|\(",self.raw[1:])
-        if robj is not None:
-            # found an inline comment. get the char token for the comment
-            i = robj.start() + 1
-            found_c = self.raw[i]
-            self.comment = found_c + s[1]
-        else:
-            # no comment found to empty the char token var
-            found_c = ''
-            self.comment = ''
+        # all comments of the line, also those between the words
+        self.comment = ' '.join(COMMENTS.findall(self.raw))
 
 
     def parse_other(self):
@@ -410,56 +466,88 @@ class CodeLine:
     def parse_remove(self):
         self.type = Commands.REMOVE
 
-    def parse_linear(self):
-        # linear motion means either G0 or G1. So looking for X/Y on this line
-        self.command = ('G',int(self.token[1:]))
-        # split the raw line at the token and then look for X/Y existence
-        line = self.raw.upper().split(self.token,1)[1].strip()
-        tokens = re.finditer(r"X[\d\+\.-]*|Y[\d\+\.-]*", line)
-        for token in tokens:
-            params = re.findall(r"X|Y|[\d\+\.-]+", token.group())
-            # this is now a list which can be added to the params dictionary
-            if len(params) == 2:
-                self.params[params[0]] = float(params[1])
+    def has_coordinates(self):
+        """Whether the line has X, Y, I, J or R words."""
+        return any(letter in WORD_FACTORS for letter, _ in self.words or ())
 
-
-    def parse_XY_line(self):
-        line = self.strip_inline_comment(self.raw.upper().strip())
-        tokens = re.finditer(r"X[\d\+\.-]*|Y[\d\+\.-]*", line)
-        for token in tokens:
-            params = re.findall(r"X|Y|[\d\+\.-]+", token.group())
-            # this is now a list which can be added to the params dictionary
-            if len(params) == 2:
-                self.params[params[0]] = float(params[1])
-            # if we are in the loop then we found X/Y instances so mark the line type
+    def parse_move(self):
+        """Read a line that is one move: G0, G1, G2 or G3 with its words, or only the
+        words. False when it is not. A line that can not be read here is passed
+        through, so that LinuxCNC tells what is wrong with it."""
+        if self.code.startswith('/'):
+            # may be skipped, and then where it leads to does not count
+            return False
+        letters = [letter for letter, _ in self.words or ()]
+        codes = [letter + value for letter, value in self.words or () if letter in 'GMT']
+        if not (len(codes) == 1 and codes[0] in MOVE_CODES
+                or not codes and self.has_coordinates()):
+            return False
+        if len(set(letters)) != len(letters):
+            return False
+        if codes:
+            self.token = codes[0]
+            self.command = ('G', int(self.flip_arc(codes[0])[1:]))
+            self.type = Commands.MOVE_LINEAR if self.token in ('G0', 'G1') else Commands.MOVE_ARC
+        else:
             self.type = Commands.XY
+        for letter, value in self.words:
+            if letter in 'GZ':
+                # The height of the torch is not set by the program
+                continue
+            self.params[letter] = number_or_formula(value) if letter in WORD_FACTORS else value
+        if 'F' in self.params:
+            self.params['F'] = self.feed_value(self.params['F'])
+        self.parse_inline_comment()
+        return True
 
+    def parse_coordinates(self):
+        """The X and Y of a line that is passed through.
 
-    def parse_arc(self):
-        # arc motion means either G2 or G3. So looking for X/Y/I/J/P on this line
-        self.command = ('G',int(self.token[1:]))
-        # check for g2g3 flip and adjust command as needed
-        if self.arc_flip:
-            LOG.debug(f"Arc Flip True. Unchanged command: {self.command}")
-            if self.command == ('G',2):
-                self.command = ('G',3)
-            else:
-                self.command = ('G',2)
-            LOG.debug(f"Arc Flip True. CHANGED command: {self.command}")
-        # split the raw line at the token and then look for X/Y/I/J/P existence
-        line = self.strip_inline_comment(self.raw).upper().split(self.token,1)[1].strip()
-        tokens = re.finditer(r"X[\d\+\.-]*|Y[\d\+\.-]*|I[\d\+\.-]*|J[\d\+\.-]*|P[\d\+\.-]*", line)
-        for token in tokens:
-            params = re.findall(r"X|Y|I|J|P|[\d\+\.-]+", token.group())
-            # this is now a list which can be added to the params dictionary
-            if len(params) == 2:
-                self.params[params[0]] = float(params[1])
+        Next to other codes the words of a move are scaled and mirrored as well.
+        Where the line leads to is None when that is not known here.
+        """
+        code = re.sub(r"#<[^>]*>|EXISTS|EXP|FIX|XOR", "", self.code)
+        for axis in 'XY':
+            if code.startswith('O') or axis in code:
+                self.params[axis] = None
+        codes = [letter + value for letter, value in self.words or () if letter == 'G']
+        if not self.has_coordinates() \
+                or any(code not in CODES_WITH_MOVE + CODES_WITH_POINT for code in codes):
+            return
+        optional = self.code.startswith('/')
+        is_move = all(code in CODES_WITH_MOVE for code in codes) and not optional
+        out = ['/'] if optional else []
+        for letter, value in self.words:
+            value = number_or_formula(value) if letter in WORD_FACTORS else value
+            if letter in ('X', 'Y') and is_move:
+                self.params[letter] = value
+            word = self.word_text(letter, value)
+            out.append(self.flip_arc(word) if letter == 'G' else word)
+        self.output = ' '.join(out + COMMENTS.findall(self.raw))
+
+    def flip_arc(self, code):
+        """G2 for G3 and the other way round, when the part is mirrored or flipped."""
+        return {'G2': 'G3', 'G3': 'G2'}.get(code, code) if self.arc_flip else code
+
+    @staticmethod
+    def number_text(value):
+        """A number the way it is written to the parsed program."""
+        return f'{value:.6f}' if value < 0.001 else f'{value:.3f}'
+
+    @classmethod
+    def word_text(cls, letter, value):
+        """A word the way it is written to the parsed program."""
+        if letter not in WORD_FACTORS:
+            return f'{letter}{value}'
+        if isinstance(value, float):
+            value = cls.number_text(value)
+        return f'{letter}[{value}*{WORD_FACTORS[letter]}]'
 
     def parse_spindle_on(self):
         self.type = Commands.SPINDLE_ON
         self.command = ('M', int(self.token[1:]))
         # split the raw line at the token
-        line = self.strip_inline_comment(self.raw).upper().split(self.token,1)[1].strip()
+        line = self.code.split(self.token, 1)[1]
         # Both words are optional and can come in either order. Without $ it is
         # spindle 0, the torch, also when there is an S.
         spindle = re.search(r"\$\s*(\d+)", line)
@@ -471,7 +559,7 @@ class CodeLine:
         self.type = Commands.SPINDLE_OFF
         self.command = ('M', int(self.token[1:]))
         # split the raw line at the token
-        line = self.strip_inline_comment(self.raw).upper().split(self.token,1)[1].strip()
+        line = self.code.split(self.token, 1)[1]
         params = re.findall(r"\$\d+", line)
         if len(params) == 1:
             self.params['$'] = int(params[0][1:])
@@ -565,14 +653,15 @@ class CodeLine:
         # tool_number from this table but filtered by machine/units/pressure
         # so that tool_number is unique
         # Param: combo - if True then line has both Tx and M6
-        line = self.strip_inline_comment(self.raw)
+        number = re.fullmatch(r"T(\d+)(M6)?", self.code)
+        if number is None:
+            # a tool number that is calculated by the program
+            self.type = Commands.PASSTHROUGH
+            return
+        tool = int(number.group(1))
         if combo:
-            f = re.findall(r"T\s*\d+|M6", line.upper().strip())
-            # assume is in format Tx M6
-            tool = int(re.split('T', f[0], 1)[1])
             self.type = Commands.PASSTHROUGH
         else:
-            tool = int(re.split('T', line, 1)[1])
             self.command = ('T',tool)
             self.type = Commands.TOOLCHANGE
         # test if this process ID is known about
@@ -602,12 +691,19 @@ class CodeLine:
             
 
     def parse_feedrate(self):
-        # assumption is that the feed is on its own line
-        line = self.strip_inline_comment(self.raw)
-        feed = float(re.split('F', line, 1)[1])
-        if self._parent.active_feedrate is not None:
+        # a feed on its own line
+        if self.words is None or len(self.words) != 1:
+            self.type = Commands.PASSTHROUGH
+            return
+        self.command = ('F', self.feed_value(self.words[0][1]))
+
+    def feed_value(self, text):
+        """The feed for an F word: that of the cut process, if one is selected.
+        A feed that the program calculates stays as it is."""
+        feed = number_or_formula(text)
+        if isinstance(feed, float) and self._parent.active_feedrate is not None:
             feed = self._parent.active_feedrate
-        self.command = ('F', feed)
+        return feed
 
 
     def set_inches(self):
@@ -1314,12 +1410,14 @@ class PreProcessor:
         
         # Test to see if the file has been previously parsed by this processor
         # This test is agnostic of the version of the preprocessor
-        line1 = self._orig_gcode[0]
-        line2 = self._orig_gcode[1]
+        # A % in front of the program is not a part of it.
+        first_lines = [line.strip() for line in self._orig_gcode if line.strip()]
+        self.percent_first = first_lines[:1] == ['%']
+        line1, line2 = (first_lines[self.percent_first:] + ['', ''])[:2]
         
-        if line1 == '(--------------------------------------------------)\n':
+        if line1 == '(--------------------------------------------------)':
             LOG.debug("Line1 HAS pre parse match")
-            if line2 == '(            Plasma G-Code Preprocessor            )\n':
+            if line2 == '(            Plasma G-Code Preprocessor            )':
                 LOG.debug("Line2 HAS pre parse match")
                 self.preparsed = True
             else:
@@ -1404,30 +1502,44 @@ class PreProcessor:
         i = 0
         while i < len(self._parsed):
             line = self._parsed[i]
-            if len(line.command) == 2:
+            if len(line.command) == 2 and line.type is not Commands.REMOVE:
                 if line.command[0] == 'G' and line.command[1] == 3:
                     # this could be a hole, test for it.
                     # NB: Only circles that are defined as cww are deemed to be
                     # a hole.  cw (G2) cuts are deemed as an outer edge not inner.
                                         
                     #[1] find the last X and Y position while grp 1 was either G0 or G1
+                    lastx = lasty = None
                     j = i-1
                     for j in range(j, -1, -1):
                         prev = self._parsed[j]
                         # is there an X or Y in the line
-                        if 'X' in prev.params.keys() and prev.active_g_modal_groups[1] in ('G0','G1','G2','G3'):
+                        if 'X' in prev.params.keys():
                             lastx = prev.params['X']
                             break
                     j = i-1
                     for j in range(j, -1, -1):
                         prev = self._parsed[j]
                         # is there an X or Y in the line
-                        if 'Y' in prev.params.keys() and prev.active_g_modal_groups[1] in ('G0','G1','G2','G3'):
+                        if 'Y' in prev.params.keys():
                             lasty = prev.params['Y']
                             break
                     endx = line.params['X'] if 'X' in line.params.keys() else lastx
                     endy = line.params['Y'] if 'Y' in line.params.keys() else lasty
-                    if endx == lastx and endy == lasty:
+                    arc_i = line.params.get('I', 0.0)
+                    arc_j = line.params.get('J', 0.0)
+                    # With a formula, incremental moves or absolute arc centers, or
+                    # after a line of which the end is not known, there is no
+                    # telling where the hole is. It is cut the way the program has it.
+                    known = (all(isinstance(value, float) for value in
+                                 (lastx, lasty, endx, endy, arc_i, arc_j))
+                             and line.active_g_modal_groups.get(3) != 'G91'
+                             and line.active_g_modal_groups.get(4) != 'G90.1')
+                    # The lines that a smart hole takes the place of
+                    cut = self.cut_lines(i)
+                    # Only the torch cuts smart holes. $1 is the scribe, $2 the spotting.
+                    if (known and cut and self._parsed[cut[0]].params['$'] == 0
+                            and endx == lastx and endy == lasty):
                         line.is_hole = True
                     else:
                         line.is_hole = False
@@ -1438,8 +1550,6 @@ class PreProcessor:
                     if line.is_hole:
                         LOG.debug("Found a Hole. Start HoleBuilder")
                         line.hole_builder = HoleBuilder()
-                        arc_i = line.params.get('I', 0)
-                        arc_j = line.params.get('J', 0)
                         centre_x = endx + arc_i
                         centre_y = endy + arc_j
                         radius = line.hole_builder.line_length(centre_x, centre_y,endx, endy)
@@ -1491,34 +1601,7 @@ class PreProcessor:
                             LOG.debug("Hole diamter smaller the small-hole.  Remove hole and replace with pulse")
                             line.hole_builder.\
                                 plasma_mark(line, centre_x, centre_y, marking_delay)
-                            # scan forward and back to mark the M3 and M5 as Coammands.REMOVE
-                            j = i-1
-                            found_m3 = False
-                            for j in range(j, -1, -1):
-                                prev = self._parsed[j]
-                                # mark for removal any lines until find the M3
-                                if prev.token.startswith('M3'):
-                                    found_m3 = True
-                                    prev.type = Commands.REMOVE
-                                if not found_m3:
-                                    prev.type = Commands.REMOVE
-                                try:
-                                    if prev.active_g_modal_groups[1] != 'G0' and found_m3:
-                                        break
-                                    elif prev.active_g_modal_groups[1] == 'G0':
-                                        prev.type = Commands.REMOVE
-                                except KeyError:
-                                    # access to the dictionary index failed,
-                                    # so no longer in a g0 mode
-                                    break
-                            j = i+1
-                            for j in range(j, len(self._parsed)):
-                                next = self._parsed[j]
-                                # mark all lines for removal until find M5
-                                next.type = Commands.REMOVE
-                                if next.token.startswith('M5'):
-                                    next.type = Commands.REMOVE
-                                    break
+                            self.remove_cut(cut, line)
                         elif hidef:
                             LOG.debug("Build a hole using hidef data")
                             #TODO: fix for 3 segments and overburn
@@ -1549,34 +1632,7 @@ class PreProcessor:
                                             hidef_kerf, hidef_leadin_radius, \
                                             hidef_settings, hidef)
                             
-                            # scan forward and back to mark the M3 and M5 as Coammands.REMOVE
-                            j = i-1
-                            found_m3 = False
-                            for j in range(j, -1, -1):
-                                prev = self._parsed[j]
-                                # mark for removal any lines until find the M3
-                                if prev.token.startswith('M3'):
-                                    found_m3 = True
-                                    prev.type = Commands.REMOVE
-                                if not found_m3:
-                                    prev.type = Commands.REMOVE
-                                try:
-                                    if prev.active_g_modal_groups[1] != 'G0' and found_m3:
-                                        break
-                                    elif prev.active_g_modal_groups[1] == 'G0':
-                                        prev.type = Commands.REMOVE
-                                except KeyError:
-                                    # access to the dictionary index failed,
-                                    # so no longer in a g0 mode
-                                    break
-                            j = i+1
-                            for j in range(j, len(self._parsed)):
-                                next = self._parsed[j]
-                                # mark all lines for removal until find M5
-                                next.type = Commands.REMOVE
-                                if next.token.startswith('M5'):
-                                    next.type = Commands.REMOVE
-                                    break
+                            self.remove_cut(cut, line)
                             
                         elif None in (self.active_thickness, self.active_feedrate):
                             # The material thickness and the cut feed of a smart
@@ -1613,38 +1669,40 @@ class PreProcessor:
                                 plasma_hole(line, centre_x, centre_y, diameter, \
                                             kerf_width, this_hole_leadin_radius)
                             
-                            # scan forward and back to mark the M3 and M5 as Coammands.REMOVE
-                            j = i-1
-                            found_m3 = False
-                            for j in range(j, -1, -1):
-                                prev = self._parsed[j]
-                                # mark for removal any lines until find the M3
-                                if prev.token.startswith('M3'):
-                                    found_m3 = True
-                                    prev.type = Commands.REMOVE
-                                if not found_m3:
-                                    prev.type = Commands.REMOVE
-                                try:
-                                    if prev.active_g_modal_groups[1] != 'G0' and found_m3:
-                                        break
-                                    elif prev.active_g_modal_groups[1] == 'G0':
-                                        prev.type = Commands.REMOVE
-                                except KeyError:
-                                    # access to the dictionary index failed,
-                                    # so no longer in a g0 mode
-                                    break
-                            j = i+1
-                            for j in range(j, len(self._parsed)):
-                                next = self._parsed[j]
-                                # mark all lines for removal until find M5
-                                next.type = Commands.REMOVE
-                                if next.token.startswith('M5'):
-                                    next.type = Commands.REMOVE
-                                    break
+                            self.remove_cut(cut, line)
                         else:
                             line.is_hole = False
                             line.hole_builder = None
             i += 1
+
+    def cut_lines(self, index):
+        """The first and the last line of the cut that a line is in, its M3 and its M5.
+        None when one of them can not be taken out, for there is more on that line."""
+        ends = []
+        for step in (-1, 1):
+            i = index
+            while 0 <= i < len(self._parsed) and not re.search(r"^O|M[35](?![\d.])", self._parsed[i].code):
+                i += step
+            token = 'M3' if step < 0 else 'M5'
+            if not 0 <= i < len(self._parsed) or self._parsed[i].token != token:
+                return None
+            ends.append(i)
+        return ends
+
+    def remove_cut(self, cut, hole):
+        """Take out the cut that a smart hole takes the place of, and the rapid moves
+        that lead to it."""
+        first, last = cut
+        for line in self._parsed[first:last + 1]:
+            if line is not hole:
+                line.type = Commands.REMOVE
+        for line in reversed(self._parsed[:first]):
+            if not line.code:
+                continue
+            if (line.type not in (Commands.MOVE_LINEAR, Commands.XY)
+                    or line.active_g_modal_groups.get(1) != 'G0'):
+                break
+            line.type = Commands.REMOVE
 
     def flag_pierce(self):
         # old school loop so we can easily peek forward or back of the current
@@ -1673,6 +1731,11 @@ class PreProcessor:
         
 
     def parse(self):
+        if self.percent_first:
+            # LinuxCNC only takes a % that comes before anything else
+            self._parsed.append(CodeLine('%', parent=self))
+            index = next(i for i, line in enumerate(self._orig_gcode) if line.strip())
+            self._orig_gcode[index] = ''
         # Build Header for parsed file
         self._parsed.append(CodeLine( '(--------------------------------------------------)', parent=self))
         self._parsed.append(CodeLine( '(            Plasma G-Code Preprocessor            )', parent=self))
@@ -1727,6 +1790,10 @@ class PreProcessor:
         self._parsed.append(CodeLine( '#<blk_angle> = [#<shape_angle> + #<array_rot>]', parent=self))
         self._parsed.append(CodeLine( f'G10 L2 P#<ucs_index> X[#<shape_x_start> * {MACHINE_TO_ACTIVE_UNITS}] Y[#<shape_y_start> * {MACHINE_TO_ACTIVE_UNITS}] R#<blk_angle>', parent=self))
         
+        # A subroutine does not see the values of the program, so it gets its own.
+        self.shape_values = [line.raw for line in self._parsed if line.raw.startswith(
+            ('#<blk_scale> =', '#<shape_mirror> =', '#<shape_flip> ='))]
+
         # setup any global default modal groups that we need to be aware of
         self.set_active_g_modal('G91.1')
         self.set_active_g_modal('G40')
@@ -1791,6 +1858,7 @@ class PreProcessor:
             if (line.type is Commands.MOVE_ARC and None not in (x, y)
                     and (end_x, end_y) == (x, y)
                     and (line.params.get('I') or line.params.get('J'))
+                    and all(isinstance(line.params.get(p, 0.0), float) for p in 'IJ')
                     and 'P' not in line.params
                     and arc_relative and xy_plane and blending):
                 line.circle_start = (x, y)
@@ -1799,7 +1867,7 @@ class PreProcessor:
     @staticmethod
     def code_of(line):
         """The G-code of a line in upper case, without comments."""
-        return re.sub(r"\(.*?\)|;.*", "", line.raw).upper().strip()
+        return line.code
 
     def array_loop_end_index(self):
         """The line that the end of the array loop goes in front of.
@@ -1860,16 +1928,11 @@ G10 L2 P#<ucs_index> X[#<ucs_x_offset> * {MACHINE_TO_ACTIVE_UNITS}] Y[#<ucs_y_of
                     """
         return loop_end
 
-    @staticmethod
-    def number_text(value):
-        """A number the way it is written to the parsed program."""
-        return f'{value:.6f}' if value < 0.001 else f'{value:.3f}'
-
     def half_circles(self, line):
         """The parameters of the two halves of a full circle."""
         # From the numbers as they are written, so that both halves have
         # exactly the center and the radius of the circle.
-        x, y, i, j = (float(self.number_text(value)) for value in
+        x, y, i, j = (float(line.number_text(value)) for value in
                       (*line.circle_start, line.params.get('I', 0.0), line.params.get('J', 0.0)))
         return ({'X': x + 2 * i, 'Y': y + 2 * j, 'I': i, 'J': j},
                 {'X': x, 'Y': y, 'I': -i, 'J': -j})
@@ -1908,17 +1971,23 @@ G10 L2 P#<ucs_index> X[#<ucs_x_offset> * {MACHINE_TO_ACTIVE_UNITS}] Y[#<ucs_y_of
                 # Other at the moment means not recognised
                 out = "; >>  "+line.raw
             elif line.type in [Commands.PASSTHROUGH, Commands.RAW]:
-                out = line.raw
+                out = line.raw if line.output is None else line.output
+                if re.fullmatch(r"O(<[^>]*>|\d+)SUB", line.code):
+                    out = '\n'.join([out] + self.shape_values)
             elif line.type is Commands.REMOVE:
                 # skip line as not to be used
                 out = ''
                 continue
             elif line.circle_start is not None:
-                out = '\n'.join(
-                    f"{line.command[0]}{line.command[1]}" + ''.join(
-                        f' {p}[{value:.6f}*#<blk_scale>*{"#<shape_mirror>" if p in "XI" else "#<shape_flip>"}]'
-                        for p, value in half.items())
-                    for half in self.half_circles(line))
+                # The other words, such as a feed, go with the first half.
+                others = [line.word_text(p, value) for p, value in line.params.items()
+                          if p not in 'XYIJ']
+                halves = []
+                for half in self.half_circles(line):
+                    words = [f'{p}[{value:.6f}*{WORD_FACTORS[p]}]' for p, value in half.items()]
+                    halves.append(' '.join([f"{line.command[0]}{line.command[1]}"] + words + others))
+                    others = []
+                out = '\n'.join(halves)
                 out = f'{out} {line.comment}'.strip()
             else:
                 try:
@@ -1928,19 +1997,7 @@ G10 L2 P#<ucs_index> X[#<ucs_x_offset> * {MACHINE_TO_ACTIVE_UNITS}] Y[#<ucs_y_of
                     out = ''
                 try:
                     for p in line.params:
-                        vars = ''
-                        if p == 'X':
-                            vars = '#<blk_scale>*#<shape_mirror>'
-                        elif p == 'Y':
-                            vars = '#<blk_scale>*#<shape_flip>'
-                        elif p == 'I':
-                            vars = '#<blk_scale>*#<shape_mirror>'
-                        elif p == 'J':
-                            vars = '#<blk_scale>*#<shape_flip>'
-                        if isinstance(line.params[p], float):
-                            out += f' {p}[{self.number_text(line.params[p])}*{vars}]'
-                        else:
-                            out += f' {p}{line.params[p]}'
+                        out += f' {line.word_text(p, line.params[p])}'
                     out += f' {line.comment}'
                     out = out.strip()
                 except Exception as e:
