@@ -316,6 +316,21 @@ def resolve_tool_model_path(datasource, tool_entry, tool_number=None):
 
 
 def _resolve_profile_orientation(raw_orientation, record, profile_doc):
+    """The corner orientation (1-4) the insert is drawn as.
+
+    Q6 and Q8 are drawn as a corner orientation on their own side of the work
+    and then centred on the tip.
+    """
+    orientation = _resolve_corner_orientation(
+        raw_orientation, record, profile_doc)
+    if _as_int(raw_orientation, 0) == 6 and orientation in (3, 4):
+        return 2
+    if _as_int(raw_orientation, 0) == 8 and orientation in (1, 2):
+        return 4
+    return orientation
+
+
+def _resolve_corner_orientation(raw_orientation, record, profile_doc):
     orientation = _as_int(raw_orientation, 0)
     if not isinstance(profile_doc, dict):
         profile_doc = {}
@@ -361,7 +376,48 @@ def _resolve_profile_orientation(raw_orientation, record, profile_doc):
     return {5: 1, 6: 2, 7: 3, 8: 4}.get(orientation, 1)
 
 
-def _resolve_insert_rotation_deg(record, tool_entry):
+def _insert_nose_angle_deg(record, profile_doc):
+    """The insert's included angle, 0 when its shape has none (round)."""
+    from qtpyvcp.lib.lathe_insert_geometry import (
+        ISO_INSERT_STYLE_SPECS, normalize_style_key)
+
+    dims = profile_doc.get('dimensions') or {}
+    spec = ISO_INSERT_STYLE_SPECS.get(
+        normalize_style_key(record.get('insert_shape'))) or {}
+    return _first_positive(dims.get('included_angle_deg'),
+                           spec.get('nose_angle_deg'))
+
+
+def _rotation_from_edge_angles(record, tool_entry, profile_doc, orientation,
+                               raw_orientation):
+    """Insert rotation from the tool table's front and back angle.
+
+    LinuxCNC measures both from +Z toward +X, so a tool on the -X side has
+    them past 180 degrees; mirrored here to read like its +X twin.  The
+    profile's own edge starts out square to Z.
+    """
+    angles = []
+    for names in (('frontangle', 'i_offset', 'ioffset', 'i', 'I'),
+                  ('backangle', 'j_offset', 'joffset', 'j', 'J')):
+        angle = _as_float(_tool_field(tool_entry, *names), 0.0)
+        if 180.0 < angle <= 360.0:
+            angle = 360.0 - angle
+        if 0.0 < angle <= 180.0:
+            angles.append(angle)
+
+    toward_minus_z = orientation in (1, 4)
+    if raw_orientation in (6, 8):
+        # Points straight at the work unless the table says otherwise.
+        centre = sum(angles) / len(angles) if len(angles) == 2 else 90.0
+        lean = centre - 90.0 if toward_minus_z else 90.0 - centre
+        return lean - _insert_nose_angle_deg(record, profile_doc) / 2.0
+    if not angles:
+        return 0.0
+    return min(angles) - 90.0 if toward_minus_z else 90.0 - max(angles)
+
+
+def _resolve_insert_rotation_deg(record, tool_entry, profile_doc, orientation,
+                                 raw_orientation):
     try:
         from qtpyvcp.lib.db_tool.insert_profile import holder_style_code
     except ImportError:  # pragma: no cover
@@ -383,11 +439,8 @@ def _resolve_insert_rotation_deg(record, tool_entry):
     kappa = _ISO_THSC_LETTER_KAPPA_DEG.get(letter)
     if kappa is not None:
         return float(kappa) - 90.0
-    front = _as_float(_tool_field(tool_entry, 'frontangle', 'i_offset',
-                                  'ioffset', 'i', 'I', default=None), None)
-    if front is not None and 0.0 <= front <= 180.0:
-        return front - 90.0
-    return 0.0
+    return _rotation_from_edge_angles(
+        record, tool_entry, profile_doc, orientation, raw_orientation)
 
 
 def _resolve_anchor_xz(points, orientation, nose_radius,
@@ -467,12 +520,13 @@ def _enforce_tangency(points, orientation, enforce_x, enforce_z):
     return adjusted
 
 
-def _place_neutral_nose(points, orientation, raw_orientation, nose_radius):
-    """Put a neutral insert's nose where its orientation controls it in Z.
+def _place_nose(points, orientation, raw_orientation, nose_radius):
+    """Put the insert's nose where its orientation controls it in Z.
 
-    Both flanks of a neutral insert clear the nose, so its edges cannot place
-    it: the point that reaches furthest in X sits on the nose centre line.
-    Q6 and Q8 are controlled on that line, the others one radius beside it.
+    The point that reaches furthest in X sits on the nose centre line.  Q6 and
+    Q8 are controlled on that line whatever the tool's hand or type; a neutral
+    insert on the other orientations one radius beside it, because both its
+    flanks clear the nose and its edges cannot place it.
     """
     if orientation in (1, 2):
         reach = min(point[0] for point in points)
@@ -526,7 +580,9 @@ def insert_polygon(record, tool_entry=None):
     nose_radius = _first_positive(dims.get('nose_radius'),
                                   dims.get('tip_radius'))
     rotation = (0.0 if family in ('thread', 'drill', 'tap')
-                else _resolve_insert_rotation_deg(record, tool_entry))
+                else _resolve_insert_rotation_deg(
+                    record, tool_entry, profile_doc, orientation,
+                    raw_orientation))
 
     control = profile_doc.get('control_point_xz')
     if isinstance(control, (list, tuple)) and len(control) >= 2:
@@ -541,20 +597,15 @@ def insert_polygon(record, tool_entry=None):
     world = _profile_to_world(points, orientation, rotation, anchor_x,
                               anchor_z)
     is_round_tool = bool(record.get('is_round_tool'))
-    neutral_hand = is_round_tool or record.get('holder_hand') == 'N'
-    if (neutral_hand and not is_round_tool
-            and family not in ('thread', 'groove')):
-        world = _place_neutral_nose(
-            world, orientation, raw_orientation,
-            _first_positive(dims.get('radius'), nose_radius))
-    if family == 'thread':
-        enforce_x = enforce_z = True
-    elif not is_round_tool and family not in ('drill', 'tap'):
-        enforce_x = not neutral_hand
-        enforce_z = True
-    else:
-        enforce_x = enforce_z = False
-    world = _enforce_tangency(world, orientation, enforce_x, enforce_z)
+    if not is_round_tool and family not in ('drill', 'tap'):
+        by_nose = raw_orientation in (6, 8) or (
+            record.get('holder_hand') == 'N'
+            and family not in ('thread', 'groove'))
+        if by_nose:
+            world = _place_nose(
+                world, orientation, raw_orientation,
+                _first_positive(dims.get('radius'), nose_radius))
+        world = _enforce_tangency(world, orientation, not by_nose, True)
     if len(world) < 3:
         return None
     return tuple(_ensure_ccw(world))
