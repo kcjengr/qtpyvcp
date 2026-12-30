@@ -88,7 +88,7 @@ Features
 * Two-colour background (``backgroundColor`` at the bottom,
   ``backgroundColor2`` at the top; the background is solid until
   ``backgroundColor2`` is set),
-  MSAA, screen-space ambient occlusion, and a low-intensity camera-follow fill
+  MSAA, optional screen-space ambient occlusion, and a low-intensity camera-follow fill
   light so front-facing model surfaces are not left unlit.
 * Active tool bit sized from the QtPyVCP tool table, following the live
   position with the runtime tool-length offset applied. Lathes draw the DB
@@ -130,8 +130,8 @@ Features
 * Solid meshes are lit by a key and fill ``DirectionalLight`` (flat normals for
   STL, vertex-averaged for glTF). Path lines stay unlit so colours remain exact.
 * Settings: grid, program/machine bounds, program/machine ticks and labels, WCS
-  origins, rapids, G53 moves, machine, spindle, multi-colour path, points surface, FPS, view, and
-  perspective.
+  origins, rapids, G53 moves, machine, spindle, multi-colour path, points surface, FPS, view,
+  perspective, antialiasing and contact shading.
 * Work-offset origins: a small amber square (aligned with the WCS rotation) and
   a ``G54`` .. ``G59.3`` label at every work offset the loaded program actually
   uses. An empty (or unloaded) program draws no part origins, and configured
@@ -146,6 +146,13 @@ Features
   live trail is still drawn on hidden moves, and a hidden line selected in the
   G-code editor is still highlighted. Both settings are on again after a
   restart.
+* ``backplot.antialiasing`` smooths the edges of lines and models: 0 is off, 1
+  is 2 samples per pixel, 2 is 4 (the default) and 3 is 8. A level the graphics
+  hardware does not have is drawn with another level it has.
+  ``backplot.contact-shading`` turns the ambient occlusion on; it is off by
+  default. It darkens the places where solid parts meet, does not change the
+  path lines, and can double the time to draw a picture. Both settings are kept
+  after a restart.
 * Machine and program bounds can show cube-edge tick marks and numeric labels.
   Gridlines, ticks and numbers share the same spacing. A machine whose INI file
   leaves out an axis limit has no machine box, gridlines or machine numbers.
@@ -174,7 +181,7 @@ Known limitations
 * A linear axis on the table (``X = table`` in ``[VTK]``) does not move the
   drawn path or the machine model.
 * Qt Quick 3D custom line geometry is always one pixel wide; there is no
-  line-width control for it. MSAA is enabled to keep it crisp, but a thicker
+  line-width control for it. MSAA keeps it crisp, but a thicker
   path option is still to be designed. This affects paths, grid, axes, bounds,
   ticks, origins, trail and highlight equally.
 * ``showSurface`` is retained as a setting/slot for configuration
