@@ -97,11 +97,18 @@ Item {
         environment: SceneEnvironment {
             clearColor: "transparent"
             backgroundMode: SceneEnvironment.Transparent
-            antialiasingMode: SceneEnvironment.MSAA
-            antialiasingQuality: SceneEnvironment.High
+            antialiasingMode: plotData.antialiasing > 0
+                              ? SceneEnvironment.MSAA
+                              : SceneEnvironment.NoAA
+            // Medium, High and VeryHigh are 2, 4 and 8 samples per pixel.
+            antialiasingQuality: plotData.antialiasing > 2
+                                 ? SceneEnvironment.VeryHigh
+                                 : plotData.antialiasing > 1
+                                   ? SceneEnvironment.High
+                                   : SceneEnvironment.Medium
             // Screen-space ambient occlusion adds contact shading around the
             // tool, spindle and machine parts so they do not look flat.
-            aoEnabled: true
+            aoEnabled: plotData.contactShading
             aoStrength: 70
             aoDistance: 20
             aoSoftness: 50

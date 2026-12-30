@@ -119,6 +119,8 @@ class Quick3DPlotData(QObject):
         self._machine_visible = True
         self._wcs_origins_visible = True
         self._trail_visible = True
+        self._antialiasing = 2
+        self._contact_shading = False
         self._touch_enabled = False
         self._highlight_offset = QVector3D()
         self._highlight_right = QVector3D()
@@ -133,6 +135,7 @@ class Quick3DPlotData(QObject):
     toolChanged = Signal()
     tableChanged = Signal()
     visibilityChanged = Signal()
+    qualityChanged = Signal()
     cameraChanged = Signal()
     endOnAxisChanged = Signal()
     navHelperChanged = Signal()
@@ -273,6 +276,29 @@ class Quick3DPlotData(QObject):
         if value != self._trail_visible:
             self._trail_visible = value
             self.visibilityChanged.emit()
+
+    @Property(int, notify=qualityChanged)
+    def antialiasing(self):
+        """0 is off, then 2, 4 and 8 samples per pixel."""
+        return self._antialiasing
+
+    @antialiasing.setter
+    def antialiasing(self, level):
+        level = int(level)
+        if level != self._antialiasing:
+            self._antialiasing = level
+            self.qualityChanged.emit()
+
+    @Property(bool, notify=qualityChanged)
+    def contactShading(self):
+        return self._contact_shading
+
+    @contactShading.setter
+    def contactShading(self, value):
+        value = bool(value)
+        if value != self._contact_shading:
+            self._contact_shading = value
+            self.qualityChanged.emit()
 
     @Property(int, notify=endOnAxisChanged)
     def endOnAxis(self):

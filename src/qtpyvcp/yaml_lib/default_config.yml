@@ -222,6 +222,15 @@ settings:
   backplot.show-fps:
     default_value: false
 
+  # More samples give smoother lines and more work for the graphics hardware.
+  backplot.antialiasing:
+    default_value: 2
+    options: ["Off", "2x", "4x", "8x"]
+
+  # Soft shading where the tool, spindle and machine parts meet.
+  backplot.contact-shading:
+    default_value: false
+
   # Core GCode editor syntax control settings.
   gcode-syntax.on-off:
     description: Enable GCode syntax highlighting in the native editor.

@@ -189,11 +189,17 @@ def tool_body_offset(shape: ToolShape):
 # renderer drew a flat, double-sided silhouette as well); Quick 3D extrudes
 # nothing and simply lights both faces.
 
+# Cutting edge angle of each tool style letter, ISO 5608:2012 table 3.
 _ISO_THSC_LETTER_KAPPA_DEG = {
     'a': 90.0, 'b': 75.0, 'c': 90.0, 'd': 45.0, 'e': 60.0, 'f': 90.0,
-    'g': 90.0, 'h': 107.5, 'j': 93.0, 'k': 75.0, 'l': 95.0, 'm': 86.0,
-    'n': 62.5, 'p': 117.5, 'q': 107.5, 'r': 45.0, 's': 45.0, 'v': 72.5,
+    'g': 90.0, 'h': 107.5, 'j': 93.0, 'k': 75.0, 'l': 95.0, 'm': 50.0,
+    'n': 62.5, 'p': 117.5, 'q': 107.5, 'r': 75.0, 's': 45.0, 't': 60.0,
+    'v': 72.5,
 }
+
+# Styles for end cutting: on an outside holder their angle is measured from
+# the cross feed, so it does not say how the leading edge stands.
+_END_CUTTING_LETTERS = frozenset('cfk')
 
 
 def _first_positive(*values):
@@ -316,6 +322,11 @@ def resolve_tool_model_path(datasource, tool_entry, tool_number=None):
 
 
 def _resolve_profile_orientation(raw_orientation, record, profile_doc):
+    """The corner orientation (1-4) the insert is drawn as.
+
+    Q6 and Q8 are drawn as the corner on their own side of the work that fits
+    the tool's hand, and then centred on the tip.
+    """
     orientation = _as_int(raw_orientation, 0)
     if not isinstance(profile_doc, dict):
         profile_doc = {}
@@ -340,10 +351,14 @@ def _resolve_profile_orientation(raw_orientation, record, profile_doc):
     if not hand and record.get('holder_hand') in ('L', 'R'):
         hand = record['holder_hand']
 
-    if record.get('type') == 'boring' or 'boring bar' in style_code:
-        return 3
     if orientation in (1, 2, 3, 4):
         return orientation
+    if orientation == 6:
+        return 1 if hand == 'L' else 2
+    if orientation == 8:
+        return 4 if hand == 'L' else 3
+    if record.get('type') == 'boring' or 'boring bar' in style_code:
+        return 3
     if is_thread:
         side = None
         if is_internal and not is_external:
@@ -358,10 +373,60 @@ def _resolve_profile_orientation(raw_orientation, record, profile_doc):
             return 2
         if side == 'internal':
             return 3
-    return {5: 1, 6: 2, 7: 3, 8: 4}.get(orientation, 1)
+    return {5: 1, 7: 3}.get(orientation, 1)
 
 
-def _resolve_insert_rotation_deg(record, tool_entry):
+# Controlled on the tip's centre line: Q6 and Q8 across the work, Q5 and Q7
+# along it.
+_CENTRED_ORIENTATIONS = (5, 6, 7, 8)
+
+
+def _insert_nose_angle_deg(record, profile_doc):
+    """The insert's included angle, 0 when its shape has none (round)."""
+    from qtpyvcp.lib.lathe_insert_geometry import (
+        ISO_INSERT_STYLE_SPECS, normalize_style_key)
+
+    dims = profile_doc.get('dimensions') or {}
+    spec = ISO_INSERT_STYLE_SPECS.get(
+        normalize_style_key(record.get('insert_shape'))) or {}
+    return _first_positive(dims.get('included_angle_deg'),
+                           spec.get('nose_angle_deg'))
+
+
+def _rotation_from_edge_angles(record, tool_entry, profile_doc, orientation,
+                               raw_orientation):
+    """Insert rotation from the tool table's front and back angle.
+
+    LinuxCNC measures both from +Z toward +X, so a tool on the -X side has
+    them past 180 degrees; mirrored here to read like its +X twin.  The
+    profile's own edge starts out square to Z.  Q5 and Q7 are drawn as Q6 and
+    turned afterwards, so their angles are read a quarter turn round.
+    """
+    quarter_turn = {5: -90.0, 7: 90.0}.get(raw_orientation, 0.0)
+    angles = []
+    for names in (('frontangle', 'i_offset', 'ioffset', 'i', 'I'),
+                  ('backangle', 'j_offset', 'joffset', 'j', 'J')):
+        angle = _as_float(_tool_field(tool_entry, *names), 0.0)
+        if angle == 0.0:
+            continue
+        angle = (angle + quarter_turn) % 360.0
+        if angle > 180.0:
+            angle = 360.0 - angle
+        angles.append(angle)
+
+    toward_minus_z = orientation in (1, 4)
+    if raw_orientation in _CENTRED_ORIENTATIONS:
+        # Points straight at the work unless the table says otherwise.
+        centre = sum(angles) / len(angles) if len(angles) == 2 else 90.0
+        lean = centre - 90.0 if toward_minus_z else 90.0 - centre
+        return lean - _insert_nose_angle_deg(record, profile_doc) / 2.0
+    if not angles:
+        return 0.0
+    return min(angles) - 90.0 if toward_minus_z else 90.0 - max(angles)
+
+
+def _resolve_insert_rotation_deg(record, tool_entry, profile_doc, orientation,
+                                 raw_orientation):
     try:
         from qtpyvcp.lib.db_tool.insert_profile import holder_style_code
     except ImportError:  # pragma: no cover
@@ -380,14 +445,14 @@ def _resolve_insert_rotation_deg(record, tool_entry):
         match = re.match(r'^boring\s+bar\s+([a-z])$', style)
         if match is not None:
             letter = match.group(1)
+    if raw_orientation in (5, 7) or (
+            letter in _END_CUTTING_LETTERS and record.get('type') != 'boring'):
+        letter = ''
     kappa = _ISO_THSC_LETTER_KAPPA_DEG.get(letter)
     if kappa is not None:
         return float(kappa) - 90.0
-    front = _as_float(_tool_field(tool_entry, 'frontangle', 'i_offset',
-                                  'ioffset', 'i', 'I', default=None), None)
-    if front is not None and 0.0 <= front <= 180.0:
-        return front - 90.0
-    return 0.0
+    return _rotation_from_edge_angles(
+        record, tool_entry, profile_doc, orientation, raw_orientation)
 
 
 def _resolve_anchor_xz(points, orientation, nose_radius,
@@ -467,12 +532,13 @@ def _enforce_tangency(points, orientation, enforce_x, enforce_z):
     return adjusted
 
 
-def _place_neutral_nose(points, orientation, raw_orientation, nose_radius):
-    """Put a neutral insert's nose where its orientation controls it in Z.
+def _place_nose(points, orientation, raw_orientation, nose_radius):
+    """Put the insert's nose where its orientation controls it in Z.
 
-    Both flanks of a neutral insert clear the nose, so its edges cannot place
-    it: the point that reaches furthest in X sits on the nose centre line.
-    Q6 and Q8 are controlled on that line, the others one radius beside it.
+    The point that reaches furthest in X sits on the nose centre line.  Q5 to
+    Q8 are controlled on that line whatever the tool's hand or type; a neutral
+    insert on the other orientations one radius beside it, because both its
+    flanks clear the nose and its edges cannot place it.
     """
     if orientation in (1, 2):
         reach = min(point[0] for point in points)
@@ -480,7 +546,7 @@ def _place_neutral_nose(points, orientation, raw_orientation, nose_radius):
         reach = max(point[0] for point in points)
     front = [point[1] for point in points if abs(point[0] - reach) <= 1e-6]
     target = 0.0
-    if raw_orientation not in (6, 8):
+    if raw_orientation not in _CENTRED_ORIENTATIONS:
         target = -nose_radius if orientation in (1, 4) else nose_radius
     shift = target - (min(front) + max(front)) / 2.0
     return [(x, z + shift) for x, z in points]
@@ -516,17 +582,27 @@ def insert_polygon(record, tool_entry=None):
     raw_orientation = _as_int(_tool_field(
         tool_entry, 'orientation', 'q_offset', 'qoffset', 'q', 'Q',
         default=0), 0)
-    orientation = _resolve_profile_orientation(
-        raw_orientation, record, profile_doc)
+    family = str(profile_doc.get('family') or '').strip().lower()
+    is_round_tool = (bool(record.get('is_round_tool'))
+                     or family in ('drill', 'tap'))
+    # Q5 and Q7 point along Z: drawn as Q6, then given a quarter turn.
+    along_z = raw_orientation in (5, 7) and not is_round_tool
+    if is_round_tool:
+        # Q1 draws the body toward Z+, the usual way for a drill or a tap.
+        orientation = 1
+    else:
+        orientation = _resolve_profile_orientation(
+            6 if along_z else raw_orientation, record, profile_doc)
     if orientation not in (1, 2, 3, 4):
         return None
 
-    family = str(profile_doc.get('family') or '').strip().lower()
     dims = profile_doc.get('dimensions') or {}
     nose_radius = _first_positive(dims.get('nose_radius'),
                                   dims.get('tip_radius'))
     rotation = (0.0 if family in ('thread', 'drill', 'tap')
-                else _resolve_insert_rotation_deg(record, tool_entry))
+                else _resolve_insert_rotation_deg(
+                    record, tool_entry, profile_doc, orientation,
+                    raw_orientation))
 
     control = profile_doc.get('control_point_xz')
     if isinstance(control, (list, tuple)) and len(control) >= 2:
@@ -540,21 +616,23 @@ def insert_polygon(record, tool_entry=None):
 
     world = _profile_to_world(points, orientation, rotation, anchor_x,
                               anchor_z)
-    is_round_tool = bool(record.get('is_round_tool'))
-    neutral_hand = is_round_tool or record.get('holder_hand') == 'N'
-    if (neutral_hand and not is_round_tool
-            and family not in ('thread', 'groove')):
-        world = _place_neutral_nose(
-            world, orientation, raw_orientation,
-            _first_positive(dims.get('radius'), nose_radius))
-    if family == 'thread':
-        enforce_x = enforce_z = True
-    elif not is_round_tool and family not in ('drill', 'tap'):
-        enforce_x = not neutral_hand
-        enforce_z = True
-    else:
-        enforce_x = enforce_z = False
-    world = _enforce_tangency(world, orientation, enforce_x, enforce_z)
+    if not is_round_tool:
+        by_nose = raw_orientation in _CENTRED_ORIENTATIONS or (
+            record.get('holder_hand') == 'N'
+            and family not in ('thread', 'groove'))
+        if by_nose:
+            world = _place_nose(
+                world, orientation, raw_orientation,
+                _first_positive(dims.get('radius'), nose_radius))
+        world = _enforce_tangency(world, orientation, not by_nose, True)
+    if along_z:
+        turn = 1.0 if raw_orientation == 7 else -1.0
+        world = [(-turn * z, turn * x) for x, z in world]
+    elif is_round_tool and raw_orientation == 5:
+        world = [(-x, -z) for x, z in world]
+    elif is_round_tool and raw_orientation in (6, 8):
+        turn = 1.0 if raw_orientation == 6 else -1.0
+        world = [(turn * z, -turn * x) for x, z in world]
     if len(world) < 3:
         return None
     return tuple(_ensure_ccw(world))
@@ -574,9 +652,9 @@ def plain_lathe_outline(tool_entry, *, metric):
     """Outline of a lathe tool that has no insert details, relative to its tip.
 
     Drawn from the tool table alone: a drill for Q9, a blade when both edge
-    angles are 90 degrees, otherwise a wedge between the front and back angle.
-    A small dot marks the control point when no tool is loaded or the table
-    does not describe a shape.
+    angles are the same and square to the work, otherwise a wedge between the
+    front and back angle.  A small dot marks the control point when no tool is
+    loaded or the table does not describe a shape.
     """
     scale = 25.4 if metric else 1.0
     dot = tuple(
@@ -601,10 +679,19 @@ def plain_lathe_outline(tool_entry, *, metric):
         tool_entry, 'frontangle', 'i_offset', 'ioffset', 'i', 'I'), 0.0)
     back = _as_float(_tool_field(
         tool_entry, 'backangle', 'j_offset', 'joffset', 'j', 'J'), 0.0)
-    if front == 90.0 and back == 90.0 and orientation <= 4:
-        x = 0.5 * scale * _EDGE_SIGNS[orientation][0][0]
-        z = 0.05 * scale * _EDGE_SIGNS[orientation][0][1]
-        return tuple(_ensure_ccw([(0.0, 0.0), (x, 0.0), (x, z), (0.0, z)]))
+    long, wide = 0.5 * scale, 0.05 * scale
+    if orientation in (5, 7):
+        if front == back and front in (180.0, 360.0):
+            z = long * _EDGE_SIGNS[orientation][0][1]
+            return tuple(_ensure_ccw([
+                (-wide / 2.0, 0.0), (wide / 2.0, 0.0),
+                (wide / 2.0, z), (-wide / 2.0, z)]))
+    elif front == back and front in (90.0, 270.0):
+        x_sign, z_sign = _EDGE_SIGNS[orientation][0]
+        x = long * x_sign
+        z0, z1 = ((-wide / 2.0, wide / 2.0) if orientation in (6, 8)
+                  else (0.0, wide * z_sign))
+        return tuple(_ensure_ccw([(0.0, z0), (x, z0), (x, z1), (0.0, z1)]))
 
     length = 0.35 * scale
     outline = [(0.0, 0.0)]

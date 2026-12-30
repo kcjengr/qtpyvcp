@@ -56,6 +56,9 @@ jobs:
           rm -f debian/changelog
           dch --create --distribution unstable --package qtpyvcp \
             --newversion "${VERSION}" "Development version."
+          # The About window shows this number. Without it the package only knows
+          # the release it is based on and looks the same as the stable one.
+          echo "POETRY_DYNAMIC_VERSIONING_BYPASS=${LATEST_TAG#v}+${COUNT}.g$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
 
       - name: Build package
         working-directory: source
