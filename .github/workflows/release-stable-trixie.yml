@@ -11,8 +11,6 @@ on:
 
 jobs:
   build:
-    outputs:
-      version: ${{ steps.version.outputs.version }}
     strategy:
       fail-fast: false
       matrix:
@@ -48,13 +46,11 @@ jobs:
           pip install --break-system-packages --no-build-isolation --no-deps -e .
 
       - name: Create changelog entry
-        id: version
         working-directory: source
         env:
           EMAIL: j.l.toledano.l@gmail.com
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           dch --create --distribution trixie --package qtpyvcp \
             --newversion "${VERSION}" "Stable Release version."
 
@@ -123,38 +119,3 @@ jobs:
           done
           echo "::error::failed to push to kcjengr/apt after 5 attempts"
           exit 1
-
-      - name: Webhook - deb publish finished
-        if: always()
-        continue-on-error: true
-        env:
-          JOB_STATUS: ${{ job.status }}
-          VERSION: ${{ needs.build.outputs.version }}
-          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
-          WEBHOOK_TOKEN: ${{ secrets.WEBHOOK_TOKEN }}
-        run: |
-          if [ -z "${WEBHOOK_URL:-}" ]; then
-            echo "WEBHOOK_URL not configured; skipping build report."
-            exit 0
-          fi
-          python3 - <<'PY' > /tmp/webhook_payload.json
-          import json
-          import os
-
-          status = os.environ.get("JOB_STATUS", "unknown")
-          outcome = {
-              "success": "release is up",
-              "failure": "release failed",
-              "cancelled": "release cancelled",
-          }.get(status, "publish %s" % status)
-          print(json.dumps({
-              "title": "QtPyVCP STABLE %s: %s" % (outcome, os.environ.get("VERSION", "")),
-              "list": [],
-          }))
-          PY
-          CURL_ARGS=(-sS --max-time 10 --fail -X POST -H 'Content-Type: application/json')
-          if [ -n "${WEBHOOK_TOKEN:-}" ]; then
-            CURL_ARGS+=(-H "Authorization: Bearer ${WEBHOOK_TOKEN}")
-          fi
-          curl "${CURL_ARGS[@]}" --data-binary @/tmp/webhook_payload.json "${WEBHOOK_URL}" \
-            || echo "::warning::Failed to deliver build report webhook"
