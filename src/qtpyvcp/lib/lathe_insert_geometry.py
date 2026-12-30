@@ -1134,10 +1134,13 @@ def build_trigon_shape(length_x, width_z, included_angle_deg, style_key, nose_ra
         rot_z = (rel_x * sin_a) + (rel_z * cos_a)
         rotated.append((rot_x, rot_z))
 
-    # Scale isotropically from canonical base to requested size.
-    xs_raw = [pt[0] for pt in rotated]
-    span_x_raw = max(0.001, max(xs_raw) - min(xs_raw))
-    uniform_scale = base_size / span_x_raw
+    # Scale isotropically so the inscribed circle is the requested size.  The
+    # raw profile has unit edges; its circle touches every edge between the
+    # half angles of one acute and one obtuse corner.
+    raw_inradius = 1.0 / (
+        1.0 / math.tan(math.radians(nose_angle / 2.0))
+        + 1.0 / math.tan(math.radians(obtuse_angle / 2.0)))
+    uniform_scale = (0.5 * base_size) / raw_inradius
     profile = [(x_val * uniform_scale, z_val * uniform_scale) for x_val, z_val in rotated]
     profile = _fillet_all_polygon_corners(profile, nose_radius)
 
@@ -1193,13 +1196,12 @@ def build_regular_polygon_shape(length_x, width_z, sides, style_key, nose_radius
         angle = math.pi + ((2.0 * math.pi * float(idx)) / float(side_count))
         raw_points.append((1.0 + math.cos(angle), math.sin(angle)))
 
-    max_x = max(pt[0] for pt in raw_points)
-    max_abs_z = max(abs(pt[1]) for pt in raw_points)
-
-    scale_x = float(length_x) / max(0.000001, max_x)
-    scale_z = (0.5 * float(width_z)) / max(0.000001, max_abs_z)
-
-    points = [(x_val * scale_x, z_val * scale_z) for x_val, z_val in raw_points]
+    # The size is the inscribed circle, and both directions scale alike so the
+    # corners keep their angle.
+    scale = (0.5 * float(length_x)) / math.cos(math.pi / float(side_count))
+    points = [(x_val * scale, z_val * scale) for x_val, z_val in raw_points]
+    length_x = max(x for x, _ in points) - min(x for x, _ in points)
+    width_z = max(z for _, z in points) - min(z for _, z in points)
     points = _fillet_all_polygon_corners(points, nose_radius)
 
     return InsertShape(
