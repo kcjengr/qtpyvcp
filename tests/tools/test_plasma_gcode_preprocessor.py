@@ -617,3 +617,67 @@ def test_set_ui_hal_cutchart_pin_updates_magic_tool_in_inch(configured, tmp_path
     assert fake_db.updated is not None
     assert fake_db.updated[1]['thicknessid'] == 7
     assert ('qtpyvcp.cutchart-id', '99999') in fake_hal.set_calls
+
+
+@pytest.mark.parametrize(
+    "unit, unit_code, g10_expr, precision",
+    [
+        ("mm", "G21", "[#<_metric> + #<_imperial> / 25.4]", 4),
+        ("inch", "G20", "[#<_imperial> + #<_metric> * 25.4]", 6),
+    ],
+    ids=["mm", "inch"],
+)
+def test_full_file_inch_and_mm(configured, tmp_path, unit, unit_code,
+                               g10_expr, precision):
+    text = (
+        ";begin pre-amble\n"
+        f"{unit_code}\n"
+        "G40\n"
+        "G90\n"
+        "M52 P1\n"
+        "M65 P2\n"
+        "M65 P3\n"
+        "M68 E3 Q0\n"
+        "G64 P0.025 Q0.025\n"
+        ";end pre-amble\n"
+        ";\n"
+        ";begin material setup\n"
+        "(o=0, kw=2, ph=5, pd=0.5, ch=1.5, fr=900, mt=3, ca=80, cv=40, "
+        "pe=0, jh=0, jd=0, na=UnitTest, mc=ms)\n"
+        "F#<_hal[plasmac.cut-feed-rate]>\n"
+        ";end material setup\n"
+        "G0 X0 Y0\n"
+        "M3 $0 S1\n"
+        "G1 X0 Y10\n"
+        "G3 X0 Y10 I0 J-10\n"
+        "M5 $0\n"
+        ";begin post-amble\n"
+        "G40\n"
+        "G90\n"
+        "M65 P2\n"
+        "M65 P3\n"
+        "M68 E3 Q0\n"
+        "M5 $-1\n"
+        "M159 P601 Q0\n"
+        ";end post-amble\n"
+        "M30\n"
+    )
+    proc, out, _ = _make_preprocessor(
+        configured, tmp_path, text, linear_units=unit)
+    proc.parse()
+    assert mod.UNITS == unit
+    assert mod.PRECISION == precision
+    assert proc.active_thicknessid == 7
+    assert proc.active_materialid == 4
+
+    proc.flag_full_circles()
+    proc.dump_parsed()
+    filtered = out.getvalue()
+    assert unit_code in filtered
+    assert f"X[#<shape_x_start> * {g10_expr}]" in filtered
+    assert f"Y[#<shape_y_start> * {g10_expr}]" in filtered
+    assert 'o<loop> endwhile' in filtered
+    arc_lines = [
+        line for line in filtered.splitlines() if line.startswith("G3 ")
+    ]
+    assert len(arc_lines) == 2
