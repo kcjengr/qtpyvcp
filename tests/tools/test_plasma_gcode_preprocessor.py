@@ -86,7 +86,7 @@ class FakeDB:
         self.machines_list = [SimpleNamespace(id=1, name='TestMachine')]
         self.linear_systems = [
             SimpleNamespace(id=1, name='mm'),
-            SimpleNamespace(id=2, name='in'),
+            SimpleNamespace(id=2, name='inch'),
         ]
         self.thickness_list = [
             SimpleNamespace(id=7, name='3mm', thickness=3.0),
@@ -564,12 +564,56 @@ def test_init_hal_keeps_component_reference(configured, monkeypatch):
     assert mod._hal_component is fake.components[0]
 
 
-def test_configure_units_switches_to_inch(monkeypatch):
-    mod.configure_units(FakeIni('inch'))
+@pytest.mark.parametrize("linear_units",
+                         ["inch", "in", "imperial", "INCH", " Imperial "])
+def test_configure_units_switches_to_inch(linear_units):
+    mod.configure_units(FakeIni(linear_units))
     try:
-        assert mod.UNITS == 'in'
+        assert mod.UNITS == 'inch'
         assert mod.PRECISION == 6
         assert mod.UNITS_PER_MM == 25.4
         assert mod.MACHINE_TO_ACTIVE_UNITS == '[#<_imperial> + #<_metric> * 25.4]'
     finally:
         mod.configure_units(FakeIni('mm'))
+
+
+@pytest.mark.parametrize("linear_units",
+                         ["mm", "metric", "MM", " Metric ", None])
+def test_configure_units_keeps_metric(linear_units):
+    mod.configure_units(FakeIni(linear_units))
+    try:
+        assert mod.UNITS == 'mm'
+        assert mod.PRECISION == 4
+        assert mod.UNITS_PER_MM == 1
+        assert mod.MACHINE_TO_ACTIVE_UNITS == '[#<_metric> + #<_imperial> / 25.4]'
+    finally:
+        mod.configure_units(FakeIni('mm'))
+
+
+def test_magic_material_resolves_linear_system_in_inch(configured, tmp_path):
+    text = (
+        '(o=0, kw=2, ph=5, pd=0.5, ch=1.5, fr=900, mt=3, ca=80, cv=40, '
+        'pe=0, mc=ms, na=MyProc)\n'
+        'M2\n'
+    )
+    proc, _, _ = _make_preprocessor(
+        configured, tmp_path, text, linear_units='inch')
+    proc.parse()
+    assert proc.active_thicknessid == 7
+    assert proc.active_materialid == 4
+
+
+def test_set_ui_hal_cutchart_pin_updates_magic_tool_in_inch(configured, tmp_path):
+    _, fake_hal, fake_db = configured
+    text = (
+        '(o=0, kw=2, ph=5, pd=0.5, ch=1.5, fr=900, mt=3, ca=80, cv=40, '
+        'pe=0, mc=ms, na=MyProc)\n'
+        'M2\n'
+    )
+    proc, _, _ = _make_preprocessor(
+        configured, tmp_path, text, linear_units='inch')
+    proc.parse()
+    proc.set_ui_hal_cutchart_pin()
+    assert fake_db.updated is not None
+    assert fake_db.updated[1]['thicknessid'] == 7
+    assert ('qtpyvcp.cutchart-id', '99999') in fake_hal.set_calls

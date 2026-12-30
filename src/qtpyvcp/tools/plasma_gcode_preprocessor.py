@@ -54,6 +54,8 @@ UNITS, PRECISION, UNITS_PER_MM = 'mm', 4, 1
 # from the machine units, before the loaded program as well as after it. This
 # G-code expression is the factor from the one to the other.
 MACHINE_TO_ACTIVE_UNITS = '[#<_metric> + #<_imperial> / 25.4]'
+# The values LinuxCNC accepts for [TRAJ] LINEAR_UNITS that mean inch.
+IMPERIAL_LINEAR_UNITS = ('in', 'inch', 'imperial')
 PLASMADB = None
 DEBUG_COMMENTS = True
 LOG = logging.getLogger(__name__)
@@ -67,14 +69,13 @@ def configure_units(ini):
     """Read units from *ini* and set the unit globals used by the filter."""
     global INI, UNITS, PRECISION, UNITS_PER_MM, MACHINE_TO_ACTIVE_UNITS
     INI = ini
-    linear_units = ini.find('TRAJ', 'LINEAR_UNITS')
-    if linear_units == 'inch':
-        UNITS, PRECISION, UNITS_PER_MM = 'in', 6, 25.4
-    else:
-        UNITS, PRECISION, UNITS_PER_MM = 'mm', 4, 1
-    if (linear_units or '').strip().lower() in ('inch', 'in', 'imperial'):
+    linear_units = (ini.find('TRAJ', 'LINEAR_UNITS') or '').strip().lower()
+    if linear_units in IMPERIAL_LINEAR_UNITS:
+        # The process database names the linear system 'inch'.
+        UNITS, PRECISION, UNITS_PER_MM = 'inch', 6, 25.4
         MACHINE_TO_ACTIVE_UNITS = '[#<_imperial> + #<_metric> * 25.4]'
     else:
+        UNITS, PRECISION, UNITS_PER_MM = 'mm', 4, 1
         MACHINE_TO_ACTIVE_UNITS = '[#<_metric> + #<_imperial> / 25.4]'
 
 
