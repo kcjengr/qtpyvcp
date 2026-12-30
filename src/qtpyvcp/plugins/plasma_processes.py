@@ -491,7 +491,7 @@ class PlasmaProcesses(Plugin):
     # Cut but Tool Number
     def tool_id(self, tool_num):
         data = Cutchart.tool_id(self._session, self._machineid, self._pressureid, self._measurementid, tool_num)
-        LOG.debug(f'tool_id = {data[0].id}')
+        LOG.debug(f'tool_id = {data[0].id if data else None}')
         return data
 
     def tool_list_for_lcnc(self, machine=None, pressure=None, measurement=None):
