@@ -1766,6 +1766,8 @@ class Qt3D0(QWidget, VCPWidget):
         connectSetting("backplot.multitool-colors", self.showMultiColorPath)
         connectSetting("backplot.show-points-surface", self.showSurface)
         connectSetting("backplot.show-fps", self.showFPS)
+        connectSetting("backplot.antialiasing", self.setAntialiasing)
+        connectSetting("backplot.contact-shading", self.showContactShading)
         connectSetting("backplot.view", self.setView)
         connectSetting("backplot.perspective-view", self.viewPerspective)
 
@@ -2533,6 +2535,17 @@ class Qt3D0(QWidget, VCPWidget):
     @Slot(object)
     def showFPS(self, show):
         self._show_fps = bool(show)
+
+    @Slot(int)
+    @Slot(object)
+    def setAntialiasing(self, level):
+        """0 is off; 1, 2 and 3 are 2, 4 and 8 samples per pixel."""
+        self.plot_data.antialiasing = level
+
+    @Slot(bool)
+    @Slot(object)
+    def showContactShading(self, show):
+        self.plot_data.contactShading = bool(show)
 
     @Slot(bool)
     @Slot(object)
