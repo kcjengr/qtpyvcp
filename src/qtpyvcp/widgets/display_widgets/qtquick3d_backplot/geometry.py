@@ -133,6 +133,7 @@ class Quick3DPlotData(QObject):
 
     colorChanged = Signal()
     toolChanged = Signal()
+    toolMoved = Signal()
     tableChanged = Signal()
     visibilityChanged = Signal()
     qualityChanged = Signal()
@@ -497,14 +498,14 @@ class Quick3DPlotData(QObject):
             self._tool_color = value
             self.toolChanged.emit()
 
-    @Property(QVector3D, notify=toolChanged)
+    @Property(QVector3D, notify=toolMoved)
     def toolPosition(self):
         return self._tool_position
 
     @toolPosition.setter
     def toolPosition(self, value):
         self._tool_position = QVector3D(value.x(), value.y(), value.z())
-        self.toolChanged.emit()
+        self.toolMoved.emit()
 
     @Property(QVector3D, notify=toolChanged)
     def toolScale(self):

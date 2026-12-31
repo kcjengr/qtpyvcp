@@ -244,15 +244,35 @@ Item {
             materials: [ PrincipledMaterial { baseColor: plotData.axesZColor; roughness: 1.0; lighting: PrincipledMaterial.NoLighting } ]
         }
         // The trail lies exactly on the program lines, so it is lifted toward the
-        // camera to cover them, half as far as the highlight.
-        Model {
-            objectName: "trailLine"
-            geometry: plotData.trail
+        // camera to cover them, half as far as the highlight. Only its end at the
+        // tool changes; the finished sections stay as they are.
+        Node {
+            objectName: "trail"
             position: plotData.workPosition.plus(plotData.highlightOffset.times(0.5))
             rotation: plotData.workRotation
             visible: plotData.trailVisible
-            pickable: false
-            materials: [ PrincipledMaterial { baseColor: plotData.trailColor; roughness: 1.0; lighting: PrincipledMaterial.NoLighting } ]
+
+            PrincipledMaterial {
+                id: trailMaterial
+                baseColor: plotData.trailColor
+                roughness: 1.0
+                lighting: PrincipledMaterial.NoLighting
+            }
+            Model {
+                objectName: "trailLine"
+                geometry: plotData.trail
+                pickable: false
+                materials: [ trailMaterial ]
+            }
+            Repeater3D {
+                model: (typeof trailSections !== "undefined") ? trailSections : null
+                delegate: Model {
+                    objectName: "trailSection"
+                    geometry: model.geometry
+                    pickable: false
+                    materials: [ trailMaterial ]
+                }
+            }
         }
         // Lines are always one pixel wide, so the highlight is drawn as a 3 x 3
         // block of copies one pixel apart to stand out from the path.

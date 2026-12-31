@@ -49,11 +49,15 @@ class MachineMotion:
     def move_to(self, position):
         """Go to a machine position; returns True when anything has moved."""
         travel = dict.fromkeys(AXES, 0.0)
-        for axis, value in zip(AXES, position):
-            travel[axis] = -float(value) if axis in self._table else float(value)
+        travel.update(zip(AXES, map(float, position)))
+        for axis in self._table:
+            travel[axis] = -travel[axis]
         if travel == self.travel:
             return False
         self.travel = travel
+        if not self._table:
+            self.head = tuple(travel[axis] for axis in LINEAR_AXES)
+            return True
         self.head = tuple(0.0 if axis in self._table else travel[axis]
                           for axis in LINEAR_AXES)
         self.shift = tuple(travel[axis] if axis in self._table else 0.0
@@ -66,8 +70,10 @@ class MachineMotion:
 
     def on_work(self, point):
         """The machine coordinates, on the work, of a point as drawn."""
-        return tuple((np.asarray(point, dtype=float) - self.work[:3, 3])
-                     @ self.work[:3, :3])
+        if not self._table:
+            return tuple(map(float, point))
+        return tuple(((np.asarray(point, dtype=float) - self.work[:3, 3])
+                      @ self.work[:3, :3]).tolist())
 
     def drawn(self, point):
         """Where a point on the work is drawn."""

@@ -9,6 +9,7 @@ depend on Qt3D.
 import math
 import os
 from collections import deque
+from itertools import chain
 from time import perf_counter
 
 import numpy as np
@@ -51,6 +52,8 @@ from .paths import (
     ray_segment_distances,
     transform_point,
 )
+from .position_recorder import PositionRecorder
+from .trail import TrailSectionModel
 from .wcs_origins import WCS_LABELS, SceneLabelModel, WcsOriginModel
 
 LOG = logger.getLogger(__name__)
@@ -89,13 +92,19 @@ LABEL_GAP_FRACTION = 0.05
 GRID_SETBACK_FRACTION = 0.0005
 # LinuxCNC reports +-1e99 for an axis whose limits are not in the INI file.
 UNLIMITED = 1e9
-# Live position sampling is independent of the (possibly slow) status plugin
-# cycle, so the trail is not limited to one segment per status poll.
+# How often the tool is moved and the trail is lengthened. The readings for the
+# trail come from a thread of their own (see position_recorder).
 LIVE_POSITION_INTERVAL_MS = 16
 # How many of the last G-code lines LinuxCNC reported the trail looks back over.
-TRAIL_REPORTED_LINES = 4
+TRAIL_REPORTED_LINES = 8
 # Lines repeated more often than this (long loops) are not searched for the trail.
 TRAIL_MAX_SEGMENTS = 20000
+# How long the end of the trail grows before it becomes a finished section. It
+# is prepared again for every picture in which the tool has moved.
+TRAIL_SECTION_POINTS = 2000
+# The choices of the backplot.tracer-length setting: how many lines the finished
+# sections keep at least.
+TRAIL_LENGTHS = (100000, 1000000, math.inf)
 VIEW_DIRECTIONS = {
     "P": ((1.0, -1.0, 1.0), (0.0, 0.0, 1.0)),
     "X": ((0.0, -1.0, 0.0), (0.0, 0.0, 1.0)),
@@ -515,14 +524,24 @@ class Qt3D0(QWidget, VCPWidget):
         self._position = (0.0, 0.0, 0.0)
         # What the axes move: the head, or the table with the work on it.
         self._motion = MachineMotion()
+        # The same for the readings the trail is made of, which are older.
+        self._trail_motion = MachineMotion()
         # The joints that drive X, Y and Z, on a machine with a sliding table.
         self._table_joints = None
-        self._trail = deque(maxlen=4000)
+        # The end of the trail at the tool; None is a gap. What came before it
+        # is in trail_sections.
+        self._trail = []
         self._tip_tool = None
         self._tip_offset = (0.0,) * 9
         self._tip_pending = False
         self._applied_offset = None
         self._trail_tip_offset = None
+        self._trail_limit = TRAIL_LENGTHS[0]
+        # The segments of _trail that cannot change any more, ready to draw, and
+        # the index of the point they end at.
+        self._forget_settled()
+        # The program segments the tool is on (see _segments_of_motion_lines).
+        self._near_lines = self._near_segments = None
         # Direction of the straight stretch the trail is drawing now.
         self._trail_direction = None
         self._show_fps = False
@@ -596,6 +615,7 @@ class Qt3D0(QWidget, VCPWidget):
         self.quick_widget.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.plot_data = Quick3DPlotData(self)
         self.path_groups = PathGroupModel(self)
+        self.trail_sections = TrailSectionModel(self)
         self.wcs_origins = WcsOriginModel(self)
         self.machine_tick_labels = SceneLabelModel(self)
         self.program_tick_labels = SceneLabelModel(self)
@@ -604,6 +624,7 @@ class Qt3D0(QWidget, VCPWidget):
         context = self.quick_widget.rootContext()
         context.setContextProperty("plotData", self.plot_data)
         context.setContextProperty("pathGroups", self.path_groups)
+        context.setContextProperty("trailSections", self.trail_sections)
         context.setContextProperty("machineParts", self.machine_parts)
         context.setContextProperty("wcsOrigins", self.wcs_origins)
         context.setContextProperty("machineTickLabels", self.machine_tick_labels)
@@ -638,18 +659,28 @@ class Qt3D0(QWidget, VCPWidget):
                 self.datasource._info.getPositionFeedback())
         except (AttributeError, RuntimeError, TypeError, ValueError):
             self._use_actual_position = True
+        self._recorder = PositionRecorder(
+            linuxcnc.stat(), self._use_actual_position)
+        self.destroyed.connect(self._recorder.stop)
+        QGuiApplication.instance().aboutToQuit.connect(self._recorder.stop)
         self._position_timer = QTimer(self)
         self._position_timer.setInterval(LIVE_POSITION_INTERVAL_MS)
         self._position_timer.timeout.connect(self._poll_live_position)
         self._position_timer.start()
+        try:
+            self._is_metric = bool(self.datasource.isMachineMetric())
+        except (AttributeError, RuntimeError, TypeError, ValueError):
+            self._is_metric = True
         self._is_lathe = self.datasource.isMachineLathe()
         self._is_jet = self.datasource.isMachineJet()
         if self._is_lathe and self.datasource.isBackToolLathe():
             self._lathe_plan_view = "XZ"
         self._read_isometric_direction()
-        self._motion = MachineMotion(
+        moved_by_axes = (
             self.datasource.getAxisMotionOwners(),
             getattr(self.datasource, "getRotaryAxisOrigins", dict)())
+        self._motion = MachineMotion(*moved_by_axes)
+        self._trail_motion = MachineMotion(*moved_by_axes)
         if self._motion.slides_table:
             self._table_joints = self._read_linear_joints()
         self._seed_g92_state()
@@ -659,6 +690,7 @@ class Qt3D0(QWidget, VCPWidget):
         self._connect_settings()
         self.setViewMachine()
         self._sync_nav_helper()
+        self._recorder.start()
         QTimer.singleShot(0, self._load_current_program)
         QTimer.singleShot(500, self._load_current_program)
         LOG.info("Qt Quick 3D backplot initialized")
@@ -1114,11 +1146,11 @@ class Qt3D0(QWidget, VCPWidget):
         except (TypeError, ValueError):
             return (0.0,) * 9
 
-    def _head_position(self):
+    def _head_position(self, motion=None):
         """Where the head is drawn: the live machine position, without the axes
         that move the table. A plasma, laser or waterjet head is shown at the
         height of the active work zero, level with the path."""
-        x, y, z = self._motion.head
+        x, y, z = (motion or self._motion).head
         if self._is_jet:
             z = self._active_work_zero()[2]
         return x, y, z
@@ -1135,8 +1167,8 @@ class Qt3D0(QWidget, VCPWidget):
                 return tuple(float(value) for value in entry[1:10])
         return (0.0,) * 9
 
-    def _tool_tip_offset(self):
-        """The length of the tool in the spindle.
+    def _tool_tip_offset(self, reading=None):
+        """The length of the tool in the spindle, now or at a recorded reading.
 
         G43/G43.1 apply it. LinuxCNC keeps the previous tool's offset after a
         tool change until then, so a new tool's length comes from the tool
@@ -1144,8 +1176,11 @@ class Qt3D0(QWidget, VCPWidget):
         tool. The path is drawn the same way.
         """
         running = self._is_program_running()
-        applied = self._current_tool_offset()
-        number = getattr(self._stat, "tool_in_spindle", None)
+        if reading is None:
+            applied = self._current_tool_offset()
+            number = getattr(self._stat, "tool_in_spindle", None)
+        else:
+            applied, number = reading.offset, reading.tool
         if number is None:
             number = self._current_tool_number()
         if number != self._tip_tool:
@@ -1167,16 +1202,16 @@ class Qt3D0(QWidget, VCPWidget):
             self._tip_pending = False
         return self._tip_offset
 
-    def _tool_tip_position(self):
+    def _tool_tip_position(self, motion=None, reading=None):
         """Where the tool's tip is drawn.
 
         The trail and the cutter bit must use this position, while the spindle
         model stays at the head's own position (the tool top).
         """
-        x, y, z = self._head_position()
+        x, y, z = self._head_position(motion)
         if self._is_jet:
             return x, y, z
-        tlo = self._tool_tip_offset()
+        tlo = self._tool_tip_offset(reading)
         return (
             x - (tlo[0] if len(tlo) > 0 else 0.0),
             y - (tlo[1] if len(tlo) > 1 else 0.0),
@@ -1768,6 +1803,7 @@ class Qt3D0(QWidget, VCPWidget):
         connectSetting("backplot.show-fps", self.showFPS)
         connectSetting("backplot.antialiasing", self.setAntialiasing)
         connectSetting("backplot.contact-shading", self.showContactShading)
+        connectSetting("backplot.tracer-length", self.setTracerLength)
         connectSetting("backplot.view", self.setView)
         connectSetting("backplot.perspective-view", self.viewPerspective)
 
@@ -1970,7 +2006,9 @@ class Qt3D0(QWidget, VCPWidget):
         if stat is None:
             return
         try:
-            stat.poll()
+            with self._recorder.lock:
+                stat.poll()
+                readings = self._recorder.take()
         except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
             return
         attribute = "actual_position" if self._use_actual_position else "position"
@@ -1981,7 +2019,7 @@ class Qt3D0(QWidget, VCPWidget):
         if position is None:
             return
         try:
-            self.update_position(tuple(position))
+            self.update_position(tuple(position), readings)
         except (TypeError, ValueError):
             return
 
@@ -2009,15 +2047,16 @@ class Qt3D0(QWidget, VCPWidget):
         except (TypeError, ValueError):
             return 0
 
-    def _trail_lines(self):
-        """The G-code lines the tool may be on now, as a range.
+    def _trail_lines(self, line=0):
+        """The G-code lines the tool may be on, as a range; without the *line*
+        of a reading, the lines it may be on now.
 
         LinuxCNC joins a run of short, nearly straight moves into one move
         (G64 P) and reports only the last of their lines, so the tool can be
         anywhere on the lines since the one reported before. The actual
         position also lags the reported line, so a few reports are kept.
         """
-        line = self._current_motion_line()
+        line = line or self._current_motion_line()
         reported = self._reported_lines
         if line > 0 and (not reported or line != reported[-1]):
             if reported and line < reported[-1]:
@@ -2028,36 +2067,54 @@ class Qt3D0(QWidget, VCPWidget):
             return range(0)
         return range(reported[0], reported[-1] + 1)
 
-    def _nearest_on_motion_lines(self, point, lines):
-        """The spot nearest to *point* on the segments of the given G-code lines,
-        and its squared distance; ``(None, None)`` when they draw nothing, or
-        too much to search at every sample."""
-        if not lines or not hasattr(self, "path_groups"):
-            return None, None
-        point = np.asarray(point, dtype=np.float64)
-        best_point = best_distance_sq = None
+    def _segments_of_motion_lines(self, lines):
+        """Starts, directions and squared lengths of the program segments made by
+        the given G-code lines; None when they draw nothing, or too much to
+        search at every sample. The tool is on the same lines for many samples,
+        so the answer is kept."""
+        found = lines, self.path_groups.revision
+        if found == self._near_lines:
+            return self._near_segments
+        self._near_lines, self._near_segments = found, None
+        starts, ends = [], []
         for row in self.path_groups.rows():
             indices = row.segments_of_lines(lines)
-            if indices.size == 0:
-                continue
             if indices.size > TRAIL_MAX_SEGMENTS:
-                return None, None
-            starts = row.world_points(row.starts[indices])
-            directions = row.world_points(row.ends[indices]) - starts
+                return None
+            if indices.size:
+                starts.append(row.world_points(row.starts[indices]))
+                ends.append(row.world_points(row.ends[indices]))
+        if starts:
+            starts = np.concatenate(starts)
+            directions = np.concatenate(ends) - starts
             length_sq = np.einsum("ij,ij->i", directions, directions)
-            along = np.einsum("ij,ij->i", point - starts, directions)
-            t = np.clip(np.divide(along, length_sq, out=np.zeros_like(along),
-                                  where=length_sq > 1e-24), 0.0, 1.0)
-            projected = starts + directions * t[:, None]
-            delta = point - projected
-            distance_sq = np.einsum("ij,ij->i", delta, delta)
-            nearest = int(np.argmin(distance_sq))
-            if best_distance_sq is None or distance_sq[nearest] < best_distance_sq:
-                best_distance_sq = float(distance_sq[nearest])
-                best_point = tuple(projected[nearest])
-        return best_point, best_distance_sq
+            # The nearest spot of a segment without a length is its start.
+            length_sq[length_sq <= 1e-24] = math.inf
+            self._near_segments = starts, directions, length_sq
+        return self._near_segments
 
-    def _snapped_trail_point(self, point):
+    def _nearest_on_motion_lines(self, point, lines):
+        """The spot nearest to *point* on the segments of the given G-code lines,
+        and its squared distance; ``(None, None)`` without such segments."""
+        if not lines or not hasattr(self, "path_groups"):
+            return None, None
+        segments = self._segments_of_motion_lines(lines)
+        if segments is None:
+            return None, None
+        starts, directions, length_sq = segments
+        offsets = np.array(point, dtype=np.float64) - starts
+        along = np.einsum("ij,ij->i", offsets, directions)
+        along /= length_sq
+        np.maximum(along, 0.0, out=along)
+        np.minimum(along, 1.0, out=along)
+        spots = directions * along[:, None]
+        offsets -= spots
+        distance_sq = np.einsum("ij,ij->i", offsets, offsets)
+        nearest = int(distance_sq.argmin())
+        return (tuple((starts[nearest] + spots[nearest]).tolist()),
+                float(distance_sq[nearest]))
+
+    def _snapped_trail_point(self, point, line=0):
         """Project the live tip onto the program segment it is on.
 
         Actual-position feedback carries following error and encoder noise at
@@ -2066,13 +2123,9 @@ class Qt3D0(QWidget, VCPWidget):
         the trail always shows where the tool really is. A wider limit makes
         it jump ahead to the next segment and wait there for the tool.
         """
-        try:
-            metric = bool(self.datasource.isMachineMetric())
-        except (AttributeError, RuntimeError, TypeError, ValueError):
-            metric = True
-        tolerance = 0.25 if metric else 0.01
+        tolerance = 0.25 if self._is_metric else 0.01
         snapped, distance_sq = self._nearest_on_motion_lines(
-            point, self._trail_lines())
+            point, self._trail_lines(line))
         if snapped is not None and distance_sq <= tolerance * tolerance:
             return snapped
         return point
@@ -2084,58 +2137,89 @@ class Qt3D0(QWidget, VCPWidget):
         line made of such short pieces has gaps that show the path below it,
         and it would soon use up the trail's length.
         """
-        if len(self._trail) < 2 or None in (self._trail[-1], self._trail[-2]):
+        trail = self._trail
+        if len(trail) < 2 or trail[-1] is None or trail[-2] is None:
             return False
-        try:
-            metric = bool(self.datasource.isMachineMetric())
-        except (AttributeError, RuntimeError, TypeError, ValueError):
-            metric = True
-        tolerance = 0.0025 if metric else 0.0001
-        start = np.asarray(self._trail[-2], dtype=np.float64)
-        last = np.asarray(self._trail[-1], dtype=np.float64) - start
-        reach = np.asarray(point, dtype=np.float64) - start
-        length = float(np.linalg.norm(reach))
+        tolerance = 0.0025 if self._is_metric else 0.0001
+        (x, y, z), (lx, ly, lz) = trail[-2], trail[-1]
+        lx, ly, lz = lx - x, ly - y, lz - z
+        px, py, pz = point[0] - x, point[1] - y, point[2] - z
         if self._trail_direction is None:
+            length = math.sqrt(px * px + py * py + pz * pz)
             if length < tolerance * 10.0:
                 return True
-            direction = reach / length
-            off_line = last - direction * float(np.dot(last, direction))
+            dx, dy, dz = px / length, py / length, pz / length
         else:
-            direction = self._trail_direction
-            off_line = reach - direction * float(np.dot(reach, direction))
-        if (float(np.linalg.norm(off_line)) > tolerance
-                or np.dot(reach, direction) < np.dot(last, direction)):
+            dx, dy, dz = self._trail_direction
+        last_along = lx * dx + ly * dy + lz * dz
+        along = px * dx + py * dy + pz * dz
+        if along < last_along:
             return False
-        self._trail_direction = direction
+        if self._trail_direction is None:
+            ox, oy, oz = (lx - dx * last_along, ly - dy * last_along,
+                          lz - dz * last_along)
+        else:
+            ox, oy, oz = px - dx * along, py - dy * along, pz - dz * along
+        if ox * ox + oy * oy + oz * oz > tolerance * tolerance:
+            return False
+        self._trail_direction = dx, dy, dz
         return True
 
     def _append_trail_point(self, point):
-        """Append one breadcrumb and rebuild the trail geometry."""
+        """Append one breadcrumb; True when the trail has changed."""
         if self._trail and self._trail[-1] is not None:
             last = self._trail[-1]
-            dx = float(point[0]) - float(last[0])
-            dy = float(point[1]) - float(last[1])
-            dz = float(point[2]) - float(last[2])
+            dx = point[0] - last[0]
+            dy = point[1] - last[1]
+            dz = point[2] - last[2]
             if dx * dx + dy * dy + dz * dz <= 1e-12:
-                return
+                return False
 
         if self._extends_trail(point):
             self._trail[-1] = point
         else:
             self._trail.append(point)
             self._trail_direction = None
-        points = np.asarray([(math.nan,) * 3 if spot is None else spot
-                             for spot in self._trail], dtype=np.float32)
-        if len(points) >= 2:
-            segments = np.empty((2 * (len(points) - 1), 3), dtype=np.float32)
-            segments[0::2], segments[1::2] = points[:-1], points[1:]
-            drawn = np.isfinite(segments).all(axis=1).reshape(-1, 2).all(axis=1)
-            segments = segments[np.repeat(drawn, 2)]
-            self.plot_data.trail.replace(map_points_to_quick3d(segments))
-        else:
-            self.plot_data.trail.replace(np.zeros((0, 3), dtype=np.float32))
+        return True
 
-    def _axis_position(self, position):
+    @staticmethod
+    def _trail_segments(trail):
+        """The line segments of *trail* in scene coordinates, without the gaps."""
+        gap = (math.nan,) * 3
+        points = np.fromiter(
+            chain.from_iterable(gap if spot is None else spot for spot in trail),
+            np.float32, 3 * len(trail)).reshape(-1, 3)
+        if len(points) < 2:
+            return np.zeros((0, 3), dtype=np.float32)
+        segments = np.empty((2 * (len(points) - 1), 3), dtype=np.float32)
+        segments[0::2], segments[1::2] = points[:-1], points[1:]
+        drawn = np.isfinite(segments).all(axis=1).reshape(-1, 2).all(axis=1)
+        return map_points_to_quick3d(segments[np.repeat(drawn, 2)])
+
+    def _draw_trail(self):
+        """Draw the end of the trail; a long one becomes a finished section."""
+        trail = self._trail
+        finished = len(trail) > TRAIL_SECTION_POINTS
+        if finished or len(trail) - self._trail_settled > 100:
+            # The last point may still move on along a straight stretch, so what
+            # is settled ends at the one before it and the trail goes on there.
+            self._settled_segments = np.concatenate((
+                self._settled_segments,
+                self._trail_segments(trail[self._trail_settled:-1])))
+            self._trail_settled = len(trail) - 2
+        if finished:
+            self.trail_sections.append(self._settled_segments, self._trail_limit)
+            del trail[:-2]
+            self._forget_settled()
+        self.plot_data.trail.replace(np.concatenate((
+            self._settled_segments,
+            self._trail_segments(trail[self._trail_settled:]))))
+
+    def _forget_settled(self):
+        self._trail_settled = 0
+        self._settled_segments = np.zeros((0, 3), dtype=np.float32)
+
+    def _axis_position(self, position, joints=None):
         """Where the axes are for a position reported by LinuxCNC.
 
         Kinematics that hold the tool point report that point, which is not
@@ -2143,8 +2227,9 @@ class Qt3D0(QWidget, VCPWidget):
         """
         if self._table_joints is None:
             return position
-        joints = (self._stat.joint_actual_position if self._use_actual_position
-                  else self._stat.joint_position)
+        if joints is None:
+            joints = (self._stat.joint_actual_position
+                      if self._use_actual_position else self._stat.joint_position)
         return (*(joints[joint] for joint in self._table_joints), *position[3:])
 
     def _place_table(self):
@@ -2156,33 +2241,54 @@ class Qt3D0(QWidget, VCPWidget):
                 or self._motion.moves_table):
             self._update_clip_reference()
 
-    def update_position(self, position):
+    def _follow_tool(self, motion, reading=None):
+        """Lengthen the trail to where the tool is, now or at a reading; True
+        when that has changed it."""
+        # Breadcrumbs follow the cutter tip, not the spindle/tool top.
+        # Snap to the active program segment to suppress following-error
+        # wander at speed. The trail is on the work and moves with it.
+        tip = motion.on_work(self._tool_tip_position(motion, reading))
+        if self._trail and self._tip_offset != self._trail_tip_offset:
+            # Another tool, or another length: the tip did not travel there.
+            self._trail.append(None)
+            self._trail_direction = None
+        self._trail_tip_offset = self._tip_offset
+        return self._append_trail_point(self._snapped_trail_point(
+            tip, 0 if reading is None else reading.line))
+
+    def update_position(self, position, readings=()):
+        """Move the tool to *position* and draw the trail up to there, through
+        the *readings* recorded on the way."""
         if self._designer or position is None:
             return
+        self._update_floating_anchor()
+        longer = False
+        if self._breadcrumbs_enabled:
+            for reading in readings:
+                self._trail_motion.move_to(
+                    self._axis_position(reading.position, reading.joints))
+                longer |= self._follow_tool(self._trail_motion, reading)
         self._position = tuple(map(float, position[:3]))
         if self._motion.move_to(self._axis_position(position)):
             self._place_table()
         self._update_tool_transform()
-        self._update_floating_anchor()
         self._apply_joint_feedback()
         if self._breadcrumbs_enabled:
-            # Breadcrumbs follow the cutter tip, not the spindle/tool top.
-            # Snap to the active program segment to suppress following-error
-            # wander at speed. The trail is on the work and moves with it.
-            tip = self._motion.on_work(self._tool_tip_position())
-            if self._trail and self._tip_offset != self._trail_tip_offset:
-                # Another tool, or another length: the tip did not travel there.
-                self._trail.append(None)
-                self._trail_direction = None
-            self._trail_tip_offset = self._tip_offset
-            self._append_trail_point(self._snapped_trail_point(tip))
+            longer |= self._follow_tool(self._motion)
+        if longer:
+            self._draw_trail()
 
     @Slot()
     def clearLivePlot(self):
+        if hasattr(self, "_recorder"):
+            with self._recorder.lock:
+                self._recorder.take()
         self._trail.clear()
+        self._forget_settled()
         self._trail_direction = None
         self._reported_lines.clear()
         if hasattr(self, "plot_data"):
+            self.trail_sections.clear()
             self.plot_data.trail.replace(np.zeros((0, 3), dtype=np.float32))
 
     # -- camera controls ----------------------------------------------------
@@ -2546,6 +2652,13 @@ class Qt3D0(QWidget, VCPWidget):
     @Slot(object)
     def showContactShading(self, show):
         self.plot_data.contactShading = bool(show)
+
+    @Slot(int)
+    @Slot(object)
+    def setTracerLength(self, choice):
+        """How much of the live trail stays: an index of TRAIL_LENGTHS."""
+        self._trail_limit = TRAIL_LENGTHS[choice]
+        self.trail_sections.trim(self._trail_limit)
 
     @Slot(bool)
     @Slot(object)

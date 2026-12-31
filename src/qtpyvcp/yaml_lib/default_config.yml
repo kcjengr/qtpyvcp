@@ -231,6 +231,12 @@ settings:
   backplot.contact-shading:
     default_value: false
 
+  # How many points of the live tracer stay on the plot, NL is no limit. More of
+  # them are more work for the PC.
+  backplot.tracer-length:
+    default_value: 0
+    options: ["100k", "1M", "NL"]
+
   # Core GCode editor syntax control settings.
   gcode-syntax.on-off:
     description: Enable GCode syntax highlighting in the native editor.
