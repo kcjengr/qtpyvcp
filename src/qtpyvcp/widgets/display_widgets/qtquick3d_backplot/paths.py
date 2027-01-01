@@ -227,6 +227,8 @@ class PathGroupModel(QAbstractListModel):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._rows = []
+        # Goes up whenever the lines, or where they are, have changed.
+        self.revision = 0
         self._show_rapids = True
         self._show_machine_moves = True
 
@@ -269,6 +271,7 @@ class PathGroupModel(QAbstractListModel):
 
     def _set_rows(self, rows):
         previous = self._rows
+        self.revision += 1
         self.beginResetModel()
         self._rows = rows
         self.endResetModel()
@@ -364,6 +367,7 @@ class PathGroupModel(QAbstractListModel):
                 transforms[row.wcs_index] = transform
             if row.apply_transform(*transform):
                 changed = True
+                self.revision += 1
         if changed and self._rows:
             self.dataChanged.emit(self.index(0, 0),
                                   self.index(len(self._rows) - 1, 0),
