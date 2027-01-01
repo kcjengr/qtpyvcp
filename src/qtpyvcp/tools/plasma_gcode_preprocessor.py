@@ -670,6 +670,8 @@ class CodeLine:
             self._parent.thc = int(parts.get('th', 0))
             self._parent.volts = float(parts.get('cv', 99))
             self._parent.active_kerf = self._parent.kerf_width = float(parts.get('kw', 1.5/UNITS_PER_MM))
+            if 'kcomp' in parts:
+                self._parent.program_kerf_compensated = str(parts['kcomp']).strip() == '1'
             self._parent.plunge_rate = 100
             self._parent.puddle_height = float(parts.get('jh', 0))
             self._parent.puddle_delay = float(parts.get('jd', 0))
@@ -964,7 +966,6 @@ class HoleBuilder:
         leadin_feed = feed_rate * hal.get_value('qtpyvcp.plasma-leadin-percent.out')/100
 
         straight_leadin = hal.get_value('qtpyvcp.plasma-force-straight-leadin.checked')
-        kerf_adjusted = hal.get_value('qtpyvcp.plasma-is-kerf-compensated.checked')
         overburn_adjustment = hal.get_value('qtpyvcp.plasma-overburn-adjustment.out')/100
 
         if hidef and hidef_settings is not None:
@@ -979,7 +980,6 @@ class HoleBuilder:
             # "hidef_overburn_speed": hidef_overburn_speed,
             # "hidef_overburn_adjust": hidef_overburn_adjust,
             # "hidef_straight_leadin": hidef_straight_leadin
-            kerf_adjusted = hidef_settings["hidef_kerf"]
             leadin_feed = hidef_settings["hidef_leadin_speed"]
             arc1_feed = hidef_settings["hidef_speed1"]
             arc2_feed = hidef_settings["hidef_speed2"]
@@ -991,12 +991,6 @@ class HoleBuilder:
             
 
         LOG.debug(f"Key params: kerf={kerf}, leadin_radius={leadin_radius}")
-
-        # is G40 active or not
-        if line.active_g_modal_groups[7] == 'G40':
-            g40 = True
-        else:
-            g40 = False
 
         r = float(d) / 2.00
         kc = float(kerf) / 2.00
@@ -1029,11 +1023,11 @@ class HoleBuilder:
         #Sorting is not helpful with splits becasue the smaller values come before the first segment.
         #We need to keep segments in order
 
-        # compensate hole radius and leadin radius if not already compensated code
-        # Testing for g40 active.  HOWEVER using a G41/42 code causes so many lost plasmac featrues
-        # why on earth would you use it?
-        r = r if g40 and kerf_adjusted else r - kc
-        leadin_radius = leadin_radius if g40 and kerf_adjusted else leadin_radius - kc
+        # d and leadin_radius are nominal geometry parameters. The caller
+        # normalises compensated input back to nominal diameter, so the target
+        # kerf is always applied exactly once here.
+        r = r - kc
+        leadin_radius = leadin_radius - kc
         LOG.debug(f"Adjusted leadin_radius={leadin_radius}")
 
         # the first real point of the hole (after leadin)
@@ -1437,6 +1431,7 @@ class PreProcessor:
         self.active_materialid = None
         # used for Magic material/process system
         self.process_name = None
+        self.program_kerf_compensated = None  # set by the kcomp magic field
         self.pierce_height = None
         self.pierce_delay = None
         self.cut_height  = None
@@ -1500,6 +1495,17 @@ class PreProcessor:
             return None
 
 
+    def is_kerf_compensated(self):
+        """Whether the program geometry is already kerf compensated.
+
+        A kcomp=1/0 field in the magic material comment is authoritative for
+        the program. Without it, fall back to the global HAL checkbox used for
+        external G-code.
+        """
+        if self.program_kerf_compensated is not None:
+            return self.program_kerf_compensated
+        return bool(hal.get_value('qtpyvcp.plasma-is-kerf-compensated.checked'))
+
     def flag_holes(self):
         LOG.debug("Start Gather info from HAL pins")
         # connect to HAL and collect the data we need to determine what holes
@@ -1532,6 +1538,9 @@ class PreProcessor:
         else:
             kerf_width = self.active_kerf
             LOG.debug(f"Kerf from cut process {self.active_cutchart}.  Kerf={kerf_width}")
+        # The kerf used to generate the incoming geometry; the hole kerf
+        # override below is the target kerf for the smart-hole toolpath.
+        geometry_kerf = kerf_width
         hole_kerf = hal.get_value('qtpyvcp.plasma-hole-kerf.out')
         if hole_kerf != 0:
             kerf_width = hole_kerf
@@ -1610,6 +1619,10 @@ class PreProcessor:
                         centre_x = endx + arc_i
                         centre_y = endy + arc_j
                         radius = line.hole_builder.line_length(centre_x, centre_y,endx, endy)
+                        if self.is_kerf_compensated():
+                            # The incoming circle is the toolpath; reconstruct
+                            # the nominal radius for thresholds and HiDef lookup.
+                            radius = radius + geometry_kerf / 2.0
                         diameter = 2 * fabs(radius)
                         circumferance = diameter * pi
                         

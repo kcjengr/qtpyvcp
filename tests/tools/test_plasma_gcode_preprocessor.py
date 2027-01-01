@@ -681,3 +681,139 @@ def test_full_file_inch_and_mm(configured, tmp_path, unit, unit_code,
         line for line in filtered.splitlines() if line.startswith("G3 ")
     ]
     assert len(arc_lines) == 2
+
+
+# -- Kerf-compensated DXF programs ------------------------------------------
+
+def _compensated_hole_text(kcomp=1, kw=2):
+    line = (
+        f'(o=0, kw={kw}, ph=5, pd=0.5, ch=1.5, fr=900, mt=3, ca=80, '
+        f'cv=40, pe=0, mc=ms, na=MyProc, jh=1, jd=0.2'
+    )
+    if kcomp is not None:
+        line += f', kcomp={kcomp}'
+    line += ')\n'
+    return (
+        'G21 G90\n'
+        + line
+        + 'M3 $0 S1\n'
+        'G0 X0 Y4\n'
+        'G1 X0 Y4\n'
+        'G3 X0 Y4 I0 J-4\n'
+        'M5 $0\n'
+        'M2\n'
+    )
+
+
+def _hole_arc_radii(text):
+    import re
+    radii = []
+    in_hole = False
+    for line in text.splitlines():
+        if '(Hole...)' in line:
+            in_hole = True
+            continue
+        if not in_hole:
+            continue
+        if 'Smart Hole End' in line or line.startswith('M5'):
+            break
+        match = re.match(r'\s*G[23]\s+x(-?[\d.]+)\s+y(-?[\d.]+)', line)
+        if match:
+            x, y = float(match.group(1)), float(match.group(2))
+            radii.append((x * x + y * y) ** 0.5)
+    return radii
+
+
+def test_kcomp_marker_is_authoritative_over_checkbox(configured, tmp_path):
+    mod_, fake_hal, _ = configured
+    fake_hal.values['qtpyvcp.plasma-is-kerf-compensated.checked'] = False
+    proc, _, _ = _make_preprocessor(configured, tmp_path, _compensated_hole_text(kcomp=1))
+    proc.parse()
+    assert proc.program_kerf_compensated is True
+    assert proc.is_kerf_compensated() is True
+
+    proc2, _, _ = _make_preprocessor(configured, tmp_path, _compensated_hole_text(kcomp=0))
+    proc2.parse()
+    assert proc2.program_kerf_compensated is False
+    assert proc2.is_kerf_compensated() is False
+
+    fake_hal.values['qtpyvcp.plasma-is-kerf-compensated.checked'] = True
+    proc3, _, _ = _make_preprocessor(configured, tmp_path, _compensated_hole_text(kcomp=None))
+    proc3.parse()
+    assert proc3.program_kerf_compensated is None
+    assert proc3.is_kerf_compensated() is True
+
+
+def test_compensated_smart_hole_keeps_toolpath_radius(configured, tmp_path):
+    proc, out, _ = _make_preprocessor(configured, tmp_path, _compensated_hole_text())
+    proc.parse()
+    proc.flag_holes()
+    assert any(line.is_hole for line in proc._parsed if getattr(line, 'command', None) == ('G', 3))
+    proc.dump_parsed()
+    radii = _hole_arc_radii(out.getvalue())
+    assert radii
+    assert max(radii) == pytest.approx(4.0, abs=1e-3)
+    assert min(radii) == pytest.approx(4.0, abs=1e-3)
+
+
+def test_compensated_smart_hole_threshold_uses_nominal_diameter(configured, tmp_path):
+    mod_, fake_hal, _ = configured
+    fake_hal.values['qtpyvcp.plasma-hole-thickness-ratio.out'] = 2  # 2 * 3mm = 6
+    fake_hal.values['qtpyvcp.plasma-max-hole-size.out'] = 9
+    proc, _, _ = _make_preprocessor(configured, tmp_path, _compensated_hole_text())
+    proc.parse()
+    proc.flag_holes()
+    # Toolpath diameter is 8 (<= 9) but nominal diameter is 10, so not a hole.
+    assert not any(line.is_hole for line in proc._parsed)
+
+    fake_hal.values['qtpyvcp.plasma-max-hole-size.out'] = 11
+    proc2, _, _ = _make_preprocessor(configured, tmp_path, _compensated_hole_text())
+    proc2.parse()
+    proc2.flag_holes()
+    assert any(line.is_hole for line in proc2._parsed)
+
+
+def test_compensated_hole_applies_hole_kerf_target(configured, tmp_path):
+    mod_, fake_hal, _ = configured
+    fake_hal.values['qtpyvcp.plasma-hole-kerf.out'] = 1.0
+    proc, out, _ = _make_preprocessor(configured, tmp_path, _compensated_hole_text())
+    proc.parse()
+    proc.flag_holes()
+    proc.dump_parsed()
+    radii = _hole_arc_radii(out.getvalue())
+    assert radii
+    # Nominal radius 5, hole kerf 1 -> target toolpath radius 4.5.
+    assert max(radii) == pytest.approx(4.5, abs=1e-3)
+
+
+def test_compensated_hole_hidef_uses_nominal_lookup_and_hidef_kerf(configured, tmp_path):
+    mod_, fake_hal, fake_db = configured
+    fake_hal.values['qtpyvcp.plasma-use-hidef.checked'] = True
+
+    def hole(diameter):
+        return SimpleNamespace(
+            hole_size=diameter,
+            leadin_radius=1.5,
+            kerf=1.1,
+            cut_height=1.0,
+            leadin_speed=500.0,
+            speed1=800.0,
+            speed2=700.0,
+            speed3=600.0,
+            overburn_speed=500.0,
+            overburn_adjust=0.0,
+            straight_leadin=False,
+            amps=40,
+        )
+
+    fake_db.hidef_holes = lambda machineid, materialid, thicknessid: [hole(8), hole(12)]
+    proc, out, _ = _make_preprocessor(configured, tmp_path, _compensated_hole_text())
+    proc.parse()
+    proc.flag_holes()
+    proc.dump_parsed()
+    filtered = out.getvalue()
+    assert '(---- HiDef Hole ----)' in filtered
+    radii = _hole_arc_radii(filtered)
+    assert radii
+    # Nominal radius 5, HiDef kerf 1.1 -> target toolpath radius 4.45.
+    assert max(radii) == pytest.approx(4.45, abs=1e-3)
